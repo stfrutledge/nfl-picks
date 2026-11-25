@@ -10119,6 +10119,257 @@ function renderWinningsCard() {
     `;
 }
 
+// ============================================================================
+// Lucky & Cruel card
+// ============================================================================
+//
+// For every decided line pick this season, the moment its result turned for
+// good: a win's luck is how late it stopped losing, a loss's cruelty how late
+// it stopped covering. Read off each game's scoring plays (the worker's
+// /scoring, kept in KV once final) against the line the pick is graded at, so
+// a locked or Cowherd pick turns at its own number.
+//
+// NOT LIVE YET (November 2026, the owner's ask): only the local server shows
+// it. Set LUCKY_COVERS_ENABLED to true to put it live, with the worker's
+// /scoring deployed first.
+
+const LUCKY_COVERS_ENABLED = IS_LOCALHOST;
+const LUCKY_CATEGORIES = ['line', 'blazin'];
+const SCORING_BATCH = 16;
+const SCORING_STORAGE_KEY = season => `nfl_scoring_${season}`;
+/** How many of each a picker's open row lists. */
+const LUCKY_LIST_LENGTH = 3;
+
+/** ESPN event id -> { away, home, plays } for finished games; filled as /scoring answers. */
+let scoringTimelines = null;
+/** Event ids already asked for this session and not final then. */
+const scoringAsked = new Set();
+let scoringLoading = null;
+const luckyExpanded = new Set();
+
+function readScoringTimelines() {
+    if (scoringTimelines) return scoringTimelines;
+    scoringTimelines = new Map();
+    try {
+        const saved = JSON.parse(localStorage.getItem(SCORING_STORAGE_KEY(CURRENT_SEASON)) || '{}');
+        Object.entries(saved).forEach(([id, t]) => scoringTimelines.set(id, t));
+    } catch { /* nothing saved, or storage refused */ }
+    return scoringTimelines;
+}
+
+function saveScoringTimelines() {
+    try {
+        localStorage.setItem(SCORING_STORAGE_KEY(CURRENT_SEASON), JSON.stringify(Object.fromEntries(scoringTimelines)));
+    } catch { /* storage full or refused: the worker still has them */ }
+}
+
+/**
+ * Ask the worker for every finished game of the season whose plays are not in
+ * yet, a batch at a time, then redraw the card. One load at a time; a game
+ * that was not final when asked is asked again on the next page load.
+ */
+function loadScoringTimelines() {
+    if (scoringLoading) return scoringLoading;
+    const have = readScoringTimelines();
+    const { first, last } = regularSeasonWeekRangeFor(CURRENT_SEASON);
+    const ids = [];
+    for (let week = first; week <= last; week++) {
+        const results = getResultsForWeekAndSeason(week, CURRENT_SEASON);
+        (getGamesForWeekAndSeason(week, CURRENT_SEASON) || []).forEach(game => {
+            const id = game.espnId && String(game.espnId);
+            if (!id || have.has(id) || scoringAsked.has(id)) return;
+            if (!getGameResult(game, results)) return;
+            ids.push(id);
+        });
+    }
+    if (ids.length === 0) return Promise.resolve(false);
+
+    scoringLoading = (async () => {
+        let added = 0;
+        for (let i = 0; i < ids.length; i += SCORING_BATCH) {
+            const batch = ids.slice(i, i + SCORING_BATCH);
+            batch.forEach(id => scoringAsked.add(id));
+            try {
+                const response = await fetch(`${WORKER_PROXY_URL}/scoring?events=${batch.join(',')}`);
+                if (!response.ok) continue;
+                const { games } = await response.json();
+                Object.entries(games || {}).forEach(([id, t]) => {
+                    if (t && Array.isArray(t.plays)) { have.set(id, t); added++; }
+                });
+            } catch (error) {
+                console.warn('[Lucky] scoring fetch failed:', error.message);
+            }
+        }
+        if (added > 0) saveScoringTimelines();
+        return added > 0;
+    })().finally(() => { scoringLoading = null; });
+    return scoringLoading.then(changed => { if (changed) renderLuckyCard(); return changed; });
+}
+
+/** The picked side's line as a number added to its own margin: -3.5 for the favourite, +3.5 for the dog, 0 for a pick'em. */
+function signedLineFor(side, line) {
+    const spread = Number(line.spread);
+    if (!spread) return 0;
+    return line.favorite === side ? -spread : spread;
+}
+
+/** How far a pick is covering at a score: above 0 covering, 0 a push, below 0 losing. */
+function coverMargin(side, line, away, home) {
+    return (side === 'home' ? home - away : away - home) + signedLineFor(side, line);
+}
+
+/** Seconds of game played when a play happened: quarters of 15 minutes, overtime periods of 10. */
+function gameSecondsElapsed(q, left) {
+    if (q <= 4) return (q - 1) * 900 + (900 - left);
+    return 3600 + (q - 5) * 600 + (600 - left);
+}
+
+/**
+ * When a decided pick's result turned for good. A win: the play after the last
+ * moment it was not covering. A loss: the play after the last moment it was
+ * not losing. Kickoff counts as a moment (0-0), so a favourite always has a
+ * turn and a dog that never trailed the number has none (null). Null too when
+ * the plays do not end on the final score, so a stale timeline never ranks.
+ */
+function coverTurn(side, line, timeline, won) {
+    const plays = timeline?.plays || [];
+    const last = plays[plays.length - 1] || { away: 0, home: 0 };
+    if (last.away !== timeline.away || last.home !== timeline.home) return null;
+    const otherSide = m => (won ? m <= 0 : m >= 0);
+    const margins = [coverMargin(side, line, 0, 0), ...plays.map(p => coverMargin(side, line, p.away, p.home))];
+    if (otherSide(margins[margins.length - 1])) return null;
+    let lastOther = -1;
+    margins.forEach((m, i) => { if (otherSide(m)) lastOther = i; });
+    if (lastOther === -1) return null;
+    const play = plays[lastOther];
+    return {
+        play,
+        elapsed: gameSecondsElapsed(play.q, play.left),
+        before: margins[lastOther],
+        finalMargin: margins[margins.length - 1]
+    };
+}
+
+/**
+ * Every decided line pick of the season with its turn, for the sub-tab's
+ * category (Blazin' 5 picks only on Blazin' 5, Cowherd included there),
+ * latest turn first.
+ */
+function luckyPicks(category = currentSubcategory) {
+    const blazinOnly = category === 'blazin';
+    const pickers = blazinOnly ? PICKERS_WITH_COWHERD : PICKERS;
+    const timelines = readScoringTimelines();
+    const out = { lucky: [], cruel: [] };
+    gradedLinePicks(pickers, CURRENT_SEASON, { blazinOnly }).forEach(row => {
+        if (row.lineOutcome === 'pushes') return;
+        const timeline = row.game.espnId && timelines.get(String(row.game.espnId));
+        if (!timeline) return;
+        const won = row.lineOutcome === 'wins';
+        const turn = coverTurn(row.pick.line, row.line, timeline, won);
+        if (!turn) return;
+        (won ? out.lucky : out.cruel).push({ row, ...turn });
+    });
+    // The later the turn, the luckier (or crueller); then the thinner margin.
+    const order = (a, b) => (b.elapsed - a.elapsed) || (Math.abs(a.finalMargin) - Math.abs(b.finalMargin));
+    out.lucky.sort(order);
+    out.cruel.sort(order);
+    return out;
+}
+
+/** "with 1:40 left", "with 1:40 left in the 3rd", "as time ran out", "with 4:12 left in overtime". */
+function turnClockText(play) {
+    const m = Math.floor(play.left / 60), s = String(play.left % 60).padStart(2, '0');
+    if (play.q >= 5) return play.left > 0 ? `with ${m}:${s} left in overtime` : 'to end overtime';
+    const quarter = ['1st', '2nd', '3rd', '4th'][play.q - 1];
+    if (play.left === 0) return play.q === 4 ? 'as time ran out' : `at the end of the ${quarter}`;
+    return play.q === 4 ? `with ${m}:${s} left` : `with ${m}:${s} left in the ${quarter}`;
+}
+
+/** A margin as a reader says it: "3.5", "a half point". */
+function coverMarginText(margin) {
+    const m = Math.abs(margin);
+    return m === 0.5 ? 'half a point' : `${m} point${m === 1 ? '' : 's'}`;
+}
+
+/** One turned pick as a line on the card. */
+function luckyLineHtml(entry, kind, rank = 0) {
+    const { row, play, before, finalMargin } = entry;
+    const what = describeLineForSide(row.game, row.pick.line, row.pick);
+    // Just before the turn the pick was losing (or covering), or level with the number.
+    const state = before === 0 ? 'Level with the number' : (kind === 'lucky' ? 'Losing' : 'Covering');
+    const how = kind === 'lucky'
+        ? `${state} until a ${play.kind} ${turnClockText(play)}; covered by ${coverMarginText(finalMargin)}`
+        : `${state} until a ${play.kind} ${turnClockText(play)}; lost by ${coverMarginText(finalMargin)}`;
+    const tag = rank === 0 ? (kind === 'lucky' ? 'Luckiest' : 'Cruelest') : (['', '2nd', '3rd'][rank] || `${rank + 1}th`);
+    return `
+        <div class="lucky-line ${kind}">
+            <span class="lucky-tag">${tag}</span>
+            <span class="lucky-what">${what} <span class="lucky-week">Wk ${row.week}</span></span>
+            <span class="lucky-how">${how}</span>
+        </div>`;
+}
+
+function toggleLuckyRow(picker) {
+    if (luckyExpanded.has(picker)) luckyExpanded.delete(picker);
+    else luckyExpanded.add(picker);
+    renderLuckyCard();
+}
+
+/**
+ * The Lucky & Cruel card on the Insights panel: each picker's latest-turning
+ * win and loss this season, on the Line Picks and Blazin' 5 sub-tabs. A row
+ * opens onto their top three of each.
+ */
+function renderLuckyCard() {
+    const card = document.getElementById('lucky-card');
+    if (!card) return;
+    const category = currentSubcategory;
+    const show = LUCKY_COVERS_ENABLED && LUCKY_CATEGORIES.includes(category) && usingComputedStandings();
+    card.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    loadScoringTimelines();
+    const { lucky, cruel } = luckyPicks(category);
+    const pickers = [...new Set([...lucky, ...cruel].map(e => e.row.picker))];
+    // Whoever holds the luckiest of all first.
+    pickers.sort((a, b) => {
+        const la = lucky.findIndex(e => e.row.picker === a), lb = lucky.findIndex(e => e.row.picker === b);
+        return (la === -1 ? Infinity : la) - (lb === -1 ? Infinity : lb) || a.localeCompare(b);
+    });
+
+    const list = pickers.map(picker => {
+        const mine = entries => entries.filter(e => e.row.picker === picker);
+        const myLucky = mine(lucky), myCruel = mine(cruel);
+        const open = luckyExpanded.has(picker);
+        const shown = open ? LUCKY_LIST_LENGTH : 1;
+        const lines = [
+            ...myLucky.slice(0, shown).map((e, i) => luckyLineHtml(e, 'lucky', i)),
+            ...myCruel.slice(0, shown).map((e, i) => luckyLineHtml(e, 'cruel', i))
+        ].join('');
+        const more = myLucky.length > 1 || myCruel.length > 1;
+        return `
+            <div class="lucky-row ${more ? 'openable' : ''} ${open ? 'open' : ''}"
+                ${more ? `onclick="toggleLuckyRow('${picker}')" title="${open ? 'Show fewer' : `Show the top ${LUCKY_LIST_LENGTH}`}"` : ''}>
+                <span class="lone-wolf-name">${picker}</span>
+                ${lines}
+            </div>`;
+    }).join('');
+
+    const what = category === 'blazin' ? "Blazin' 5 picks" : 'line picks';
+    card.innerHTML = `
+        <div class="insight-header">
+            <div>
+                <span class="insight-title">Lucky &amp; Cruel</span>
+                <p class="insight-subtitle">The ${what} that turned latest this season</p>
+            </div>
+        </div>
+        <div class="lucky-list">
+            ${list || `<p class="insight-description">${scoringLoading ? 'Reading the scoring plays…' : 'Nothing to show yet.'}</p>`}
+        </div>
+        <p class="insight-description winnings-note">Each pick at the line it is graded at. A win's turn is the score that put it ahead of the number for good; a loss's, the score that put it behind.</p>
+    `;
+}
+
 /** Order two { season, week } marks, null last. */
 function compareSeasonWeek(a, b) {
     if (!a && !b) return 0;
@@ -10884,6 +11135,7 @@ function renderInsights(consensus) {
     renderPerfectWeeksCard();
     renderWinlessWeeksCard();
     renderWinningsCard();
+    renderLuckyCard();
 
     // Calculate lone wolf with game details based on current tab
     let loneWolfDetails;

@@ -179,6 +179,8 @@ export default {
         return await handlePickedAt(request, url, env);
       } else if (path === '/espn-summary') {
         return await handleEspnSummary(request, url, ctx);
+      } else if (path === '/scoring') {
+        return await handleScoring(request, url, env);
       } else if (path === '/notify') {
         return await handleNotify(request, env);
       } else if (path === '/reminder-check') {
@@ -2307,6 +2309,88 @@ async function handleEspnSummary(request, url, ctx) {
   });
   if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone()));
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// /scoring?events=ID,ID,... - each finished game's scoring plays, for the
+// site's Lucky & Cruel card: when a pick's cover turned for good. Read off
+// ESPN's game summary once a game is final and kept in KV for good
+// (scoring:<id>), because a score is only ours once it is stored: ESPN can stop
+// serving a past game. A game not final yet is not stored and comes back null.
+// ---------------------------------------------------------------------------
+
+const SCORING_MAX_EVENTS = 16;
+const scoringKey = id => `scoring:${id}`;
+
+/** A short name for a scoring play: 'touchdown', 'field goal', 'safety', 'two-point conversion' or 'score'. */
+function scoringKind(text) {
+  const t = String(text || '');
+  if (/touchdown/i.test(t)) return 'touchdown';
+  if (/field goal/i.test(t)) return 'field goal';
+  if (/safety/i.test(t)) return 'safety';
+  if (/two-point|2pt|conversion/i.test(t)) return 'two-point conversion';
+  return 'score';
+}
+
+/**
+ * A final game's summary to { away, home, plays: [{ q, left, kind, away, home }] }:
+ * the quarter (5+ is overtime), seconds left in it, and the score after each
+ * scoring play, oldest first. Null for a game that is not final.
+ */
+function trimScoringPlays(data) {
+  const competition = data?.header?.competitions?.[0];
+  if (!competition?.status?.type?.completed) return null;
+  const side = homeAway => Number((competition.competitors || []).find(c => c.homeAway === homeAway)?.score);
+  const away = side('away'), home = side('home');
+  if (!Number.isFinite(away) || !Number.isFinite(home)) return null;
+  const plays = (data.scoringPlays || []).map(p => ({
+    q: Number(p.period?.number) || 0,
+    left: Math.max(0, Math.round(Number(p.clock?.value) || 0)),
+    kind: scoringKind(p.type?.text),
+    away: Number(p.awayScore) || 0,
+    home: Number(p.homeScore) || 0,
+  })).filter(p => p.q > 0);
+  return { away, home, plays };
+}
+
+async function handleScoring(request, url, env) {
+  if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed' }, 405);
+  const ids = [...new Set(String(url.searchParams.get('events') || '').split(',').filter(Boolean))];
+  if (ids.length === 0 || ids.length > SCORING_MAX_EVENTS || !ids.every(id => /^\d{4,12}$/.test(id))) {
+    return jsonResponse({ error: `Give events=<ESPN event ids>, up to ${SCORING_MAX_EVENTS}` }, 400);
+  }
+  if (!env.NOTIFY_STATE) return jsonResponse({ error: 'Not configured' }, 500);
+
+  const games = {};
+  await Promise.all(ids.map(async id => {
+    const stored = await env.NOTIFY_STATE.get(scoringKey(id));
+    if (stored) { games[id] = JSON.parse(stored); return; }
+    games[id] = null;
+    for (const base of [ESPN_SUMMARY, ESPN_SUMMARY_FALLBACK]) {
+      try {
+        const r = await fetch(`${base}?event=${id}`, { headers: ESPN_HEADERS });
+        if (!r.ok) { console.warn(`[scoring] ${id}: ${new URL(base).host} answered ${r.status}`); continue; }
+        const trimmed = trimScoringPlays(await r.json());
+        if (trimmed) {
+          games[id] = trimmed;
+          await env.NOTIFY_STATE.put(scoringKey(id), JSON.stringify(trimmed));
+        }
+        return;
+      } catch (error) {
+        console.warn(`[scoring] ${id}: ${error.message}`);
+      }
+    }
+  }));
+
+  // A game still to finish is asked again soon; a stored one never changes.
+  const complete = ids.every(id => games[id]);
+  return new Response(JSON.stringify({ games }), {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${complete ? 86400 : 300}`,
+      ...CORS_HEADERS,
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

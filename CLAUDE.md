@@ -583,6 +583,17 @@ Three layouts were tried and dropped, so don't go back to them: inside the Line 
 
 **A started game shows its saved final splits** (October 2026, the owner's ask: the numbers used to just vanish at kickoff). Once a game is locked, under way, final, or in a past week, the popup draws the Splits tab's row instead of the live `/splits` numbers, titled "Final splits before kickoff" rather than "Betting Splits", in the same bars (`splitsAreFinal`, `savedSplitsForGame`). The site reads the tab by season through `/sync?action=splits&season=` (`loadSavedSplits`, kept 5 minutes) when a popup opens on such a game, and on the 10-minute splits beat while one is open, so a game that kicks off with its popup open switches over. The row has no bet count, so none is shown. Rows exist from 2026 week 6's Sunday night game on; an earlier game, or one the cron missed, shows no splits, as before.
 
+## Lucky & Cruel (built November 2026, NOT LIVE)
+
+**Off on the live site until the owner says so**: `LUCKY_COVERS_ENABLED` is `IS_LOCALHOST`, so only the local server shows the card. Going live = deploy the worker (it carries `/scoring`), set the constant to `true`, add a changelog entry, push to master. `node test-lucky-covers.js` checks it is off on the live address.
+
+An Insights card on the Line Picks and Blazin' 5 sub-tabs (`#lucky-card`, `renderLuckyCard`): each picker's season pick whose cover **turned latest**. A win's turn is the score that put it ahead of the number for good (Luckiest), a loss's the score that put it behind for good (Cruelest); latest turn first, the thinner final margin breaking a tie. A row opens onto the top three of each. Pushes are left out. Kickoff counts as 0-0, so a favourite always has a turn and a dog that never trailed the number has none.
+
+- **The plays come from the worker's `GET /scoring?events=ID,...`** (up to 16): ESPN's game summary trimmed to the final score and each scoring play (`q`, seconds `left`, `kind`, the score after it; `trimScoringPlays`), stored in KV (`scoring:<id>`, the `NOTIFY_STATE` namespace) **once final and for good**, so a stored game never asks ESPN again and outlives ESPN serving it. A game not final comes back null and is not stored. About 270 games a season.
+- **The site keeps them per season in localStorage** (`nfl_scoring_<season>`), asks only for finished games it does not have (`loadScoringTimelines`), and redraws when they land.
+- **Graded at the pick's own line** (`row.line` from `gradedPicks`), so a locked or Cowherd pick turns at its number (`coverTurn`, `coverMargin`). A timeline whose last play is not the final score never ranks.
+- Current season only: the archives have no ESPN ids.
+
 ## Winnings
 
 The Winnings card (Insights panel, Blazin' 5 and Line Picks sub-tabs) and the profit line on every leaderboard card answer one question: what would a flat stake on each pick have returned? `calculateWinnings(stake)` is the whole engine, and it is `calculateStatsForWeeks` with money on it - the same picks, results, frozen lines and season scoping as the standings, with `profitForRecord` applied to each week's record. The card and the leaderboard lines are the same call, so the two places money appears cannot disagree.

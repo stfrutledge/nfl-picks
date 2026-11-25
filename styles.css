@@ -9338,3 +9338,73 @@ body.live-provisional #as-is-standings-table {
         padding: 6px;
     }
 }
+
+/* Lucky & Cruel card (local server only until LUCKY_COVERS_ENABLED goes live). */
+.lucky-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 16px;
+}
+
+.lucky-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.lucky-row:last-child {
+    border-bottom: none;
+}
+
+.lucky-row.openable {
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.lucky-row.openable:hover {
+    background: var(--bg-secondary);
+}
+
+.lucky-line {
+    display: grid;
+    grid-template-columns: 5.5em 1fr;
+    column-gap: 8px;
+    row-gap: 1px;
+    font-size: 0.82rem;
+}
+
+.lucky-tag {
+    grid-row: span 2;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding-top: 2px;
+}
+
+.lucky-line.lucky .lucky-tag {
+    color: var(--accent-green);
+}
+
+.lucky-line.cruel .lucky-tag {
+    color: var(--accent-red);
+}
+
+.lucky-what {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.lucky-week {
+    margin-left: 4px;
+    font-weight: 600;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.lucky-how {
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+}
