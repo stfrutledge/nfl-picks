@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-11-29",
+      "items": [
+        "Standings: a new Week Range button over the table shows everyone's record between two weeks you choose, for example Week 5 to Week 12."
+      ]
+    },
+    {
       "date": "2026-11-25",
       "items": [
         "App 1.20: tapping a link to the site in a text, WhatsApp or email now opens the app instead of the browser.",

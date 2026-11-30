@@ -6025,6 +6025,7 @@ body.live-provisional #as-is-standings-table {
 
 .scope-toggle {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -8188,6 +8189,13 @@ body.live-provisional #as-is-standings-table {
         text-overflow: ellipsis;
         overflow: hidden;
         white-space: nowrap;
+    }
+
+    /* Standings Week Range: two dropdowns on one line, so each is narrower. */
+    #standings-range-selector .week-dropdown {
+        width: 110px;
+        min-width: 110px;
+        max-width: 110px;
     }
 
     /* Hide game status filters on mobile */

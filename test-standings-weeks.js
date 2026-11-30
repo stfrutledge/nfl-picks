@@ -95,6 +95,7 @@ function makeAppEnv() {
     return ({
         CURRENT_SEASON, COWHERD, FIRST_PLAYOFF_WEEK,
         standingsWeeks, populateStandingsWeeks, standingsWeekStats,
+        standingsRangeStats, populateStandingsRange, setStandingsRangeEnd,
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
         __appReady: () => {
@@ -105,6 +106,8 @@ function makeAppEnv() {
         __scope: () => standingsScope,
         __week: () => standingsWeek,
         __setWeek: w => { standingsWeek = w; },
+        __range: () => [standingsRangeFrom, standingsRangeTo],
+        __setRange: (a, b) => { standingsRangeFrom = a; standingsRangeTo = b; },
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
         __setState: s => {
             if ('allPicks' in s) allPicks = s.allPicks;
@@ -306,6 +309,68 @@ check('nothing played yet says so', () => {
     const api = makeAppEnv();
     api.__setState({ currentSubcategory: 'line', currentWeek: 1 });
     api.setStandingsScope('week');
+    assert.match(api.__written['standings-table-body'], /No weeks played yet/);
+});
+
+section('A week range is those weeks together');
+
+check('a range is the sum of its weeks, and the full range is the season', () => {
+    const api = setup();
+    const both = api.standingsRangeStats(1, 2, 'line');
+    assert.strictEqual(rec(both.Stephen), '1-1-0');
+    assert.strictEqual(rec(both.Sean), '0-1-0');
+    assert.strictEqual(rec(api.standingsRangeStats(2, 2, 'line').Stephen),
+        rec(api.standingsWeekStats(2, 'line').Stephen), 'a one-week range is that week');
+    const season = api.standingsFromComputed(
+        api.calculateStatsForWeeks(1, 3, api.PICKERS_WITH_COWHERD), 'line');
+    assert.strictEqual(both.Stephen.totalPicks, season.Stephen.totalPicks);
+});
+
+check('the range opens as every played week, and a kept choice survives', () => {
+    const api = setup();
+    api.populateStandingsRange();
+    assert.deepStrictEqual(api.__range(), [1, 2]);
+    assert.match(api.__written['standings-range-from'], /value="1" selected/);
+    assert.match(api.__written['standings-range-to'], /value="2" selected/);
+    assert.ok(!/value="3"/.test(api.__written['standings-range-to']), 'no unplayed week');
+    api.__setRange(2, 2);
+    api.populateStandingsRange();
+    assert.deepStrictEqual(api.__range(), [2, 2]);
+    api.__setRange(1, 9);
+    api.populateStandingsRange();
+    assert.deepStrictEqual(api.__range(), [1, 2], 'an end not on offer falls back');
+});
+
+check('moving one end past the other pulls it along', () => {
+    const api = setup();
+    api.setStandingsScope('range');
+    api.setStandingsRangeEnd('from', '2');
+    assert.deepStrictEqual(api.__range(), [2, 2]);
+    api.setStandingsRangeEnd('to', '1');
+    assert.deepStrictEqual(api.__range(), [1, 1]);
+    api.setStandingsRangeEnd('sideways', '2');
+    assert.deepStrictEqual(api.__range(), [1, 1], 'an unknown end is ignored');
+});
+
+check('the range table is the record alone, over the range', () => {
+    const api = setup();
+    api.setStandingsScope('range');
+    assert.ok(!api.__node('standings-range-selector').classList.contains('hidden'));
+    assert.ok(api.__node('standings-week-selector').classList.contains('hidden'));
+    assert.doesNotMatch(api.__written['#standings-table thead'], /Last 3-Wk|Best Week|Year Chg/);
+    // Weeks 1-2: Stephen 1-1 on the line.
+    assert.match(api.__written['standings-table-body'],
+        /data-picker="Stephen"[\s\S]*?<td>1<\/td>\s*<td>1<\/td>/);
+    api.renderDashboard();
+    assert.strictEqual(api.__scope(), 'range', 'survives a refresh');
+    api.setStandingsScope('season');
+    assert.ok(api.__node('standings-range-selector').classList.contains('hidden'));
+});
+
+check('nothing played yet says so on a range too', () => {
+    const api = makeAppEnv();
+    api.__setState({ currentSubcategory: 'line', currentWeek: 1 });
+    api.setStandingsScope('range');
     assert.match(api.__written['standings-table-body'], /No weeks played yet/);
 });
 

@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=399d4f6b">
+    <link rel="stylesheet" href="styles.css?v=7fb1d598">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -332,19 +332,27 @@
                 <div class="consolidated-content">
                     <!-- Standings Panel -->
                     <div class="consolidated-panel active" id="standings-panel">
-                        <!-- What the table covers: the season so far, or one
-                             week of it. The cards and charts around it stay
-                             on the season. Hidden on the Playoffs sub-tab. -->
+                        <!-- What the table covers: the season so far, one
+                             week of it, or a range of weeks. The cards and
+                             charts around it stay on the season. Hidden on
+                             the Playoffs sub-tab. -->
                         <div class="scope-row standings-scope-row" id="standings-scope">
                             <div class="scope-toggle" role="group" aria-label="Standings scope">
                                 <button class="subtab active" data-standings-scope="season" id="standings-scope-season">Season to Date</button>
                                 <button class="subtab" data-standings-scope="week" id="standings-scope-week">Individual Weeks</button>
+                                <button class="subtab" data-standings-scope="range" id="standings-scope-range">Week Range</button>
                             </div>
                             <div class="scope-week hidden" id="standings-week-selector">
                                 <label for="standings-week">Week:</label>
                                 <select id="standings-week" class="week-dropdown">
                                     <!-- Options populated by JavaScript -->
                                 </select>
+                            </div>
+                            <div class="scope-week hidden" id="standings-range-selector">
+                                <label for="standings-range-from">From:</label>
+                                <select id="standings-range-from" class="week-dropdown"></select>
+                                <label for="standings-range-to">To:</label>
+                                <select id="standings-range-to" class="week-dropdown"></select>
                             </div>
                         </div>
                         <div class="standings-table-container">
@@ -1017,6 +1025,6 @@
     <script src="charts.js?v=bb13d172"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=697f1378"></script>
+    <script src="app.js?v=55c93951"></script>
 </body>
 </html>

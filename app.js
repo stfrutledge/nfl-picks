@@ -4559,7 +4559,7 @@ function setupTabs() {
         });
     });
 
-    // Standings table scope: the season so far, or one week of it.
+    // Standings table scope: the season so far, one week, or a range of weeks.
     document.querySelectorAll('[data-standings-scope]').forEach(btn => {
         btn.addEventListener('click', () => setStandingsScope(btn.dataset.standingsScope));
     });
@@ -4574,6 +4574,11 @@ function setupTabs() {
             renderDashboard();
         });
     }
+    // Week Range: the two ends.
+    document.getElementById('standings-range-from')
+        ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
+    document.getElementById('standings-range-to')
+        ?.addEventListener('change', e => setStandingsRangeEnd('to', e.target.value));
 }
 
 /**
@@ -9243,11 +9248,15 @@ function updateProvisionalIndicator() {
  * Render the full dashboard
  */
 // What the Standings tab's table covers: 'season' is every week so far,
-// 'week' is the one week in standingsWeek. Module state, as on the History
-// tab: renderDashboard runs again on every live-score refresh and would
-// otherwise have to read the controls back to stay where the reader put it.
+// 'week' is the one week in standingsWeek, 'range' is standingsRangeFrom to
+// standingsRangeTo inclusive. Module state, as on the History tab:
+// renderDashboard runs again on every live-score refresh and would otherwise
+// have to read the controls back to stay where the reader put it.
+const STANDINGS_SCOPES = ['season', 'week', 'range'];
 let standingsScope = 'season';
 let standingsWeek = null;
+let standingsRangeFrom = null;
+let standingsRangeTo = null;
 
 /** The current season's weeks with a result in them - the ones worth a table. */
 function standingsWeeks() {
@@ -9274,6 +9283,54 @@ function populateStandingsWeeks() {
 }
 
 /**
+ * Fill the Week Range From and To dropdowns. A chosen end is kept while it is
+ * still on offer; otherwise From falls back to the first played week and To
+ * to the latest, so the range opens as the whole season. From never ends up
+ * after To.
+ */
+function populateStandingsRange() {
+    const weeks = standingsWeeks();
+    if (!weeks.length) {
+        standingsRangeFrom = standingsRangeTo = null;
+    } else {
+        if (!weeks.includes(standingsRangeFrom)) standingsRangeFrom = weeks[0];
+        if (!weeks.includes(standingsRangeTo)) standingsRangeTo = weeks[weeks.length - 1];
+        if (standingsRangeFrom > standingsRangeTo) {
+            [standingsRangeFrom, standingsRangeTo] = [standingsRangeTo, standingsRangeFrom];
+        }
+    }
+    [['standings-range-from', standingsRangeFrom], ['standings-range-to', standingsRangeTo]]
+        .forEach(([id, chosen]) => {
+            const dropdown = document.getElementById(id);
+            if (!dropdown) return;
+            const html = weeks.map(week =>
+                `<option value="${week}"${week === chosen ? ' selected' : ''}>${historyWeekName(week)}</option>`
+            ).join('');
+            // As above: only when changed, so an open dropdown stays open.
+            if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
+        });
+}
+
+/**
+ * One end of the Week Range changed. Moving From past To pulls To along
+ * with it, and the other way round, so the range is never empty.
+ */
+function setStandingsRangeEnd(end, week) {
+    const w = parseInt(week);
+    if (!(w >= 1)) return;
+    if (end === 'from') {
+        standingsRangeFrom = w;
+        if (standingsRangeTo !== null && standingsRangeTo < w) standingsRangeTo = w;
+    } else if (end === 'to') {
+        standingsRangeTo = w;
+        if (standingsRangeFrom !== null && standingsRangeFrom > w) standingsRangeFrom = w;
+    } else {
+        return;
+    }
+    renderDashboard();
+}
+
+/**
  * The toggle and week dropdown. Hidden on the Playoffs sub-tab, whose table
  * is the combined playoff record and not one of the weekly ones.
  */
@@ -9285,11 +9342,13 @@ function updateStandingsScopeControls() {
     });
     document.getElementById('standings-week-selector')
         ?.classList.toggle('hidden', standingsScope !== 'week');
+    document.getElementById('standings-range-selector')
+        ?.classList.toggle('hidden', standingsScope !== 'range');
 }
 
-/** Switch the Standings tab's table between the season and one week of it. */
+/** Switch the Standings tab's table between the season, one week, or a range of weeks. */
 function setStandingsScope(scope) {
-    if (scope !== 'season' && scope !== 'week') return;
+    if (!STANDINGS_SCOPES.includes(scope)) return;
     standingsScope = scope;
     renderDashboard();
 }
@@ -9301,8 +9360,18 @@ function setStandingsScope(scope) {
  * not shown for a week; the 'week' column set leaves them out.
  */
 function standingsWeekStats(week, category) {
+    return standingsRangeStats(week, week, category);
+}
+
+/**
+ * The record over weeks first to last inclusive, in the same shape. Again the
+ * same engine, so a range is the sum of its weeks and the full range is the
+ * season. Shown with the record-only column set: Last 3-Wk, Best Week and
+ * Year Chg describe a whole season.
+ */
+function standingsRangeStats(first, last, category) {
     return standingsFromComputed(
-        calculateStatsForWeeks(week, week, PICKERS_WITH_COWHERD), category);
+        calculateStatsForWeeks(first, last, PICKERS_WITH_COWHERD), category);
 }
 
 function renderDashboard() {
@@ -9415,11 +9484,17 @@ function renderDashboard() {
     // SECONDARY: the standings table on its own, at the chosen scope. The
     // cards above and the charts below stay on the season.
     populateStandingsWeeks();
+    populateStandingsRange();
     updateStandingsScopeControls();
     if (standingsScope === 'week' && computeLocally) {
         renderStandingsTable(
             standingsWeek === null ? {} : standingsWeekStats(standingsWeek, currentSubcategory),
             { columns: 'week', week: standingsWeek });
+    } else if (standingsScope === 'range' && computeLocally) {
+        renderStandingsTable(
+            standingsRangeFrom === null ? {}
+                : standingsRangeStats(standingsRangeFrom, standingsRangeTo, currentSubcategory),
+            { columns: 'week', week: standingsRangeFrom });
     } else {
         renderStandingsTable(stats);
     }
