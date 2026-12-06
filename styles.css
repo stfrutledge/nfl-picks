@@ -8128,6 +8128,17 @@ body.live-provisional #as-is-standings-table {
     cursor: pointer;
 }
 
+/* A picker's opened picks fill the visible box and stay put while the
+   table scrolls sideways under them: on a phone the table is wider than the
+   screen, and the picks ran off its right edge. --as-is-view is the box's
+   width (syncAsIsGroupColumns). */
+#as-is-standings-table .team-details-container {
+    position: sticky;
+    left: 0;
+    width: var(--as-is-view, auto);
+    box-sizing: border-box;
+}
+
 /* The Group line: its own table under the as-is one, no header, columns
    set from the table above (syncAsIsGroupColumns). */
 .as-is-group-container {

@@ -12182,6 +12182,11 @@ function syncAsIsGroupColumns() {
     const main = document.getElementById('as-is-standings-table');
     const group = document.getElementById('as-is-group-table');
     const cols = document.getElementById('as-is-group-cols');
+    // A picker's opened picks are as wide as the box the table scrolls in,
+    // not the table: on a phone the table is wider than the screen, and the
+    // picks ran off its right edge (December 2026). See --as-is-view in CSS.
+    const box = main?.parentElement;
+    if (box?.clientWidth) box.style.setProperty('--as-is-view', `${box.clientWidth}px`);
     if (!main || !group || !cols) return;
     const widths = [...main.querySelectorAll('thead th')]
         .map(th => th.getBoundingClientRect().width);
