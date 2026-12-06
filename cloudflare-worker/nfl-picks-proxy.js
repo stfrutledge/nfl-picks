@@ -181,6 +181,8 @@ export default {
         return await handleEspnSummary(request, url, ctx);
       } else if (path === '/scoring') {
         return await handleScoring(request, url, env);
+      } else if (path === '/espn-live') {
+        return await handleEspnLive(request, url, ctx);
       } else if (path === '/notify') {
         return await handleNotify(request, env);
       } else if (path === '/reminder-check') {
@@ -2391,6 +2393,224 @@ async function handleScoring(request, url, env) {
       ...CORS_HEADERS,
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// /espn-live?event=ID - one game as it is being played, for the site's Live
+// Game Details: the drives and their plays, the scoring plays, the team stats,
+// the box score's leaders, win probability and DraftKings' line. ESPN's
+// summary is ~570 KB by the fourth quarter; this is about 20-40 KB. Cached
+// 20 seconds, so a room of phones on one game costs ESPN one fetch a poll.
+// ---------------------------------------------------------------------------
+
+const LIVE_SUMMARY_CACHE_SECONDS = 20;
+const espnOddsUrl = event =>
+  `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${event}/competitions/${event}/odds`;
+const LIVE_FINAL_CACHE_SECONDS = 600;
+
+// The team stats the popup shows, by ESPN's name, in this order.
+const LIVE_TEAM_STATS = [
+  'totalYards', 'netPassingYards', 'rushingYards', 'firstDowns', 'thirdDownEff', 'fourthDownEff',
+  'redZoneAttempts', 'turnovers', 'sacksYardsLost', 'totalPenaltiesYards', 'yardsPerPlay', 'possessionTime',
+];
+// The box score's categories, and how many players of each.
+const LIVE_PLAYER_CATEGORIES = { passing: 2, rushing: 3, receiving: 4 };
+
+/** Seconds into the game at a quarter and its clock ("12:36"); overtime is 10 minutes. */
+function liveElapsed(period, clock) {
+  const q = Number(period) || 0;
+  if (q < 1) return 0;
+  const [m, s] = String(clock || '0:00').split(':').map(Number);
+  const left = (Number(m) || 0) * 60 + (Number(s) || 0);
+  const length = q > 4 ? 600 : 900;
+  return Math.min(q - 1, 4) * 900 + Math.max(0, q - 5) * 600 + Math.max(0, length - left);
+}
+
+/** DraftKings' line off the summary: spread (home), total and moneylines, and whether it is live. */
+//
+// The line in play comes from ESPN's odds feed (espnOddsUrl), where
+// DraftKings' live line appears as its own provider ("DraftKings - Live
+// Odds") a few minutes into a game. The summary's pickcenter only ever holds
+// the line from before kickoff, which is the fallback. Both are the same
+// shape: spread is the home side's, details names the favourite.
+function liveOdds(data, coreOdds = null) {
+  const live = (coreOdds?.items || []).find(i => /live/i.test(i?.provider?.name || ''));
+  const pick = live || (data?.pickcenter || []).find(p => p?.provider) || null;
+  if (!pick) return null;
+  const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const ml = (item, side) => num(item[`${side}TeamOdds`]?.moneyLine);
+  // The line as the game began: DraftKings' pre-game item, which ESPN keeps
+  // beside the live one with its closing numbers. Only once there is a live one.
+  const items = coreOdds?.items || [];
+  const pre = live ? (items.find(i => i !== live && /draftkings/i.test(i?.provider?.name || '')) || null) : null;
+  return {
+    provider: pick.provider.name || '',
+    live: /live/i.test(pick.provider.name || '') || Boolean(pick.live),
+    details: pick.details || '',
+    spread: num(pick.spread),
+    total: num(pick.overUnder),
+    awayMoneyline: ml(pick, 'away'),
+    homeMoneyline: ml(pick, 'home'),
+    kickoff: pre ? {
+      spread: num(pre.spread),
+      total: num(pre.overUnder),
+      awayMoneyline: ml(pre, 'away'),
+      homeMoneyline: ml(pre, 'home'),
+    } : null,
+  };
+}
+
+/** The trimmed live summary. Teams are named by nickname, as the site keys them. */
+function trimLiveSummary(data, coreOdds = null) {
+  const competition = data?.header?.competitions?.[0] || {};
+  const competitors = competition.competitors || [];
+  const byId = {};
+  const sides = {};
+  for (const c of competitors) {
+    const nick = teamNickname(c?.team?.displayName);
+    byId[String(c?.team?.id)] = c.homeAway;
+    sides[c.homeAway] = {
+      team: nick,
+      score: Number(c.score) || 0,
+      quarters: (c.linescores || []).map(l => Number(l.displayValue ?? l.value) || 0),
+    };
+  }
+  const sideOf = team => byId[String(team?.id)] || null;
+  const status = competition.status?.type || {};
+
+  // Every play, oldest first, for the drives and for placing win probability.
+  const playTime = new Map();
+  const trimPlay = p => {
+    const q = Number(p?.period?.number) || 0;
+    const clock = p?.clock?.displayValue || '';
+    playTime.set(String(p?.id), liveElapsed(q, clock));
+    return {
+      q, clock,
+      text: String(p?.text || '').slice(0, 400),
+      type: p?.type?.text || '',
+      down: p?.start?.shortDownDistanceText || '',
+      spot: p?.start?.possessionText || '',
+      yards: Number(p?.statYardage) || 0,
+      scoring: Boolean(p?.scoringPlay),
+      turnover: Boolean(p?.isTurnover),
+      away: Number(p?.awayScore) || 0,
+      home: Number(p?.homeScore) || 0,
+    };
+  };
+  const trimDrive = (d, current) => ({
+    side: sideOf(d?.team),
+    summary: d?.description || '',
+    result: current ? '' : (d?.displayResult || d?.result || ''),
+    score: Boolean(d?.isScore),
+    start: d?.start?.text || '',
+    q: Number(d?.start?.period?.number) || 0,
+    clock: d?.start?.clock?.displayValue || '',
+    current,
+    plays: (d?.plays || []).map(trimPlay),
+  });
+  const previous = (data?.drives?.previous || []).map(d => trimDrive(d, false));
+  const current = data?.drives?.current ? [trimDrive(data.drives.current, true)] : [];
+  // The current drive is sometimes also the last of `previous`: keep one.
+  const drives = [...previous, ...current.filter(c => !previous.some(p => p.plays.length && c.plays.length
+    && p.plays[0].text === c.plays[0].text))];
+
+  const scoring = (data?.scoringPlays || []).map(p => ({
+    side: sideOf(p?.team),
+    q: Number(p?.period?.number) || 0,
+    clock: p?.clock?.displayValue || '',
+    kind: p?.type?.text || '',
+    text: p?.text || '',
+    away: Number(p?.awayScore) || 0,
+    home: Number(p?.homeScore) || 0,
+  }));
+
+  const stats = {};
+  for (const t of data?.boxscore?.teams || []) {
+    const side = sideOf(t?.team);
+    for (const s of t?.statistics || []) {
+      if (!LIVE_TEAM_STATS.includes(s?.name)) continue;
+      stats[s.name] = stats[s.name] || { label: s.label || s.name };
+      stats[s.name][side] = s.displayValue ?? '';
+    }
+  }
+
+  const players = {};
+  for (const t of data?.boxscore?.players || []) {
+    const side = sideOf(t?.team);
+    if (!side) continue;
+    players[side] = {};
+    for (const cat of t?.statistics || []) {
+      const count = LIVE_PLAYER_CATEGORIES[cat?.name];
+      if (!count) continue;
+      players[side][cat.name] = {
+        labels: cat.labels || [],
+        rows: (cat.athletes || []).slice(0, count).map(a => ({
+          name: a?.athlete?.shortName || a?.athlete?.displayName || '',
+          headshot: espnImage(a?.athlete?.headshot?.href),
+          stats: a?.stats || [],
+        })).filter(r => r.name),
+      };
+    }
+  }
+
+  // Win probability: the home side's, placed at each play's game time.
+  const probability = (data?.winprobability || [])
+    .map(w => ({ t: playTime.get(String(w?.playId)), home: Number(w?.homeWinPercentage) }))
+    .filter(w => Number.isFinite(w.t) && Number.isFinite(w.home))
+    .map(w => [w.t, Math.round(w.home * 1000) / 10]);
+
+  return {
+    state: status.state || '',
+    detail: status.shortDetail || status.detail || '',
+    completed: Boolean(status.completed),
+    away: sides.away || null,
+    home: sides.home || null,
+    drives: drives.reverse(),
+    scoring,
+    stats: LIVE_TEAM_STATS.filter(n => stats[n]).map(n => stats[n]),
+    players,
+    probability,
+    odds: liveOdds(data, coreOdds),
+  };
+}
+
+async function handleEspnLive(request, url, ctx) {
+  if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed' }, 405);
+  const event = url.searchParams.get('event') || '';
+  if (!/^\d{4,12}$/.test(event)) return jsonResponse({ error: 'Give event=<ESPN event id>' }, 400);
+
+  const cache = caches.default;
+  const cacheKey = new Request(`${url.origin}/espn-live?event=${event}`);
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit;
+
+  let response;
+  for (const base of [ESPN_SUMMARY, ESPN_SUMMARY_FALLBACK]) {
+    response = await fetch(`${base}?event=${event}`, { headers: ESPN_HEADERS });
+    if (response.ok) break;
+    console.warn(`[espn-live] ${new URL(base).host} answered ${response.status}`);
+  }
+  if (!response.ok) return jsonResponse({ error: `ESPN answered ${response.status}` }, 502);
+  // ESPN's odds feed, for the live line; without it, the line before kickoff.
+  let coreOdds = null;
+  try {
+    const r = await fetch(espnOddsUrl(event), { headers: ESPN_HEADERS });
+    if (r.ok) coreOdds = await r.json();
+    else console.warn(`[espn-live] odds answered ${r.status}`);
+  } catch (error) {
+    console.warn(`[espn-live] odds: ${error.message}`);
+  }
+  const trimmed = trimLiveSummary(await response.json(), coreOdds);
+  const seconds = trimmed.completed ? LIVE_FINAL_CACHE_SECONDS : LIVE_SUMMARY_CACHE_SECONDS;
+  const out = new Response(JSON.stringify(trimmed), {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${seconds}`,
+      ...CORS_HEADERS,
+    },
+  });
+  if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone()));
+  return out;
 }
 
 // ---------------------------------------------------------------------------

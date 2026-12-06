@@ -103,8 +103,10 @@ class MainActivity : ComponentActivity() {
                 zoneShown = prefs.timeZone
                 web.evaluateJavascript("window.appTimeZoneChanged && appTimeZoneChanged()", null)
             }
-            // Cheap and harmless when nothing changed: the tabs follow Settings > Tabs.
+            // Cheap and harmless when nothing changed: the tabs follow Settings > Tabs,
+            // and the scores Settings > Stream delay.
             web.evaluateJavascript("window.appTabSettingsChanged && appTabSettingsChanged()", null)
+            web.evaluateJavascript("window.appStreamDelayChanged && appStreamDelayChanged()", null)
             val action = result.data?.getStringExtra(SettingsActivity.EXTRA_ADMIN_ACTION)
                 ?.takeIf { it in SettingsActivity.ADMIN_ACTIONS } ?: return@registerForActivityResult
             web.evaluateJavascript("window.runAppAdminAction && runAppAdminAction('$action')", null)
@@ -365,6 +367,10 @@ class MainActivity : ComponentActivity() {
         /** The IANA id the site draws kickoff times in (Settings > Time zone). */
         @JavascriptInterface
         fun timeZone(): String = prefs.timeZone
+
+        /** Seconds to hold live scores back, for a stream behind the broadcast (Settings > Stream delay). */
+        @JavascriptInterface
+        fun streamDelay(): Int = prefs.streamDelay
 
         /** Keep the Live tab up whatever the schedule (Settings > Tabs). */
         @JavascriptInterface

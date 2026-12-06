@@ -112,7 +112,7 @@ function makeAppEnv({ withDom = false, now = TEST_NOW, fetch = null, timers = nu
         asIsWeekRecord, formatWeekRecord, weekRecordTone, weekRecordInPlay,
         setLiveSubcategory, LIVE_SUBCATEGORIES, setLiveScope,
         __liveSubcategory: () => liveSubcategory,
-        __setLiveScores: c => { liveScoresCache = c; },
+        __setLiveScores: c => { liveScoresCache = c; liveScoresLatest = c; },
         startLiveScoresRefresh, stopLiveScoresRefresh,
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
         __category: () => currentCategory,
@@ -406,6 +406,22 @@ check('a locked pick is described at its own number, not the board’s', () => {
     assert.strictEqual(api.describeLineForSide(games[0], 'away'), 'Rams +3', 'the board still says +3');
 });
 
+check('games kicking off together put the viewer\'s picks first', () => {
+    // Three 1 PM games; Stephen (the viewer) starred only the last.
+    const games = [game(1, 'Rams', 'Seahawks'), game(2, 'Bears', 'Packers'), game(3, 'Jets', 'Bills'),
+        game(4, 'Lions', 'Falcons', { kickoff: '2099-01-01T21:25:00Z' })];
+    const api = setup({ games, withDom: true, picks: {
+        Daniel: { rams_seahawks: b5('home'), bears_packers: b5('away'), lions_falcons: b5('home') },
+        Stephen: { jets_bills: b5('home'), lions_falcons: b5('away') }
+    } });
+    api.renderBlazinGameBoxes();
+    const html = allBoxes(api);
+    const at = team => html.indexOf(`alt="${team} logo"`);
+    assert.ok(at('Jets') < at('Rams') && at('Jets') < at('Bears'), 'Stephen\'s 1 PM game comes first');
+    assert.ok(at('Rams') < at('Bears'), 'the others keep their order');
+    assert.ok(at('Bears') < at('Lions'), 'and a later kickoff still comes later, picked or not');
+});
+
 section('What the scoreboard feed is reduced to');
 
 check('an event in progress keeps its clock, quarter and situation', () => {
@@ -469,7 +485,7 @@ check('a game in progress shows the clock, quarter and down', () => {
         situation: { possession: '1', downDistanceText: '3rd & 7 at TB 28' }
     })).entry);
     assert.ok(html.includes('11:37 - 3rd'), 'the clock and quarter are on the box');
-    assert.ok(html.includes('live-score-num'), 'and the score has its own row');
+    assert.ok(html.includes('lb-col-score'), 'and the score has its own row');
     assert.ok(html.includes('3rd &amp; 7 at TB 28') || html.includes('3rd & 7 at TB 28'),
         'and the down and distance');
     assert.ok(!html.includes(' ball</span>'), 'possession is not spelled out');
@@ -485,7 +501,7 @@ check('a side with nobody on it is left empty', () => {
     assert.ok(html.includes('live-side empty'), 'it is still marked as empty');
 });
 
-check('the side rows name the team, where the score row shows the crest', () => {
+check('the side rows name the team, where the columns show the crest', () => {
     const html = boxFor(makeAppEnv().liveEntryFromEvent(espnEvent({
         situation: { possession: '1', downDistanceText: '3rd & 7 at SEA 28' }
     })).entry);
@@ -493,22 +509,24 @@ check('the side rows name the team, where the score row shows the crest', () => 
     const names = html.match(/class="live-team-name"/g) || [];
     assert.strictEqual(names.length, 2, 'one name per side row');
     assert.ok(html.includes('live-team-line'), 'with the line beside it');
-    // The score row above is the one that carries crests.
-    assert.strictEqual((html.match(/class="live-score-logo"/g) || []).length, 2);
+    // The team columns above are the ones that carry crests.
+    assert.strictEqual((html.match(/class="team-logo"/g) || []).length, 2);
 });
 
-check('the score row carries crests, not names', () => {
+check('each team is a column: crest, name, score', () => {
     const html = boxFor(makeAppEnv().liveEntryFromEvent(espnEvent({
         awayScore: 10, homeScore: 24,
         situation: { possession: '1', downDistanceText: '3rd & 7 at SEA 28' }
     })).entry);
-    const logos = html.match(/class="live-score-logo"/g) || [];
+    const logos = html.match(/class="team-logo"/g) || [];
     assert.strictEqual(logos.length, 2, 'one crest per side');
-    assert.ok(html.includes('alt="Rams"') && html.includes('alt="Seahawks"'),
+    assert.ok(html.includes('alt="Rams logo"') && html.includes('alt="Seahawks logo"'),
         'each names its team for a reader who cannot see it');
     assert.ok(html.includes('handleLogoError'), 'and falls back to the initials badge');
-    // The header still spells the matchup out.
-    assert.ok(html.includes('Rams @ Seahawks'), 'the header keeps the names');
+    assert.ok(html.includes('<span class="lb-col-name">Rams</span>') && html.includes('<span class="lb-col-name">Seahawks</span>'),
+        'the name under each crest');
+    assert.ok(html.includes('<span class="lb-col-score">10</span>') && html.includes('<span class="lb-col-score">24</span>'),
+        'and the score under that');
 });
 
 check('the ball sits under the crest of whoever has it', () => {
@@ -517,7 +535,7 @@ check('the ball sits under the crest of whoever has it', () => {
     const html = boxFor(makeAppEnv().liveEntryFromEvent(espnEvent({
         situation: { possession: '1', downDistanceText: '3rd & 7 at SEA 28' }
     })).entry);
-    const slots = html.match(/<span class="live-possession-icon"[^>]*>[^<]*</g) || [];
+    const slots = html.match(/<span class="lb-col-ball">(<span[^>]*>&#127944;<\/span>)?<\/span>/g) || [];
     assert.strictEqual(slots.length, 2, 'both sides carry a slot');
     const withBall = slots.filter(s => s.includes('&#127944;'));
     assert.strictEqual(withBall.length, 1, 'exactly one of them has the ball');
@@ -528,7 +546,7 @@ check('the away side can have it too', () => {
     const html = boxFor(makeAppEnv().liveEntryFromEvent(espnEvent({
         situation: { possession: '2', downDistanceText: '1st & 10 at SEA 41' }
     })).entry);
-    const withBall = (html.match(/<span class="live-possession-icon"[^>]*>&#127944;</g) || []);
+    const withBall = (html.match(/<span class="lb-col-ball"><span[^>]*>&#127944;</g) || []);
     assert.strictEqual(withBall.length, 1);
     assert.ok(withBall[0].includes('Rams have the ball'));
 });
@@ -545,8 +563,8 @@ check('halftime drops the situation row rather than showing a stale down', () =>
         state: 'STATUS_HALFTIME', shortDetail: 'Halftime', awayScore: 0, homeScore: 7
     })).entry);
     assert.ok(html.includes('Halftime'), 'the state is still named');
-    assert.ok(html.includes('live-score-num'), 'and the score still shows');
-    assert.ok(!html.includes('live-situation'), 'but no down, distance or possession');
+    assert.ok(html.includes('lb-col-score'), 'and the score still shows');
+    assert.ok(!html.includes('lb-situation'), 'but no down, distance or possession');
 });
 
 check('the red zone is not marked on the box', () => {
@@ -578,7 +596,7 @@ check('no side is marked as covering, in any state', () => {
     api.renderBlazinGameBoxes();
     const done = api.__written['live-completed-list'] || '';
     assert.ok(!done.includes('covering'), 'and not once it is over');
-    assert.ok(done.includes('live-score-num'), 'the score is still there');
+    assert.ok(done.includes('lb-col-score'), 'the score is still there');
 });
 
 check('a delayed game keeps its score row and sits with the games being played', () => {
@@ -590,18 +608,18 @@ check('a delayed game keeps its score row and sits with the games being played',
     })).entry });
     api.renderBlazinGameBoxes();
     const playing = api.__written['live-games-list'] || '';
-    assert.ok(playing.includes('live-score-num'), 'the score is on the box');
+    assert.ok(playing.includes('lb-col-score'), 'the score is on the box');
     assert.ok(playing.includes('Delayed'), 'and the status says why the clock is not moving');
     assert.ok(!playing.includes('No games in progress'), 'it is in the playing list');
-    assert.ok(!(api.__written['live-upcoming-list'] || '').includes('live-score-box'), 'and not in upcoming');
+    assert.ok(!(api.__written['live-upcoming-list'] || '').includes('lb-col-score'), 'and not in upcoming');
 });
 
 check('a game still to come has no score row and no situation', () => {
     const html = boxFor(makeAppEnv().liveEntryFromEvent(espnEvent({
         state: 'STATUS_SCHEDULED', shortDetail: '9/13 - 4:25 PM EDT', period: 0, clock: '0:00'
     })).entry);
-    assert.ok(!html.includes('live-score-num'), 'nothing to score yet');
-    assert.ok(!html.includes('live-situation'), 'and nothing happening');
+    assert.ok(!html.includes('lb-col-score'), 'nothing to score yet');
+    assert.ok(!html.includes('lb-situation'), 'and nothing happening');
     // The app's own kickoff time, in the reader's zone, not ESPN's US string.
     assert.ok(html.includes('1:00 PM'), 'the kickoff time is shown instead');
 });
@@ -1500,7 +1518,7 @@ check('only what is being played is on the page outright', () => {
 
     const active = api.__written['live-games-list'] || '';
     assert.strictEqual((active.match(/live-game-box/g) || []).length, 1, 'just the live one');
-    assert.ok(active.includes('Rams @ Seahawks'));
+    assert.ok(active.includes('alt="Rams logo"') && active.includes('alt="Seahawks logo"'));
 });
 
 check('the finished one goes to Completed, the unplayed one to Upcoming', () => {
@@ -1509,9 +1527,9 @@ check('the finished one goes to Completed, the unplayed one to Upcoming', () => 
 
     const done = api.__written['live-completed-list'] || '';
     const soon = api.__written['live-upcoming-list'] || '';
-    assert.ok(done.includes('Bills @ Chiefs'), 'finished');
-    assert.ok(soon.includes('Jets @ Dolphins'), 'still to come');
-    assert.ok(!done.includes('Jets @ Dolphins') && !soon.includes('Bills @ Chiefs'),
+    assert.ok(done.includes('alt="Bills logo"'), 'finished');
+    assert.ok(soon.includes('alt="Jets logo"'), 'still to come');
+    assert.ok(!done.includes('alt="Jets logo"') && !soon.includes('alt="Bills logo"'),
         'and neither strays into the other');
 });
 

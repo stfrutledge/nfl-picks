@@ -362,6 +362,8 @@ class SettingsActivity : ComponentActivity() {
 
                 TabChoices()
 
+                StreamDelayChoice()
+
                 // Anyone can choose Stephen - there are no logins - so the
                 // admin page asks for the admin key before it shows anything.
                 if (picker == ADMIN_PICKER) {
@@ -492,6 +494,33 @@ class SettingsActivity : ComponentActivity() {
                 else "Shown from the end of Sunday night's game until the end of Monday night's.",
                 guess
             ) { guess = it; prefs.alwaysShowGuess = it }
+        }
+    }
+
+    /**
+     * How far behind live scores run, for watching on a stream: − and + in
+     * 30-second steps, Off to 10 minutes. App only; the website is real time.
+     */
+    @Composable
+    private fun StreamDelayChoice() {
+        val site = LocalSite.current
+        var delay by remember { mutableStateOf(prefs.streamDelay) }
+        val set = { seconds: Int -> delay = seconds.coerceIn(0, STREAM_DELAY_MAX); prefs.streamDelay = delay }
+        Card {
+            Label("Stream delay")
+            Body("Watching on a stream that runs behind? Live scores, plays and results wait this long, so nothing is spoiled.")
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                SmallButton("−", enabled = delay > 0) { set(delay - 30) }
+                Text(
+                    if (delay == 0) "Off (real time)" else "%d:%02d behind".format(delay / 60, delay % 60),
+                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = site.text)
+                )
+                SmallButton("+", enabled = delay < STREAM_DELAY_MAX) { set(delay + 30) }
+            }
         }
     }
 

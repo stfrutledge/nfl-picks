@@ -4687,6 +4687,398 @@ footer a:hover {
     object-fit: contain;
 }
 
+/* ---- Live Game Details -------------------------------------------------
+   The Game Details popup opened from a Live tab box on a game under way: the
+   same hero with the score bright, the ball and three timeout pips under each
+   side, then Now / Plays / Stats / Picks. */
+.gd-live-hero .gd-score {
+    color: white;
+}
+
+/* The header's clock shares .gd-status with the Players tab's injury chips,
+   whose grey pill and small type come later in this file and were winning:
+   the clock read as a faint grey box. Put the header's own look back. */
+.gd-hero .gd-status {
+    min-width: 0;
+    padding: 30px 0 0;
+    border-radius: 0;
+    background: none;
+    font-size: 0.7rem;
+}
+
+.gd-hero .gd-status:not(.live) {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* The middle of the live header - "LIVE" over the clock, or "Final" -
+   centred between the top of the logos and the bottom of the scores: as
+   tall as that span (logo 44 + its margin 4, the name, the gaps, the score;
+   102px measured), its lines centred in it. */
+.gd-live-hero .gd-status {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 102px;
+    padding-top: 0;
+}
+
+.gd-live-mark {
+    color: var(--accent-green);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* The clock is the thing to read, so it is big and white. */
+.gd-live-clock {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: white;
+    white-space: nowrap;
+}
+
+/* "(logo) ATL covering by 2.5" on one centred line. */
+.gd-cover-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.gd-cover-now em,
+.gd-pace {
+    font-style: italic;
+}
+
+/* "(logo) DET -115 · (logo) ATL -105": one row, the dot centred between. */
+.gd-ml {
+    display: inline-flex;
+    align-items: center;
+}
+
+.gd-ml-sep {
+    margin: 0 10px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--text-secondary);
+}
+
+.gd-ball-slot {
+    height: 18px;
+    font-size: 0.9rem;
+    line-height: 18px;
+}
+
+.gd-timeouts {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.gd-timeouts span {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.gd-timeouts span.on {
+    background: var(--accent-amber);
+}
+
+.gd-field-down {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-primary);
+}
+
+/* Only the down and distance is bold; the team and the spot are plain. */
+.gd-field-down .gd-l5-opp {
+    font-weight: 500;
+    margin-right: 4px;
+}
+
+.gd-field-down strong {
+    font-weight: 800;
+}
+
+.gd-field-down > span:last-child {
+    color: var(--text-secondary);
+}
+
+/* The field, in the header's dress: a dark strip with rounded ends, flat
+   end zones in the teams' colours, faint yard lines. The drive so far is a
+   pale bar, the yards to gain an amber bar to an amber line, and the ball the
+   team's logo in a white disc ringed in its colour. */
+.gd-field {
+    margin-top: 12px;
+}
+
+.gd-field svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.gd-field-track { fill: var(--bg-dark); }
+.gd-field-yard { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+.gd-field-yard.minor { stroke: rgba(255, 255, 255, 0.18); }
+.gd-field-drive { fill: rgba(255, 255, 255, 0.22); }
+.gd-field-togo { fill: var(--accent-amber); }
+/* The line of scrimmage at the ball, blue, and the line to gain, amber:
+   full height, as TV draws them. */
+.gd-field-scrimmage { stroke: var(--live-blue); stroke-width: 3; }
+.gd-field-gain { stroke: var(--accent-amber); stroke-width: 3; }
+
+.gd-field-num {
+    fill: rgba(255, 255, 255, 0.4);
+    font-size: 8px;
+    font-weight: 700;
+}
+
+.gd-field-zone {
+    fill: white;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+}
+
+.gd-field-zone.on-light { fill: #0a0a0a; }
+
+.gd-field-marker {
+    fill: white;
+    stroke-width: 3;
+}
+
+.gd-field-chevron {
+    fill: none;
+    stroke: white;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gd-field-chevron + .gd-field-chevron {
+    opacity: 0.45;
+}
+
+.gd-field-last {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--text-primary);
+}
+
+/* Room for three lines whatever the play's length, so the sections below
+   stay where they are as plays come in (the owner's ask). */
+.gd-field-play {
+    display: block;
+    min-height: calc(1.4em * 3);
+}
+
+.gd-field-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-light);
+    margin-bottom: 2px;
+}
+
+.gd-wp-chart {
+    margin-top: 10px;
+}
+
+.gd-wp-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: pan-y;   /* a finger dragged sideways moves the crosshair */
+}
+
+/* The crosshair and its readout, as the line charts' (shown on hover). */
+.gd-wp-chart.hovering .gd-chart-cross,
+.gd-wp-chart.hovering .gd-chart-cross-dot,
+.gd-wp-chart.hovering .gd-chart-tip {
+    visibility: visible;
+}
+
+.gd-quarters td,
+.gd-quarters th {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+.gd-quarters td.gd-q-total {
+    font-weight: 900;
+}
+
+/* How a pick stands: green covering/won, red losing/lost, grey a push. */
+.gd-pick-now {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+    background: var(--text-light);
+}
+
+/* Room for the marks on a phone: tighter cells and smaller chips. */
+.gd-table.gd-picks-live td,
+.gd-table.gd-picks-live th {
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+.gd-picks-live .gd-pick-now {
+    margin-left: 4px;
+    padding: 1px 4px;
+    font-size: 0.56rem;
+    letter-spacing: 0.01em;
+}
+
+.gd-pick-now.wins { background: var(--accent-green); }
+.gd-pick-now.losses { background: var(--accent-red); }
+
+/* Plays tab. */
+.gd-plays td {
+    vertical-align: top;
+}
+
+.gd-plays .gd-play-when {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.gd-plays .gd-play-text {
+    text-align: left;
+    font-size: 0.8rem;
+}
+
+.gd-plays .gd-play-score {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: right;
+}
+
+.gd-drive {
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--border-color);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    overflow: hidden;
+}
+
+.gd-drive.current { border-left-color: var(--live-blue); }
+.gd-drive.scored { border-left-color: var(--accent-green); }
+.gd-drive.lost { border-left-color: var(--accent-red); }
+
+.gd-drive-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    background: var(--bg-card);
+    font: inherit;
+    text-align: left;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.gd-drive-head:hover {
+    background: var(--bg-hover);
+}
+
+.gd-drive-result {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.gd-drive-summary {
+    flex-basis: 100%;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.gd-drive-plays {
+    list-style: none;
+    margin: 0;
+    padding: 0 10px 8px;
+}
+
+.gd-drive-plays li {
+    padding: 6px 0;
+    border-top: 1px solid var(--border-light);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-primary);
+}
+
+.gd-drive-plays li.scored { font-weight: 700; color: var(--accent-green); }
+.gd-drive-plays li.lost { font-weight: 700; color: var(--accent-red); }
+
+.gd-play-down {
+    font-weight: 800;
+    margin-right: 6px;
+}
+
+.gd-play-meta {
+    font-size: 0.68rem;
+    color: var(--text-light);
+}
+
+/* Stats tab. */
+.gd-team-stats td:first-child,
+.gd-team-stats td:last-child {
+    font-weight: 800;
+    text-align: center;
+}
+
+.gd-team-stats td:nth-child(2) {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.gd-box td:first-child {
+    font-weight: 600;
+}
+
+.gd-player {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gd-player-team {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+/* The Live tab box's button sits at the end of its header. */
+.live-game-header .live-details-btn {
+    margin-left: auto;
+}
+
 .gd-l5-table td:last-child {
     font-weight: 700;
 }
@@ -9407,4 +9799,104 @@ body.live-provisional #as-is-standings-table {
 .lucky-how {
     color: var(--text-secondary);
     font-size: 0.76rem;
+}
+
+/* ---- Live tab game box: team columns -----------------------------------
+   With Live Game Details on: the pick cards' header, then each team as a
+   column - logo over name over score - "@" between, the football under the
+   side that has it. The owner's pick of four (December 2026). */
+.lb-cols {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    margin: 4px 0 6px;
+}
+
+.lb-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.lb-col-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-primary);
+}
+
+/* 20% under the pick cards' 44px, by the owner's ask. */
+.lb-col .team-logo {
+    width: 35px;
+    height: 35px;
+}
+
+.lb-col-score {
+    font-size: 1.44rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text-primary);
+}
+
+/* A fixed slot, so nothing moves as the ball changes hands. */
+.lb-col-ball {
+    height: 16px;
+    font-size: 0.85rem;
+}
+
+.lb-cols-at {
+    padding-top: 8px;
+    color: var(--text-light);
+}
+
+.lb-situation {
+    margin: 4px 0 10px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/* ---- The update dot ------------------------------------------------------
+   Beside a game's clock in the Live boxes and the popup's Live mark: dim
+   while resting, one pulse (a brighter dot and a ring going out) each time
+   fresh data lands (pulseLiveUpdate). In the colour of the text beside it. */
+.live-pulse {
+    position: relative;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
+    vertical-align: 0.1em;
+}
+
+.live-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    opacity: 0;
+}
+
+.live-pulse.beat { animation: live-pulse-dot 1.2s ease-out; }
+.live-pulse.beat::after { animation: live-pulse-ring 1.2s ease-out; }
+
+@keyframes live-pulse-dot {
+    0% { opacity: 1; transform: scale(1.35); }
+    60% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0.45; transform: scale(1); }
+}
+
+@keyframes live-pulse-ring {
+    0% { opacity: 0.8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-pulse.beat, .live-pulse.beat::after { animation: none; }
 }

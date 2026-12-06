@@ -545,6 +545,109 @@ let liveScoresPollRun = 0;
 // watch" only when it did; after a failure it means "not known yet".
 let liveScoresLastFetchOk = true;
 
+// ---------------------------------------------------------------------------
+// Stream delay (December 2026, the owner's ask; the Android app's Settings >
+// Stream delay, 1.21+, so app only). Someone watching on a stream is a
+// minute or two behind the broadcast, and the site would spoil each score
+// before they see it. With a delay set, every scoreboard fetched is kept
+// (liveScoresHistory) and shown only once it is that old: liveScoresCache,
+// which everything reads, is the snapshot from `delay` ago, and
+// liveScoresLatest is the newest, which only the poll's own decisions read.
+//
+// Opening the page mid-game there is nothing that old yet, so until there is
+// (streamCatchingUp) a game under way is held: neither score nor result
+// shown, "Catching up" for its clock. And a result already in the Results
+// sheet is not shown while the delayed scoreboard still has the game going.
+// The popup's plays and stats are delayed the same way (liveSummaryData).
+// ---------------------------------------------------------------------------
+const STREAM_DELAY_MAX_S = 600;
+const STREAM_HOLD_STATUS = 'STATUS_STREAM_HOLD';
+let liveScoresLatest = {};
+const liveScoresHistory = [];
+let streamCatchingUp = false;
+
+/** The delay in ms: the app's setting, in 30-second steps up to 10 minutes; 0 in a browser. */
+function streamDelayMs() {
+    let seconds = 0;
+    try {
+        seconds = Number(window.NFLPicksApp?.streamDelay?.()) || 0;
+    } catch { /* an app older than 1.21 */ }
+    // ?delay=90 tries it in a browser, on the local server only.
+    if (IS_LOCALHOST && typeof URLSearchParams === 'function') {
+        const asked = Number(new URLSearchParams(location.search || '').get('delay'));
+        if (asked > 0) seconds = asked;
+    }
+    return Math.max(0, Math.min(STREAM_DELAY_MAX_S, Math.round(seconds / 30) * 30)) * 1000;
+}
+
+/** Keep a fresh scoreboard, and show it now or once it is the delay old. */
+function recordLiveSnapshot(scores, at = Date.now()) {
+    liveScoresLatest = scores;
+    liveScoresHistory.push({ at, scores });
+    const oldest = at - STREAM_DELAY_MAX_S * 1000 - 60000;
+    while (liveScoresHistory.length > 1 && liveScoresHistory[1].at <= oldest) liveScoresHistory.shift();
+    applyStreamDelay(at);
+    const delay = streamDelayMs();
+    if (delay) setTimeout(streamDelayTick, delay + 50);
+}
+
+/** The scoreboard as the viewer should see it at `now`. */
+function delayedLiveScores(now = Date.now()) {
+    const delay = streamDelayMs();
+    if (!delay) return { scores: liveScoresLatest, catchingUp: false };
+    let shown = null;
+    for (const snapshot of liveScoresHistory) if (snapshot.at <= now - delay) shown = snapshot;
+    return shown ? { scores: shown.scores, catchingUp: false } : { scores: {}, catchingUp: liveScoresHistory.length > 0 };
+}
+
+/** Put the delayed scoreboard in place; true when that changed what is shown. */
+function applyStreamDelay(now = Date.now()) {
+    const view = delayedLiveScores(now);
+    const changed = view.scores !== liveScoresCache || view.catchingUp !== streamCatchingUp;
+    liveScoresCache = view.scores;
+    streamCatchingUp = view.catchingUp;
+    return changed;
+}
+
+/** A delayed snapshot coming due: draw it as the poll would. */
+function streamDelayTick() {
+    if (!applyStreamDelay() || !initialLoadComplete) return;
+    renderActiveTab();
+    refreshGameDetails();
+    pulseLiveUpdate();
+}
+
+/** The app's Settings changed the delay: show the scoreboard as of the new one. */
+function appStreamDelayChanged() {
+    if (applyStreamDelay() && initialLoadComplete) {
+        renderActiveTab();
+        refreshGameDetails();
+    }
+}
+
+/**
+ * While catching up, a game the newest scoreboard has under way (or over
+ * within the last few hours) is held: it may have changed in the gap.
+ */
+function streamHoldsGame(game) {
+    if (!streamCatchingUp) return false;
+    const real = liveEntryIn(liveScoresLatest, game);
+    if (!real || real.status === 'STATUS_SCHEDULED') return false;
+    const kickoff = Date.parse(game.kickoff);
+    return !(real.completed && Number.isFinite(kickoff) && Date.now() - kickoff > 6 * 60 * 60 * 1000);
+}
+
+/**
+ * Whether a stored result must wait: a delay is set, and the game is on the
+ * scoreboard but not over as the viewer sees it (still going, or held).
+ */
+function streamHidesResult(game) {
+    if (!streamDelayMs() || !liveEntryIn(liveScoresLatest, game)) return false;
+    if (streamHoldsGame(game)) return true;
+    const shown = liveEntryIn(liveScoresCache, game);
+    return Boolean(shown && !(shown.status === 'STATUS_FINAL' || shown.completed));
+}
+
 /**
  * Fetch live scores from ESPN API
  */
@@ -562,9 +665,9 @@ async function fetchLiveScores() {
             });
         }
 
-        liveScoresCache = scores;
+        recordLiveSnapshot(scores);
         liveScoresLastFetchOk = true;
-        return scores;
+        return liveScoresCache;
     } catch (error) {
         console.error('Error fetching live scores:', error);
         liveScoresLastFetchOk = false;
@@ -621,7 +724,21 @@ function liveEntryFromEvent(event) {
             possession,
             downDistance: situation.downDistanceText || '',
             shortDownDistance: situation.shortDownDistanceText || '',
-            isRedZone: Boolean(situation.isRedZone)
+            isRedZone: Boolean(situation.isRedZone),
+            // For the Live Game Details popup: the ball's spot ("KC 35"),
+            // the last play and the win probability after it (home's, 0-1),
+            // each team's timeouts, and the points by quarter.
+            possessionText: situation.possessionText || '',
+            // ESPN counts the yard line from the home team's goal line.
+            yardLine: Number.isFinite(situation.yardLine) ? situation.yardLine : null,
+            distance: Number.isFinite(situation.distance) ? situation.distance : null,
+            lastPlay: situation.lastPlay?.text || '',
+            homeWinPct: typeof situation.lastPlay?.probability?.homeWinPercentage === 'number'
+                ? situation.lastPlay.probability.homeWinPercentage : null,
+            awayTimeouts: Number.isFinite(situation.awayTimeouts) ? situation.awayTimeouts : null,
+            homeTimeouts: Number.isFinite(situation.homeTimeouts) ? situation.homeTimeouts : null,
+            awayQuarters: (awayTeam.linescores || []).map(l => Number(l.value ?? l.displayValue) || 0),
+            homeQuarters: (homeTeam.linescores || []).map(l => Number(l.value ?? l.displayValue) || 0)
         }
     };
 }
@@ -646,6 +763,17 @@ function liveEntryFromEvent(event) {
 function getLiveGameStatus(game) {
     const cached = liveCacheEntry(game);
     if (cached) return cached;
+
+    // A stream delay: a game held while catching up shows no score, and one
+    // on the scoreboard never falls back to the schedule's own (newer) snapshot.
+    if (streamHoldsGame(game)) {
+        return {
+            homeTeam: game.homeFull || game.home, awayTeam: game.awayFull || game.away,
+            homeScore: 0, awayScore: 0, status: STREAM_HOLD_STATUS, statusDetail: 'Catching up',
+            completed: false, held: true
+        };
+    }
+    if (streamDelayMs() && liveEntryIn(liveScoresLatest, game)) return null;
 
     if (game.status && game.status !== 'STATUS_SCHEDULED') {
         return {
@@ -673,8 +801,13 @@ function getLiveGameStatus(game) {
  * Names are the fallback, for a game the schedule never matched to an event.
  */
 function liveCacheEntry(game) {
+    return liveEntryIn(liveScoresCache, game);
+}
+
+/** A game's entry in a scoreboard (the shown one, or the newest). */
+function liveEntryIn(scoreboard, game) {
     if (!game) return null;
-    const entries = Object.values(liveScoresCache);
+    const entries = Object.values(scoreboard || {});
 
     if (game.espnId) {
         const byId = entries.find(e => e.espnId && String(e.espnId) === String(game.espnId));
@@ -1989,7 +2122,8 @@ const LIVE_REFRESH_WAITING_MS = 120000;
 
 /** True while any game is actually being played. */
 function anyGameInProgress() {
-    return Object.values(liveScoresCache)
+    // The newest scoreboard: how often to fetch does not wait for a stream delay.
+    return Object.values(liveScoresLatest)
         .some(scoreData => LIVE_IN_PROGRESS_STATUSES.includes(scoreData.status));
 }
 
@@ -2003,7 +2137,7 @@ function liveRefreshDelay() {
  * Returns true if any games are in progress OR scheduled (not yet final)
  */
 function shouldPollLiveScores() {
-    const scores = Object.values(liveScoresCache);
+    const scores = Object.values(liveScoresLatest);
     // Nothing cached because the fetch failed is not "no games": a page whose
     // first fetch failed used to stop here and never poll again, its scores
     // frozen until somebody changed tab. Keep trying instead.
@@ -2297,6 +2431,13 @@ async function pollLiveScores(run, first) {
         // The first fetch can land before the page has finished loading, and
         // the load draws the page itself once the odds are in.
         if (!first || initialLoadComplete) renderActiveTab();
+        // A page left open moves to Live at Sunday's first kickoff, and back
+        // to Make Picks when the last game ends.
+        if (initialLoadComplete) applyDefaultTab();
+        // An open Live Game Details follows the game on the same beat.
+        refreshLiveGameDetails();
+        // With a stream delay, the pulse waits for the snapshot to be shown.
+        if (liveScoresLastFetchOk && !streamDelayMs()) pulseLiveUpdate();
 
         // Sync any newly final games to Google Sheets
         await syncResultsToGoogleSheets(currentWeek, 'ESPN');
@@ -2932,6 +3073,7 @@ async function openFromApp(target, week) {
     for (let i = 0; !initialLoadComplete && i < 150; i++) {
         await new Promise(resolve => setTimeout(resolve, 200));
     }
+    tabChosenByReader = true;
     if (target === 'standings-blazin') {
         // A week with no results yet is not in the dropdown, and
         // populateStandingsWeeks() falls back to the latest one that is.
@@ -4540,6 +4682,7 @@ function setupTabs() {
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
             const category = tab.dataset.category;
+            tabChosenByReader = true;
             setActiveCategory(category);
         });
     });
@@ -5129,11 +5272,21 @@ async function loadFromGoogleSheets() {
         initialLoadComplete = true;
         console.log(`[Timing] === TOTAL LOAD TIME: ${(performance.now() - loadStart).toFixed(0)}ms ===`);
 
+        // Sunday afternoon opens on the Live tab.
+        applyDefaultTab();
+
         // Re-render after schedule and odds are loaded
         renderActiveTab();
 
         // Now hide loading state after all data is loaded
         hideLoadingState();
+
+        // Live Game Details with made-up numbers, on the local server only.
+        if (IS_LOCALHOST && new URLSearchParams(location.search).get('demo') === 'live') {
+            const demo = document.createElement('script');
+            demo.src = 'demo-live.js';
+            document.body.appendChild(demo);
+        }
 
         // Background load remaining data (non-blocking)
         setTimeout(async () => {
@@ -5499,6 +5652,8 @@ function straightUpResultClass(side, result) {
  * @returns {{winner: string, awayScore: number, homeScore: number}|null}
  */
 function getGameResult(game, weekResults) {
+    // Not before a stream delay has shown the game end.
+    if (streamHidesResult(game)) return null;
     const stored = weekResults && (weekResults[game.id] || weekResults[String(game.id)]);
     if (stored) return stored;
 
@@ -6674,6 +6829,36 @@ function isLiveWindowOpen(now = Date.now(), week = CURRENT_NFL_WEEK) {
     const window = liveWindow(week);
     if (!window) return true;
     return now >= window.opens && now <= window.closes;
+}
+
+// From Sunday's first kickoff (ET) until the week's last game is over, the
+// site opens on the Live tab rather than Make Picks (the owner's ask,
+// December 2026), and a page left open moves across on its own both ways.
+// Only while the reader has not chosen a tab themselves: a tap on a tab, or
+// the app opening one, is never overridden.
+let tabChosenByReader = false;
+let liveByDefault = false;
+
+/** Whether it is Sunday's stretch: the first Sunday kickoff has passed and a game of the week is still to finish. */
+function isSundayLiveStretch(now = Date.now(), week = CURRENT_NFL_WEEK) {
+    const games = getGamesForWeekAndSeason(week, currentSeason) || [];
+    const sunday = games.filter(game => game.day === 'Sunday')
+        .map(game => Date.parse(game.kickoff)).filter(Number.isFinite);
+    if (!sunday.length || now < Math.min(...sunday)) return false;
+    return !areAllGamesCompleted(week);
+}
+
+/** Make Picks to Live as Sunday starts, and back once the week's last game ends. */
+function applyDefaultTab(now = Date.now()) {
+    if (tabChosenByReader) return;
+    const live = isSundayLiveStretch(now);
+    if (live && currentCategory === 'make-picks') {
+        liveByDefault = true;
+        setActiveCategory('live');
+    } else if (!live && liveByDefault && currentCategory === 'live') {
+        liveByDefault = false;
+        setActiveCategory('make-picks');
+    }
 }
 
 /**
@@ -8255,8 +8440,13 @@ function renderBlazinGameBoxes(category = liveSubcategory) {
     if (!list) return;
 
     const weekResults = getResultsForWeekAndSeason(currentWeek, currentSeason) || {};
+    // Games kicking off together (the 1 PM slate) put the viewer's own picks
+    // first - on this sub-tab's terms: starred, line or winner (the owner's
+    // ask, December 2026).
+    const viewerPicked = entry => [...entry.sides.away, ...entry.sides.home].some(s => s.picker === currentPicker);
     const byKickoff = (a, b) =>
-        String(a.game.kickoff || '').localeCompare(String(b.game.kickoff || ''));
+        String(a.game.kickoff || '').localeCompare(String(b.game.kickoff || ''))
+        || viewerPicked(b) - viewerPicked(a);
 
     const entries = blazinGamesForWeek(currentWeek, category);
     // liveGameRank: 0 in progress, 1 finished, 2 still to come.
@@ -8279,6 +8469,20 @@ function renderBlazinGameBoxes(category = liveSubcategory) {
 
     renderGameSection('live-completed', finished, weekResults, category);
     renderGameSection('live-upcoming', upcoming, weekResults, category);
+
+    // Each box's Game Details button: one delegated listener on the tab,
+    // attached once, as on the pick cards.
+    const section = document.getElementById('live-section');
+    if (section && !section.dataset.detailsButtons) {
+        section.dataset.detailsButtons = '1';
+        section.addEventListener('click', event => {
+            const btn = event.target.closest('.live-details-btn');
+            if (btn) openGameDetails(btn.dataset.pickKey, { live: btn.dataset.live === 'true' });
+        });
+        setupGameDetailsModal();
+    }
+    // An open popup follows the boxes' data.
+    refreshGameDetails();
 }
 
 /**
@@ -8322,6 +8526,9 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
     } else if (result) {
         state = 'final';
         status = 'Final';
+    } else if (live?.held) {
+        // The app's stream delay, not yet as old as the game's latest news.
+        status = 'Catching up to your delay';
     }
 
     // Who has the ball, shown as a football under their logo. Not spelled out:
@@ -8366,18 +8573,19 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
     // Straight Up is about who wins, so its rows carry no line and a picker's
     // own number never comes into it.
     const straightUp = category === 'winner';
+    const lineFor = side => straightUp ? '' : describeLineForSide(game, side).replace(game[side], '').trim();
+    const chipsFor = side => sides[side].map(({ picker, pick }) => {
+        // Only where it is not the number already on the row.
+        const own = !straightUp && pickLineDiffers(game, pick)
+            ? signedLineForPick(game, pick, side) : '';
+        return `<span class="live-picker${picker === COWHERD ? ' cowherd' : ''}">`
+            + `${picker}${own ? ` <em>${own}</em>` : ''}</span>`;
+    }).join('');
     const sideRow = side => {
         const picks = sides[side];
         const team = side === 'away' ? game.away : game.home;
-        const line = straightUp ? '' : describeLineForSide(game, side).replace(team, '').trim();
-
-        const chips = picks.map(({ picker, pick }) => {
-            // Only where it is not the number already on the row.
-            const own = !straightUp && pickLineDiffers(game, pick)
-                ? signedLineForPick(game, pick, side) : '';
-            return `<span class="live-picker${picker === COWHERD ? ' cowherd' : ''}">`
-                + `${picker}${own ? ` <em>${own}</em>` : ''}</span>`;
-        }).join('');
+        const line = lineFor(side);
+        const chips = chipsFor(side);
 
         return `
             <div class="live-side${picks.length ? '' : ' empty'}">
@@ -8389,6 +8597,16 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
             </div>`;
     };
 
+    // Live Game Details for a game that has kicked off; the pre-game popup
+    // for one still to come.
+    const detailsButton = LIVE_DETAILS_ENABLED
+        ? `<button type="button" class="game-details-btn live-details-btn" data-pick-key="${pickKey(game)}" data-live="${state !== 'upcoming'}">Game Details</button>`
+        : '';
+
+    if (LIVE_DETAILS_ENABLED) {
+        return liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton });
+    }
+
     return `
         <div class="live-game-box ${state}">
             <div class="live-game-header">
@@ -8397,6 +8615,35 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
             </div>
             ${score}
             ${situation}
+            ${sideRow('away')}
+            ${sideRow('home')}
+        </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// The Live tab's game box with Live Game Details on (December 2026; the
+// owner chose it from four laid side by side: team rows, a black scoreboard
+// band, the score inline in the matchup line, and this). The pick cards'
+// header - the clock or kickoff on the left, Game Details on the right - then
+// each team as a column, logo over its name over the score, "@" between, the
+// football under the side that has it. Down and distance, then the picker rows.
+// ---------------------------------------------------------------------------
+function liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton }) {
+    const col = side => `
+                <div class="lb-col">
+                    <img src="${getTeamLogo(game[side])}" alt="${game[side]} logo" class="team-logo" onerror="handleLogoError(this, '${game[side]}')">
+                    <span class="lb-col-name">${game[side]}</span>
+                    ${scored ? `<span class="lb-col-score">${scored[`${side}Score`]}</span>` : ''}
+                    ${inProgress ? `<span class="lb-col-ball">${hasBall(side) ? `<span title="${game[side]} have the ball">&#127944;</span>` : ''}</span>` : ''}
+                </div>`;
+    return `
+        <div class="live-game-box ${state}">
+            <div class="game-header live-box-header">
+                <span class="live-status ${state}">${inProgress ? '<span class="live-pulse" aria-hidden="true"></span>' : ''}${status}</span>
+                ${detailsButton}
+            </div>
+            <div class="lb-cols">${col('away')}<span class="lb-cols-at">@</span>${col('home')}</div>
+            ${inProgress && downText ? `<div class="lb-situation">${downText}</div>` : ''}
             ${sideRow('away')}
             ${sideRow('home')}
         </div>`;
@@ -13397,6 +13644,7 @@ function splitBarColours(game) {
  * and before that the splits sat inside the Line Pick buttons.
  */
 function gameDetailsHtml(game) {
+    if (gameDetailsLive) return liveDetailsHtml(game);
     const live = getLiveGameStatus(game);
     const final = Boolean(live && (live.status === 'STATUS_FINAL' || live.completed));
     const started = Boolean(live && (final || LIVE_IN_PROGRESS_STATUSES.includes(live.status)));
@@ -13848,8 +14096,23 @@ function pickTeamBadge(name, text = '') {
  * group (the owner's choice, October 2026). Then the viewer's own record
  * picking each of the two teams, this season and all seasons.
  */
-function picksPanelHtml(game) {
+function picksPanelHtml(game, { live = false } = {}) {
     const week = currentWeek;
+    // Live: the game as it stands (or its result once final), to mark each pick.
+    const standing = live
+        ? (getGameResult(game, getResultsForWeekAndSeason(week, currentSeason) || {}) || liveProvisionalResult(game))
+        : null;
+    const words = standing?.provisional
+        ? { wins: 'covering', losses: 'losing', pushes: 'push' }
+        : { wins: 'won', losses: 'lost', pushes: 'push' };
+    const mark = (outcome, winner = false) => !outcome ? ''
+        : `<span class="gd-pick-now ${outcome}">${winner && standing?.provisional ? { wins: 'winning', losses: 'losing', pushes: 'level' }[outcome] : words[outcome]}</span>`;
+    const lineMark = pick => {
+        if (!standing || !pick.line) return '';
+        const ats = atsWinnerForPick(game, pick, standing);
+        return mark(ats === null ? null : ats === 'push' ? 'pushes' : ats === pick.line ? 'wins' : 'losses');
+    };
+    const winnerMark = pick => standing && pick.winner ? mark(straightUpOutcome(pick.winner, standing), true) : '';
     const pickOf = picker => getPicksForGame(getPickerPicksForWeek(week, picker), game);
     const team = side => side ? game[side] : null;
 
@@ -13879,20 +14142,24 @@ function picksPanelHtml(game) {
         const ats = pick.line
             // One flex row, so the Blazin' star sits level with the badge
             // rather than on the text baseline. No "locked" tag (the owner's call).
-            ? `<span class="gd-pick-line">${pickTeamBadge(game[pick.line], lineText)}${pick.blazin && p !== COWHERD ? '<span class="gd-star" title="Blazin’ 5">&#9733;</span>' : ''}</span>`
+            ? `<span class="gd-pick-line">${pickTeamBadge(game[pick.line], lineText)}${pick.blazin && p !== COWHERD ? '<span class="gd-star" title="Blazin’ 5">&#9733;</span>' : ''}${lineMark(pick)}</span>`
             : `<span class="gd-sub">${p === COWHERD ? 'not in his 5' : 'no pick yet'}</span>`;
-        const su = p === COWHERD || !team(pick.winner) ? '<span class="gd-sub">&ndash;</span>' : pickTeamBadge(team(pick.winner));
+        const su = p === COWHERD || !team(pick.winner) ? '<span class="gd-sub">&ndash;</span>'
+            : `<span class="gd-pick-line">${pickTeamBadge(team(pick.winner))}${winnerMark(pick)}</span>`;
         // The viewer's row is shaded; no "(you)" label (the owner's call).
         return `<tr class="${you ? 'you' : ''}"><td>${p}</td><td>${ats}</td><td>${su}</td></tr>`;
     }).join('');
     // No table at all when nobody has picked; the bar's line says so.
     const group = !rows ? bar : `
                 ${taken ? bar : ''}
-                <table class="gd-table gd-compact gd-picks">
+                <table class="gd-table gd-compact gd-picks${live ? ' gd-picks-live' : ''}">
                     <thead><tr><th></th><th>Line pick</th><th>Straight up</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>`;
     const groupNote = `${taken} of ${PICKERS.length} picked`;
+
+    // Live, the group is the whole tab: records belong before kickoff.
+    if (live) return gdSection('The group’s picks', group, groupNote);
 
     // The viewer's own record picking each team.
     let mine;
@@ -13921,6 +14188,656 @@ function picksPanelHtml(game) {
         + gdSection(currentPicker && currentPicker !== COWHERD ? `${currentPicker}’s record` : 'Your record', mine, 'all ATS picks');
 }
 
+// ---------------------------------------------------------------------------
+// Live Game Details (December 2026, the owner's ask: "a go-to place for
+// following games as a companion"). The Game Details popup, opened from a
+// Live tab box on a game that has kicked off: the same hero, carrying the
+// score, the clock, the ball and each side's timeouts, over four tabs of what
+// is happening now rather than before kickoff:
+//
+// - Now: down and distance, the last play, who is covering the board line and
+//   by how much, the total against its pace, DraftKings' line, win probability
+//   (a bar and the game's chart) and the score by quarter.
+// - Plays: the scoring plays, then every drive, newest first, each opening
+//   onto its plays (the drive in progress open).
+// - Stats: the team stats side by side, then the passing, rushing and
+//   receiving leaders of each side.
+// - Picks: the Picks tab's table, each pick marked as it stands.
+//
+// The clock, situation and timeouts come off the scoreboard the Live tab
+// already polls (liveCacheEntry); everything else off the worker's
+// /espn-live, ESPN's game summary trimmed from ~570 KB to ~50 KB and cached
+// 20 seconds, fetched for the open game only, on the score poll's beat.
+//
+// On for everyone since 6 December 2026. Setting this to false puts the Live
+// boxes back to their old layout and takes the button away.
+// ---------------------------------------------------------------------------
+
+const LIVE_DETAILS_ENABLED = true;
+const LIVE_DETAILS_TABS = [['now', 'Now'], ['plays', 'Plays'], ['stats', 'Stats'], ['picks', 'Picks']];
+// Whether the open popup is the live one, and its tab (remembered between games).
+let gameDetailsLive = false;
+let liveDetailsTab = 'now';
+// Drives opened or closed by hand on the Plays tab, by driveKey: the popup
+// is redrawn on every poll, and a drive being read must not snap shut.
+const liveDriveToggles = new Map();
+
+// The worker's /espn-live, per ESPN event id: { at, data } or { at, failed }.
+const LIVE_SUMMARY_MAX_AGE_MS = 25 * 1000;
+const LIVE_SUMMARY_RETRY_MS = 60 * 1000;
+const liveSummaries = new Map();
+const liveSummariesInFlight = new Set();
+
+async function loadLiveSummary(game) {
+    const id = game?.espnId;
+    if (!id || liveSummariesInFlight.has(id)) return;
+    const have = liveSummaries.get(id);
+    // A finished game's summary does not change again.
+    if (have?.data?.completed) return;
+    if (have && Date.now() - have.at < (have.failed ? LIVE_SUMMARY_RETRY_MS : LIVE_SUMMARY_MAX_AGE_MS)) return;
+    liveSummariesInFlight.add(id);
+    try {
+        // On the local server, scripts/serve.js answers /espn-live itself
+        // (the worker's own code), so a real game can be tried before deploying.
+        const base = IS_LOCALHOST ? '' : WORKER_PROXY_URL;
+        const response = await fetch(`${base}/espn-live?event=${encodeURIComponent(id)}`);
+        if (!response.ok) throw new Error(`the worker answered ${response.status}`);
+        const at = Date.now(), data = await response.json();
+        // Every copy is kept for a stream delay's sake (liveSummaryData).
+        const history = [...(have?.history || []), { at, data }].filter(h => h.at > at - STREAM_DELAY_MAX_S * 1000 - 60000);
+        liveSummaries.set(id, { at, data, history });
+    } catch (error) {
+        console.warn('[Live details] Could not load the game:', error.message);
+        // A copy already on screen stays there; it is asked for again next poll.
+        liveSummaries.set(id, have?.data ? { ...have, at: Date.now() - LIVE_SUMMARY_MAX_AGE_MS } : { at: Date.now(), failed: true });
+    } finally {
+        liveSummariesInFlight.delete(id);
+    }
+    if (gameDetailsLive && String(gameForDetails(gameDetailsKey)?.espnId) === String(id)) {
+        refreshGameDetails();
+        if (liveSummaries.get(id)?.data && !liveSummaries.get(id).failed && !streamDelayMs()) pulseLiveUpdate(document.getElementById('game-details-body') || document);
+    }
+}
+
+/**
+ * A game's summary as the viewer should see it: the newest, or with a stream
+ * delay the newest that is that old (null until one is). A summary with no
+ * history (the local demo's) is shown as it is.
+ */
+function liveSummaryData(id) {
+    const summary = liveSummaries.get(id);
+    if (!summary?.data) return null;
+    const delay = streamDelayMs();
+    if (!delay || !summary.history) return summary.data;
+    let shown = null;
+    for (const h of summary.history) if (h.at <= Date.now() - delay) shown = h.data;
+    return shown;
+}
+
+/** The open live popup, on the score poll's beat: a fresh summary and a redraw. */
+function refreshLiveGameDetails() {
+    if (!gameDetailsLive || !gameDetailsKey) return;
+    const game = gameForDetails(gameDetailsKey);
+    if (game) loadLiveSummary(game);
+    refreshGameDetails();
+}
+
+function setLiveDetailsTab(tab) {
+    if (!LIVE_DETAILS_TABS.some(([id]) => id === tab)) return;
+    liveDetailsTab = tab;
+    refreshGameDetails();
+}
+
+/** Seconds played at a quarter and its clock ("12:36"). Overtime is 10 minutes. */
+function liveGameSeconds(period, clock) {
+    const q = Number(period) || 0;
+    if (q < 1) return 0;
+    const [m, s] = String(clock || '0:00').split(':').map(Number);
+    const left = (Number(m) || 0) * 60 + (Number(s) || 0);
+    const length = q > 4 ? 600 : 900;
+    return Math.min(q - 1, 4) * 900 + Math.max(0, q - 5) * 600 + Math.max(0, length - left);
+}
+
+/** A home spread (-3: the home side gives three) as a team badge: "(logo) KC -1.5". */
+function homeSpreadBadge(game, homeSpread) {
+    if (!Number.isFinite(homeSpread)) return '&ndash;';
+    if (homeSpread === 0) return 'PK';
+    return homeSpread < 0 ? pickTeamBadge(game.home, `${homeSpread}`) : pickTeamBadge(game.away, `-${homeSpread}`);
+}
+
+/** Whether white text is hard to read on a colour (Saints gold, Steelers yellow). */
+function isLightColour(colour) {
+    const [r, g, b] = hexRgb(colour);
+    return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
+
+/** "+120" / "-140": a moneyline as it is quoted. */
+function moneylineText(n) {
+    return Number.isFinite(n) ? (n > 0 ? `+${n}` : String(n)) : '&ndash;';
+}
+
+/**
+ * Who is covering the board line at this score: { side, by } with `by` the
+ * margin against the number (0 a push), or null with no usable line.
+ */
+function liveCoverState(game, awayScore, homeScore) {
+    if (!hasUsableSpread(game)) return null;
+    const spread = Number(game.spread);
+    const fav = game.favorite === 'away' ? 'away' : 'home';
+    const dog = fav === 'away' ? 'home' : 'away';
+    const scores = { away: Number(awayScore) || 0, home: Number(homeScore) || 0 };
+    const over = scores[fav] - scores[dog] - spread;
+    if (over === 0) return { side: null, by: 0 };
+    return over > 0 ? { side: fav, by: over } : { side: dog, by: -over };
+}
+
+/** The live popup: the hero with the score, then the open tab. */
+function liveDetailsHtml(game) {
+    const live = getLiveGameStatus(game) || {};
+    const detail = liveCacheEntry(game) || {};
+    const data = liveSummaryData(game.espnId);
+    const inProgress = isGameInProgress(game);
+    const final = !inProgress && Boolean(live.status === 'STATUS_FINAL' || live.completed || data?.completed);
+    const score = side => Number(live[`${side}Score`] ?? data?.[side]?.score ?? 0);
+    const other = side => side === 'away' ? 'home' : 'away';
+
+    const timeouts = side => {
+        const n = detail[`${side}Timeouts`];
+        if (!inProgress || !Number.isFinite(n)) return '';
+        return `<div class="gd-timeouts" title="${n} timeout${n === 1 ? '' : 's'} left">`
+            + [0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}"></span>`).join('') + '</div>';
+    };
+    const team = side => {
+        const won = final && score(side) > score(other(side));
+        const ball = inProgress && detail.possession === side;
+        return `
+            <div class="gd-team${won ? ' gd-won' : ''}">
+                <img class="gd-logo" src="${getTeamLogoOnDark(game[side])}" alt="${game[side]} logo" onerror="handleDarkLogoError(this, '${game[side]}')">
+                <div class="gd-team-name">${game[side]}</div>
+                <div class="gd-score">${score(side)}</div>
+                <div class="gd-ball-slot">${ball ? `<span title="${game[side]} have the ball">&#127944;</span>` : ''}</div>
+                ${timeouts(side)}
+            </div>`;
+    };
+    // ESPN's "6:42 - 3rd", read as "6:42 · 3rd".
+    const status = final ? 'Final'
+        : String(detail.statusDetail || liveClockLabel(live) || data?.detail || '').replace(' - ', ' &middot; ');
+    const middle = `<div class="gd-vs gd-status${final ? '' : ' live'}">${final ? status : `<span class="gd-live-mark"><span class="live-pulse" aria-hidden="true"></span>Live</span><span class="gd-live-clock">${status}</span>`}</div>`;
+
+    const tabs = LIVE_DETAILS_TABS.map(([id, label]) =>
+        `<button type="button" class="gd-tab${id === liveDetailsTab ? ' active' : ''}" data-tab="${id}" role="tab" aria-selected="${id === liveDetailsTab}">${label}</button>`).join('');
+    const summary = liveSummaries.get(game.espnId);
+    const waiting = !summary ? gdEmpty('Loading from ESPN&hellip;')
+        : !data && summary.failed ? gdEmpty('Couldn’t load from ESPN. It will try again.')
+        : !data ? gdEmpty('Catching up to your stream delay&hellip;') : null;
+    const panel = liveDetailsTab === 'plays' ? (waiting || livePlaysPanelHtml(game, data))
+        : liveDetailsTab === 'stats' ? (waiting || liveStatsPanelHtml(game, data))
+        : liveDetailsTab === 'picks' ? picksPanelHtml(game, { live: true })
+        : liveNowPanelHtml(game, data, { inProgress, final, score, detail });
+
+    return `
+        <div class="gd-hero gd-live-hero">
+            <button type="button" class="gd-close" aria-label="Close">&times;</button>
+            ${inProgress ? '' : `<div class="gd-kicker">${detailsKickoff(game)}</div>`}
+            <div class="gd-matchup">${team('away')}${middle}${team('home')}</div>
+        </div>
+        <div class="gd-tabs" role="tablist">${tabs}</div>
+        <div class="gd-body" role="tabpanel">${panel}</div>`;
+}
+
+/** Now: the situation, the cover, the line, win probability, the quarters. */
+function liveNowPanelHtml(game, data, { inProgress, final, score, detail }) {
+    const sections = [];
+
+    // On the field: down and distance at the spot, and the last play. Between
+    // drives and at the half there is no down, and the row goes.
+    if (inProgress) {
+        const latest = data?.drives?.[0]?.plays?.[data.drives[0].plays.length - 1];
+        const lastPlay = detail.lastPlay || latest?.text || '';
+        const down = detail.downDistance || '';
+        const ball = detail.possession ? pickTeamBadge(game[detail.possession]) : '';
+        // "3rd & 4" in bold, the spot after it plain: one thing stands out.
+        const [dd, spot] = down.split(/ at (.+)/);
+        const rows = (down ? `<div class="gd-field-down">${ball}<strong>${dd}</strong>${spot ? `<span>at ${spot}</span>` : ''}</div>` : '')
+            + fieldDiagramHtml(game, detail, data)
+            + (lastPlay ? `<div class="gd-field-last"><span class="gd-field-label">Last play</span><span class="gd-field-play">${lastPlay}</span></div>` : '');
+        if (rows) sections.push(gdSection('On the field', rows));
+    }
+
+    // The board line against the score: who is covering, and the total
+    // against its pace (regulation only, from five minutes in).
+    const a = score('away'), h = score('home');
+    const cover = liveCoverState(game, a, h);
+    const rows = [];
+    if (cover) {
+        const now = cover.side === null ? 'Push'
+            : `<span class="gd-cover-now">${pickTeamBadge(game[cover.side])}<em>${final ? 'covered' : 'covering'} by ${cover.by}</em></span>`;
+        const favored = game.favorite === 'away' ? 'away' : 'home';
+        rows.push(`<tr><td>Spread</td><td>${pickTeamBadge(game[favored], signedSpreadDisplay(game, favored))}</td><td>${now}</td></tr>`);
+    }
+    const total = Number(game.overUnder);
+    if (total > 0) {
+        const points = a + h;
+        const played = liveGameSeconds(detail.period ?? getLiveGameStatus(game)?.period, detail.clock ?? getLiveGameStatus(game)?.clock);
+        let now;
+        if (final) {
+            now = points === total ? `${points} &middot; push` : `${points} &middot; ${points > total ? 'over' : 'under'} by ${Math.abs(points - total)}`;
+        } else if (points > total) {
+            now = `${points} &middot; over already`;
+        } else {
+            const pace = played >= 300 && played <= 3600 ? Math.round(points * 3600 / played) : null;
+            now = `${points}${pace !== null ? ` &middot; <em class="gd-pace">pace ${pace}</em>` : ''}`;
+        }
+        rows.push(`<tr><td>Total</td><td>${total}</td><td>${now}</td></tr>`);
+    }
+    if (rows.length) {
+        sections.push(gdSection('Against the line', `
+                <table class="gd-table">
+                    <thead><tr><th></th><th>Line</th><th>${final ? 'Final' : 'Now'}</th></tr></thead>
+                    <tbody>${rows.join('')}</tbody>
+                </table>`));
+    }
+
+    // DraftKings' line off ESPN: live while the game is on, when ESPN has one.
+    const odds = data?.odds;
+    // Beside it, the line as the game began: DraftKings' pre-game closing
+    // numbers, which the worker sends as `kickoff`; without them, the board's
+    // own line, which stops moving at kickoff (nothing writes a kicked-off
+    // game's line). Spreads are home spreads.
+    if (odds && (Number.isFinite(odds.spread) || Number.isFinite(odds.total))) {
+        // null and '' are no number, not 0.
+        const num = v => (v === null || v === undefined || v === '' ? NaN : Number(v));
+        const k = odds.kickoff || {};
+        const boardSpread = hasUsableSpread(game)
+            ? (game.favorite === 'away' ? Math.abs(Number(game.spread)) : -Math.abs(Number(game.spread))) : NaN;
+        const kickSpread = Number.isFinite(num(k.spread)) ? num(k.spread) : boardSpread;
+        const kickTotal = Number.isFinite(num(k.total)) ? num(k.total) : (Number(game.overUnder) > 0 ? Number(game.overUnder) : NaN);
+        // A number that has moved since kickoff is in bold, as the Line table does.
+        const now = (html, moved) => `<td>${moved ? `<strong>${html}</strong>` : html}</td>`;
+        // A moneyline row a team, so the three columns fit a phone.
+        const mlRow = side => {
+            const fromWorker = num(k[`${side}Moneyline`]);
+            const was = Number.isFinite(fromWorker) ? fromWorker : num(game[`${side}Moneyline`]);
+            const is = num(odds[`${side}Moneyline`]);
+            if (!Number.isFinite(is)) return '';
+            return `<tr><td>${pickTeamBadge(game[side], 'ML')}</td><td>${moneylineText(was)}</td>${now(moneylineText(is), Number.isFinite(was) && was !== is)}</tr>`;
+        };
+        const oddsRows = [
+            Number.isFinite(odds.spread) ? `<tr><td>Spread</td><td>${homeSpreadBadge(game, kickSpread)}</td>${now(homeSpreadBadge(game, odds.spread), Number.isFinite(kickSpread) && kickSpread !== odds.spread)}</tr>` : '',
+            Number.isFinite(odds.total) ? `<tr><td>Total</td><td>${Number.isFinite(kickTotal) ? kickTotal : '&ndash;'}</td>${now(odds.total, Number.isFinite(kickTotal) && kickTotal !== odds.total)}</tr>` : '',
+            mlRow('away'), mlRow('home')
+        ].join('');
+        sections.push(gdSection(odds.live ? 'Live line' : 'Line', `
+                <table class="gd-table gd-compact gd-live-line">
+                    <thead><tr><th></th><th>Kickoff</th><th>${odds.live ? 'Now' : 'Latest'}</th></tr></thead>
+                    <tbody>${oddsRows}</tbody>
+                </table>`,
+        `${odds.provider || 'DraftKings'}${odds.live ? '' : ' &middot; before kickoff'}`));
+    }
+
+    // Win probability: ESPN's model, the latest number as a bar in the
+    // teams' colours, and the game so far as a chart.
+    const curve = data?.probability || [];
+    const latest = !final && Number.isFinite(detail.homeWinPct) ? detail.homeWinPct * 100
+        : curve.length ? curve[curve.length - 1][1] : null;
+    if (latest !== null && !final) {
+        const home = Math.round(latest), away = 100 - home;
+        const colours = splitBarColours(game);
+        const seg = (side, pct, colour, other) =>
+            `<span class="gd-seg${pct > other ? ' lead' : ''}${isLightColour(colour) ? ' on-light' : ''}" style="flex-grow: ${Math.max(pct, 1)}; background: ${colour}">${getTeamAbbreviation(game[side])} ${pct}%</span>`;
+        sections.push(gdSection('Win probability', `
+                <div class="gd-bar">${seg('away', away, colours.away, home)}${seg('home', home, colours.home, away)}</div>
+                ${winProbabilityChartHtml(game, curve)}`, 'ESPN'));
+    } else if (curve.length >= 2) {
+        sections.push(gdSection('Win probability', winProbabilityChartHtml(game, curve), 'ESPN'));
+    }
+
+    // The score by quarter.
+    const quarters = side => (data?.[side]?.quarters?.length ? data[side].quarters : detail[`${side}Quarters`]) || [];
+    const count = Math.max(quarters('away').length, quarters('home').length);
+    if (count > 0) {
+        const head = Array.from({ length: Math.max(count, 4) }, (_, i) => `<th>${i < 4 ? i + 1 : (i === 4 ? 'OT' : `OT${i - 3}`)}</th>`).join('');
+        const row = side => `<tr><td>${pickTeamBadge(game[side])}</td>`
+            + Array.from({ length: Math.max(count, 4) }, (_, i) => `<td>${quarters(side)[i] ?? '&ndash;'}</td>`).join('')
+            + `<td class="gd-q-total">${score(side)}</td></tr>`;
+        sections.push(gdSection('Score by quarter', `
+                <table class="gd-table gd-compact gd-quarters">
+                    <thead><tr><th></th>${head}<th>T</th></tr></thead>
+                    <tbody>${row('away')}${row('home')}</tbody>
+                </table>`));
+    }
+
+    return sections.join('') || gdEmpty('Nothing to show for this game yet.');
+}
+
+/**
+ * A spot ("DET 38", "50") in yards from the away team's goal line (0-100):
+ * the away end zone is drawn on the left, as the header puts the away team.
+ * Null for a spot that names neither team.
+ */
+function spotYardsFromAway(game, text) {
+    const m = String(text || '').trim().match(/^([A-Z]{2,4})?\s*(\d{1,2})$/);
+    if (!m) return null;
+    const n = Number(m[2]);
+    if (n === 50) return 50;
+    if (m[1] === getTeamAbbreviation(game.away)) return n;
+    if (m[1] === getTeamAbbreviation(game.home)) return 100 - n;
+    return null;
+}
+
+/**
+ * Where the ball is, in yards from the away goal line: read off the spot,
+ * which names its side; ESPN's yardLine, counted from the home goal line,
+ * only when there is no spot. Null when neither is known.
+ */
+function ballYardsFromAway(game, detail) {
+    const fromSpot = spotYardsFromAway(game, detail?.possessionText);
+    if (fromSpot !== null) return fromSpot;
+    return Number.isFinite(detail?.yardLine) ? 100 - detail.yardLine : null;
+}
+
+// The field strip: 120 units across, end zones of 10 at each end.
+const FIELD = { w: 400, h: 64, r: 10, mid: 27 };
+
+/**
+ * The field as it stands, dressed like the popup's header: a dark strip
+ * with rounded ends, flat end zones in the teams' colours, faint yard lines
+ * and numbers. On it, the drive so far as a pale bar from where it began,
+ * the yards still to gain as an amber bar to an amber line, and the ball as
+ * the team's logo in a white disc ringed in its colour, with a chevron the
+ * way it is going. Only while a team has the ball and the spot is known.
+ */
+function fieldDiagramHtml(game, detail, data = null) {
+    const at = ballYardsFromAway(game, detail);
+    if (at === null || !detail?.possession) return '';
+    const c = FIELD;
+    const unit = c.w / 120;
+    const x = yards => (yards + 10) * unit;
+    const colours = splitBarColours(game);
+    const side = detail.possession;
+    // The away side attacks the home end zone, on the right.
+    const dir = side === 'away' ? 1 : -1;
+    const goalToGo = /goal/i.test(detail.downDistance || '');
+    const gain = goalToGo ? (dir > 0 ? 100 : 0)
+        : Number.isFinite(detail.distance) ? Math.max(0, Math.min(100, at + dir * detail.distance)) : null;
+    // Where this drive began: the summary's drive in progress, when it is this team's.
+    const drive = data?.drives?.[0];
+    const from = drive?.current && drive.side === side ? spotYardsFromAway(game, drive.start) : null;
+
+    const f = n => n.toFixed(1);
+    // data-k names a moving part, so a redraw can slide it from where it was
+    // (carryFieldMotion).
+    const bar = (a, b, cls) => {
+        const left = Math.min(x(a), x(b)), width = Math.abs(x(b) - x(a));
+        return width < 0.5 ? '' : `<rect class="${cls}" data-k="${cls}" x="${f(left)}" y="${c.mid - 3}" width="${f(width)}" height="6" rx="3"/>`;
+    };
+
+    const marks = [];
+    for (let y = 10; y < 100; y += 10) {
+        marks.push(`<line class="gd-field-yard" x1="${f(x(y))}" x2="${f(x(y))}" y1="0" y2="${c.h}"/>`
+            + `<text class="gd-field-num" x="${f(x(y))}" y="${c.h - 7}" text-anchor="middle">${y <= 50 ? y : 100 - y}</text>`);
+    }
+    for (let y = 5; y < 100; y += 10) {
+        marks.push(`<line class="gd-field-yard minor" x1="${f(x(y))}" x2="${f(x(y))}" y1="0" y2="6"/>`
+            + `<line class="gd-field-yard minor" x1="${f(x(y))}" x2="${f(x(y))}" y1="${c.h - 6}" y2="${c.h}"/>`);
+    }
+    const zone = (team, left) => `<rect x="${f(x(left))}" y="0" width="${f(10 * unit)}" height="${c.h}" fill="${colours[team]}"/>`
+        + `<text class="gd-field-zone${isLightColour(colours[team]) ? ' on-light' : ''}" x="${f(x(left) + 5 * unit)}" y="${c.h / 2}" text-anchor="middle" dominant-baseline="central">${getTeamAbbreviation(game[team])}</text>`;
+
+    const bx = x(at);
+    // The ball's parts are drawn about 0 and moved as one, by translate.
+    const chevron = [0, 6].map(o => {
+        const cx = dir * (19 + o);
+        return `<path class="gd-field-chevron" d="M${f(cx - dir * 3)},${c.mid - 5} L${f(cx + dir * 2)},${c.mid} L${f(cx - dir * 3)},${c.mid + 5}"/>`;
+    }).join('');
+    const team = game[side];
+
+    return `
+                <div class="gd-field">
+                    <svg viewBox="0 0 ${c.w} ${c.h}" role="img" aria-label="${team} have the ball at ${detail.possessionText || 'the spot shown'}, going ${dir > 0 ? 'right' : 'left'}">
+                        <defs><clipPath id="gd-field-clip"><rect width="${c.w}" height="${c.h}" rx="${c.r}"/></clipPath></defs>
+                        <g clip-path="url(#gd-field-clip)">
+                            <rect class="gd-field-track" width="${c.w}" height="${c.h}"/>
+                            ${zone('away', -10)}${zone('home', 100)}
+                            ${marks.join('')}
+                            ${from !== null ? bar(from, at, 'gd-field-drive') : ''}
+                            ${gain !== null ? bar(at, gain, 'gd-field-togo') : ''}
+                            ${gain !== null && gain > 0 && gain < 100 ? `<line class="gd-field-gain" data-k="gain" x1="${f(x(gain))}" x2="${f(x(gain))}" y1="0" y2="${c.h}"/>` : ''}
+                            <g data-k="ball" data-tx="${f(bx)}" transform="translate(${f(bx)} 0)">
+                                <line class="gd-field-scrimmage" x1="0" x2="0" y1="0" y2="${c.h}"/>
+                                ${chevron}
+                                <circle class="gd-field-marker" cx="0" cy="${c.mid}" r="13" style="stroke: ${colours[side]}"/>
+                                <image href="${getTeamLogo(team)}" x="-9" y="${c.mid - 9}" width="18" height="18"/>
+                            </g>
+                        </g>
+                    </svg>
+                </div>`;
+}
+
+/**
+ * A redraw of the field slides it from the last one instead of jumping: each
+ * moving part (data-k) in the new field starts at the old one's numbers and
+ * eases to its own. A part with no old self just appears. Mid-slide, the
+ * old numbers are wherever it had got to, so a quick second redraw carries on.
+ */
+const FIELD_SLIDE_MS = 700;
+
+function carryFieldMotion(oldField, newField) {
+    if (!oldField || !newField || typeof requestAnimationFrame !== 'function') return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    const tweens = [];
+    newField.querySelectorAll('[data-k]').forEach(el => {
+        const was = oldField.querySelector(`[data-k="${el.dataset.k}"]`);
+        if (!was) return;
+        const attrs = el.dataset.k === 'ball' ? ['data-tx'] : ['x', 'width', 'x1', 'x2'];
+        attrs.forEach(name => {
+            const to = parseFloat(el.getAttribute(name)), from = parseFloat(was.getAttribute(name));
+            if (Number.isFinite(to) && Number.isFinite(from) && Math.abs(to - from) > 0.1) tweens.push({ el, name, from, to });
+        });
+    });
+    if (!tweens.length) return;
+    const set = (t, v) => {
+        if (t.name === 'data-tx') { t.el.setAttribute('data-tx', v.toFixed(1)); t.el.setAttribute('transform', `translate(${v.toFixed(1)} 0)`); }
+        else t.el.setAttribute(t.name, v.toFixed(1));
+    };
+    tweens.forEach(t => set(t, t.from));
+    const start = performance.now();
+    const step = now => {
+        const p = Math.min(1, (now - start) / FIELD_SLIDE_MS);
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        tweens.forEach(t => set(t, t.from + (t.to - t.from) * e));
+        if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+
+/**
+ * The beat of fresh data: every update dot on screen (.live-pulse, on the
+ * Live boxes' clocks and the popup's Live mark) gives one pulse.
+ */
+function pulseLiveUpdate(scope = document) {
+    if (!LIVE_DETAILS_ENABLED) return;
+    scope.querySelectorAll?.('.live-pulse').forEach(el => {
+        el.classList.remove('beat');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('beat');
+    });
+}
+
+// The win probability chart: the home side's chance at each play, 0-100,
+// across the game's minutes, quarters marked. Top is the home team, bottom
+// the away team, as ESPN draws it.
+const WP_CHART = { w: 400, h: 150, left: 40, right: 58, top: 10, bottom: 22 };
+
+function winProbabilityChartHtml(game, curve) {
+    if (!curve || curve.length < 2) return '';
+    const c = WP_CHART;
+    const plotW = c.w - c.left - c.right, plotH = c.h - c.top - c.bottom;
+    const end = Math.max(3600, curve[curve.length - 1][0]);
+    const x = t => c.left + t / end * plotW;
+    const y = v => c.top + (100 - v) / 100 * plotH;
+    const d = curve.map(([t, v], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const quarters = [];
+    for (let q = 1; q * 900 < end + 1 && q <= 4; q++) {
+        const qx = x((q - 1) * 900 + 450).toFixed(1);
+        quarters.push(`<text class="gd-chart-tick" x="${qx}" y="${c.h - 6}" text-anchor="middle">Q${q}</text>`);
+        if (q < 4 || end > 3600) {
+            const lx = x(q * 900).toFixed(1);
+            quarters.push(`<line class="gd-chart-grid" x1="${lx}" x2="${lx}" y1="${c.top}" y2="${c.h - c.bottom}"/>`);
+        }
+    }
+    if (end > 3600) quarters.push(`<text class="gd-chart-tick" x="${x((3600 + end) / 2).toFixed(1)}" y="${c.h - 6}" text-anchor="middle">OT</text>`);
+    const last = curve[curve.length - 1];
+    const colours = splitBarColours(game);
+    return `
+                <div class="gd-wp-chart" data-points='${JSON.stringify(curve)}' data-end="${end}"
+                    data-away="${getTeamAbbreviation(game.away)}" data-home="${getTeamAbbreviation(game.home)}">
+                    <div class="gd-chart-title"><span class="gd-chart-name">Through the game</span><span class="gd-chart-tip" role="status"></span></div>
+                    <svg viewBox="0 0 ${c.w} ${c.h}" role="img" aria-label="Win probability through the game: ${game.home} ${Math.round(last[1])}% now">
+                        <line class="gd-chart-grid" x1="${c.left}" x2="${c.w - c.right}" y1="${y(50).toFixed(1)}" y2="${y(50).toFixed(1)}"/>
+                        <text class="gd-chart-tick" x="${c.left - 6}" y="${y(100) + 8}" text-anchor="end">${getTeamAbbreviation(game.home)}</text>
+                        <text class="gd-chart-tick" x="${c.left - 6}" y="${y(50).toFixed(1)}" text-anchor="end" dominant-baseline="middle">50%</text>
+                        <text class="gd-chart-tick" x="${c.left - 6}" y="${y(0) - 2}" text-anchor="end">${getTeamAbbreviation(game.away)}</text>
+                        <rect x="${c.left}" y="${c.top}" width="3" height="${(plotH / 2).toFixed(1)}" fill="${colours.home}"/>
+                        <rect x="${c.left}" y="${(c.top + plotH / 2).toFixed(1)}" width="3" height="${(plotH / 2).toFixed(1)}" fill="${colours.away}"/>
+                        ${quarters.join('')}
+                        <path class="gd-chart-line" d="${d}"/>
+                        <text class="gd-chart-end" x="${(x(last[0]) + 6).toFixed(1)}" y="${y(last[1]).toFixed(1)}" dominant-baseline="middle">${Math.round(last[1]) === 50 ? '50-50' : `${getTeamAbbreviation(last[1] > 50 ? game.home : game.away)} ${Math.round(Math.max(last[1], 100 - last[1]))}%`}</text>
+                        <line class="gd-chart-cross" x1="0" x2="0" y1="${c.top}" y2="${c.h - c.bottom}"/>
+                        <circle class="gd-chart-cross-dot" cx="0" cy="0" r="4"/>
+                    </svg>
+                </div>`;
+}
+
+/** "Q2 8:14" ("OT 6:30") for a number of seconds into the game. */
+function gameTimeLabel(seconds) {
+    const t = Math.max(0, Math.round(seconds));
+    const ot = t >= 3600;
+    const q = ot ? 5 : Math.min(4, Math.floor(t / 900) + 1);
+    const left = ot ? Math.max(0, 600 - (t - 3600)) : Math.max(0, q * 900 - t);
+    return `${ot ? 'OT' : `Q${q}`} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+/**
+ * The win probability crosshair at the pointer: the chance after the last
+ * play before that moment, and the game clock then - "Q2 8:14 · DET 63%",
+ * the side ahead named, or "50-50" when level.
+ */
+function showWinProbPoint(chart, clientX) {
+    const svg = chart.querySelector('svg');
+    const box = svg.getBoundingClientRect();
+    const c = WP_CHART;
+    const px = (clientX - box.left) / (box.width / c.w);
+    const plotW = c.w - c.left - c.right, plotH = c.h - c.top - c.bottom;
+    const points = JSON.parse(chart.dataset.points);
+    const end = Number(chart.dataset.end);
+    const t = (px - c.left) / plotW * end;
+    // Off the plot, or past the last play: nothing to read there.
+    if (px < c.left || t > points[points.length - 1][0] + 30) { hideWinProbPoint(chart); return; }
+    let at = points[0];
+    for (const p of points) if (p[0] <= t) at = p;
+    const ax = c.left + at[0] / end * plotW;
+    const ay = c.top + (100 - at[1]) / 100 * plotH;
+    const cross = svg.querySelector('.gd-chart-cross');
+    const dot = svg.querySelector('.gd-chart-cross-dot');
+    cross.setAttribute('x1', ax); cross.setAttribute('x2', ax);
+    dot.setAttribute('cx', ax); dot.setAttribute('cy', ay);
+    const home = Math.round(at[1]);
+    const lead = home === 50 ? '50-50'
+        : home > 50 ? `${chart.dataset.home} ${home}%` : `${chart.dataset.away} ${100 - home}%`;
+    chart.querySelector('.gd-chart-tip').textContent = `${gameTimeLabel(at[0])} · ${lead}`;
+    chart.classList.add('hovering');
+}
+
+function hideWinProbPoint(chart) {
+    const charts = chart ? [chart] : document.querySelectorAll('.gd-wp-chart.hovering');
+    charts.forEach(ch => ch.classList.remove('hovering'));
+}
+
+/** A drive's key, steady across polls: who had it, and where and when it began. */
+function driveKey(drive) {
+    return `${drive.side}|${drive.q}|${drive.clock}|${drive.start}`;
+}
+
+/** Plays: the scoring plays, then every drive, newest first. */
+function livePlaysPanelHtml(game, data) {
+    const abbr = side => getTeamAbbreviation(game[side]);
+    const scoring = (data.scoring || []).slice().reverse().map(p => `
+                    <tr>
+                        <td class="gd-play-when">${p.q > 4 ? 'OT' : `Q${p.q}`} ${p.clock}</td>
+                        <td>${p.side ? pickTeamBadge(game[p.side]) : ''}</td>
+                        <td class="gd-play-text">${p.text}</td>
+                        <td class="gd-play-score">${abbr('away')} ${p.away}<br>${abbr('home')} ${p.home}</td>
+                    </tr>`).join('');
+    const scoringSection = gdSection('Scoring plays', scoring
+        ? `<table class="gd-table gd-compact gd-plays"><tbody>${scoring}</tbody></table>`
+        : gdEmpty('No points yet.'));
+
+    const drives = (data.drives || []).map(drive => {
+        const key = driveKey(drive);
+        const open = liveDriveToggles.has(key) ? liveDriveToggles.get(key) : drive.current;
+        const result = drive.current ? 'In progress' : (drive.result || '');
+        const cls = drive.current ? 'current' : drive.score ? 'scored'
+            : /interception|fumble|downs|safety/i.test(result) ? 'lost' : '';
+        const plays = open ? `
+                    <ol class="gd-drive-plays">${drive.plays.slice().reverse().map(p => `
+                        <li class="${p.scoring ? 'scored' : p.turnover ? 'lost' : ''}">
+                            ${p.down ? `<span class="gd-play-down">${p.down}${p.spot ? ` at ${p.spot}` : ''}</span>` : ''}
+                            <span class="gd-play-meta">${p.q > 4 ? 'OT' : `Q${p.q}`} ${p.clock}</span>
+                            <div>${p.text}</div>
+                        </li>`).join('')}
+                    </ol>` : '';
+        return `
+                <div class="gd-drive ${cls}">
+                    <button type="button" class="gd-drive-head" data-drive="${key.replace(/"/g, '&quot;')}" aria-expanded="${open}">
+                        ${drive.side ? pickTeamBadge(game[drive.side]) : ''}
+                        <span class="gd-drive-result">${result}</span>
+                        <span class="gd-drive-summary">${drive.summary}${drive.start ? ` &middot; from ${drive.start}` : ''}</span>
+                    </button>${plays}
+                </div>`;
+    }).join('');
+
+    return scoringSection + gdSection('Drives', drives || gdEmpty('No drives yet.'), drives ? 'newest first' : '');
+}
+
+// The box score columns shown for each category, by ESPN's labels.
+const LIVE_PLAYER_COLUMNS = {
+    passing: ['C/ATT', 'YDS', 'TD', 'INT'],
+    rushing: ['CAR', 'YDS', 'TD'],
+    receiving: ['REC', 'YDS', 'TD'],
+};
+
+/** Stats: the teams side by side, then each side's leaders by category. */
+function liveStatsPanelHtml(game, data) {
+    const teamRows = (data.stats || []).map(s =>
+        `<tr><td>${s.away ?? ''}</td><td>${s.label}</td><td>${s.home ?? ''}</td></tr>`).join('');
+    const teamSection = gdSection('Team stats', teamRows ? `
+                <table class="gd-table gd-compact gd-team-stats">
+                    <thead><tr><th>${pickTeamBadge(game.away)}</th><th></th><th>${pickTeamBadge(game.home)}</th></tr></thead>
+                    <tbody>${teamRows}</tbody>
+                </table>` : gdEmpty('No stats yet.'));
+
+    const players = Object.entries(LIVE_PLAYER_COLUMNS).map(([category, columns]) => {
+        const rows = ['away', 'home'].flatMap(side => {
+            const cat = data.players?.[side]?.[category];
+            if (!cat) return [];
+            const at = columns.map(label => cat.labels.indexOf(label));
+            return cat.rows.map(r => `<tr><td><span class="gd-player">${headshotHtml(r.headshot)}<span>${r.name}<span class="gd-player-team">${getTeamAbbreviation(game[side])}</span></span></span></td>`
+                + at.map(i => `<td>${i >= 0 ? (r.stats[i] ?? '') : ''}</td>`).join('') + '</tr>');
+        }).join('');
+        if (!rows) return '';
+        const title = category[0].toUpperCase() + category.slice(1);
+        return gdSection(title, `
+                <table class="gd-table gd-compact gd-box">
+                    <thead><tr><th></th>${columns.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>`);
+    }).join('');
+
+    return teamSection + players;
+}
+
 // The game list as last drawn, and which week and picker it showed
 // (renderGames): an identical redraw is skipped, a same-view one does not animate.
 let gamesListHtml = null;
@@ -13930,14 +14847,19 @@ function gameForDetails(key) {
     return (getGamesForWeekAndSeason(currentWeek, currentSeason) || []).find(g => pickKey(g) === key) || null;
 }
 
-/** Open the popup on one game, from its card's Game Details button. */
-function openGameDetails(key) {
+/**
+ * Open the popup on one game, from its card's Game Details button - or, with
+ * `live`, from a Live tab box on a game that has kicked off (Live Game Details).
+ */
+function openGameDetails(key, { live = false } = {}) {
     const modal = document.getElementById('game-details-modal');
     const body = document.getElementById('game-details-body');
     const game = gameForDetails(key);
     if (!modal || !body || !game) return;
-    if (key !== gameDetailsKey) injuriesOpen.clear();
+    if (key !== gameDetailsKey) { injuriesOpen.clear(); liveDriveToggles.clear(); }
     gameDetailsKey = key;
+    gameDetailsLive = live && LIVE_DETAILS_ENABLED;
+    if (gameDetailsLive) loadLiveSummary(game);
     body.innerHTML = gameDetailsHtml(game);
     modal.classList.add('show');
     // Back (a phone's button or swipe, the app's Back) closes the popup, not
@@ -13945,6 +14867,8 @@ function openGameDetails(key) {
     if (!gameDetailsHistory) {
         try { window.history.pushState({ gameDetails: true }, ''); gameDetailsHistory = true; } catch (e) { /* no history: Back leaves as before */ }
     }
+    // The live popup reads its own feed; the pre-game loads below are not drawn.
+    if (gameDetailsLive) return;
     loadVenueForecast(game);
     loadLineHistory(currentWeek);
     if (splitsAreFinal(game)) loadSavedSplits(currentSeason);
@@ -13967,6 +14891,7 @@ let gameDetailsHistory = false;
  */
 function closeGameDetails(fromHistory = false) {
     gameDetailsKey = null;
+    gameDetailsLive = false;
     document.getElementById('game-details-modal')?.classList.remove('show');
     if (gameDetailsHistory) {
         gameDetailsHistory = false;
@@ -13984,7 +14909,9 @@ function refreshGameDetails() {
     // the reader where they were rather than jumping back to the top.
     const old = body.querySelector?.('.gd-body');
     const keep = old && body.dataset.tab === gameDetailsTab ? old.scrollTop : 0;
+    const oldField = body.querySelector?.('.gd-field');
     body.innerHTML = gameDetailsHtml(game);
+    if (oldField) carryFieldMotion(oldField, body.querySelector('.gd-field'));
     body.dataset.tab = gameDetailsTab;
     if (keep) { const next = body.querySelector?.('.gd-body'); if (next) next.scrollTop = keep; }
 }
@@ -14001,7 +14928,17 @@ function setupGameDetailsModal() {
         const toggle = event.target.closest('.gd-line-toggle');
         if (toggle) toggleLineChart(toggle.dataset.which);
         const tab = event.target.closest('.gd-tab');
-        if (tab) setGameDetailsTab(tab.dataset.tab);
+        if (tab) {
+            if (gameDetailsLive) setLiveDetailsTab(tab.dataset.tab);
+            else setGameDetailsTab(tab.dataset.tab);
+        }
+        // A drive on the live Plays tab opens onto its plays, or closes.
+        const drive = event.target.closest('.gd-drive-head');
+        if (drive) {
+            const head = drive.getAttribute('aria-expanded') === 'true';
+            liveDriveToggles.set(drive.dataset.drive, !head);
+            refreshGameDetails();
+        }
         const more = event.target.closest('.gd-more');
         if (more) {
             const side = more.dataset.injuries;
@@ -14015,6 +14952,10 @@ function setupGameDetailsModal() {
         const chart = event.target.closest('.gd-chart');
         if (chart) showLineChartPoint(chart, event.clientX);
         else hideLineChartPoint();
+        // The live popup's win probability chart, the same way.
+        const wp = event.target.closest('.gd-wp-chart');
+        if (wp) showWinProbPoint(wp, event.clientX);
+        else hideWinProbPoint();
     };
     modal.addEventListener('pointermove', follow);
     modal.addEventListener('pointerdown', follow);

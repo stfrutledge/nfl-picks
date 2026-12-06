@@ -20,6 +20,9 @@ const val DEV_SITE_URL = "http://localhost:8000/"
 /** Everyone's phone subscribes to this one FCM topic, so a message to it reaches the group. */
 const val GROUP_TOPIC = "group"
 
+/** The longest stream delay, in seconds: 10 minutes (the site's STREAM_DELAY_MAX_S). */
+const val STREAM_DELAY_MAX = 600
+
 /**
  * What this phone remembers. No login: a picker is just a name chosen in
  * Settings, the same trust the site already runs on.
@@ -97,6 +100,17 @@ class Prefs(context: Context) {
         get() = prefs.getString("timeZone", null)?.takeIf { id -> TIME_ZONES.any { it.id == id } }
             ?: TIME_ZONES.first().id
         set(value) = prefs.edit().putString("timeZone", value).apply()
+
+    /**
+     * Seconds to hold back live scores, for someone watching on a stream that
+     * runs behind the broadcast (Settings > Stream delay): 0 (real time, the
+     * default) to 10 minutes in 30-second steps. The page asks for it
+     * (Bridge.streamDelay) and is told when Settings changes it. App only: the
+     * website is always real time.
+     */
+    var streamDelay: Int
+        get() = (prefs.getInt("streamDelay", 0) / 30 * 30).coerceIn(0, STREAM_DELAY_MAX)
+        set(value) = prefs.edit().putInt("streamDelay", (value / 30 * 30).coerceIn(0, STREAM_DELAY_MAX)).apply()
 
     /**
      * Keep the site's Live tab up all the time (Settings > Tabs), instead of
