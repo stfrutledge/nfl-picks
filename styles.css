@@ -1603,6 +1603,10 @@ header h1 {
    Every expansion gets the consensus card's stacked layout there instead;
    the matchup wraps rather than truncating, so nothing is lost. */
 @media (max-width: 768px) {
+    /* .team-details-row in front: the desktop padding (40px on the left,
+       further down the file) otherwise won, leaving a gap before the
+       games on a phone. */
+    .team-details-row .team-details-container,
     .team-details-container {
         padding: 10px 12px;
     }

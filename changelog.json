@@ -7,7 +7,7 @@
         "Live: Game Details on a game being played now opens Live Game Details: the field with the ball, the line of scrimmage and the first-down line, the last play, who is covering, DraftKings' live line beside the line at kickoff, a win probability chart you can run your finger along, and the score by quarter. Plays, Stats and Picks tabs show every drive, the team and player stats, and how everyone's picks stand.",
         "Live: each game box shows the two teams side by side, crest over name over score, with the football under whoever has it. A dot by the clock pulses each time new scores come in.",
         "Live: games that kick off at the same time put the ones you picked first.",
-        "Live: on a phone, tapping a name in the table opens their picks fully on screen, instead of running off the right edge.",
+        "Live: on a phone, tapping a name in the table opens their picks fully on screen, with no gap on the left and nothing running off the right edge.",
         "From the first kickoff on Sunday until the last game of the week ends, the site opens on the Live tab. Tapping another tab keeps you there.",
         "App 1.21: Settings > Stream delay holds live scores, plays and results back by 30 seconds to 10 minutes, for watching on a stream that runs behind, so nothing is spoiled. The website itself stays real time.",
         "Behind the scenes: the live game details come from ESPN through the site's own server, which checks for new plays every 20 seconds."
