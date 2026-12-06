@@ -14236,7 +14236,13 @@ const liveSummariesInFlight = new Set();
  */
 async function fetchEspnCoreOdds(id) {
     try {
-        const r = await fetch(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${encodeURIComponent(id)}/competitions/${encodeURIComponent(id)}/odds`);
+        // ESPN marks the feed max-age=900, and both its own servers and the
+        // browser keep a copy that long: the live line showed SF -8.5 against
+        // DraftKings' -6.5 the day it went live. A new address every 10
+        // seconds (`t`) gets past ESPN's copy, no-store past the browser's.
+        // Both keep it a simple request.
+        const t = Math.floor(Date.now() / 10000);
+        const r = await fetch(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${encodeURIComponent(id)}/competitions/${encodeURIComponent(id)}/odds?t=${t}`, { cache: 'no-store' });
         return r.ok ? await r.json() : null;
     } catch {
         return null;
