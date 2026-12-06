@@ -14515,8 +14515,14 @@ function liveNowPanelHtml(game, data, { inProgress, final, score, detail }) {
             const fromWorker = num(k[`${side}Moneyline`]);
             const was = Number.isFinite(fromWorker) ? fromWorker : num(game[`${side}Moneyline`]);
             const is = num(odds[`${side}Moneyline`]);
-            if (!Number.isFinite(is)) return '';
-            return `<tr><td>${pickTeamBadge(game[side], 'ML')}</td><td>${moneylineText(was)}</td>${now(moneylineText(is), Number.isFinite(was) && was !== is)}</tr>`;
+            if (!Number.isFinite(is) && !Number.isFinite(was)) return '';
+            // DraftKings pulls a side's moneyline when the result is all but
+            // settled (the Broncos up 27-3, December 2026): "Off", not a
+            // missing row, so the moneyline does not just vanish.
+            const nowCell = Number.isFinite(is)
+                ? now(moneylineText(is), Number.isFinite(was) && was !== is)
+                : '<td class="gd-ml-off" title="DraftKings has taken it off the board">Off</td>';
+            return `<tr><td>${pickTeamBadge(game[side], 'ML')}</td><td>${moneylineText(was)}</td>${nowCell}</tr>`;
         };
         const oddsRows = [
             Number.isFinite(odds.spread) ? `<tr><td>Spread</td><td>${homeSpreadBadge(game, kickSpread)}</td>${now(homeSpreadBadge(game, odds.spread), Number.isFinite(kickSpread) && kickSpread !== odds.spread)}</tr>` : '',

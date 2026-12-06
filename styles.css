@@ -9915,3 +9915,9 @@ body.live-provisional #as-is-standings-table {
 @media (prefers-reduced-motion: reduce) {
     .live-pulse.beat, .live-pulse.beat::after { animation: none; }
 }
+
+/* A moneyline DraftKings has taken off the board: said, quietly. */
+.gd-ml-off {
+    color: var(--text-light);
+    font-style: italic;
+}
