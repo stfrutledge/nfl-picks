@@ -14147,7 +14147,7 @@ function picksPanelHtml(game, { live = false } = {}) {
         const ats = pick.line
             // One flex row, so the Blazin' star sits level with the badge
             // rather than on the text baseline. No "locked" tag (the owner's call).
-            ? `<span class="gd-pick-line">${pickTeamBadge(game[pick.line], lineText)}${pick.blazin && p !== COWHERD ? '<span class="gd-star" title="Blazin’ 5">&#9733;</span>' : ''}${lineMark(pick)}</span>`
+            ? `<span class="gd-pick-line">${pickTeamBadge(game[pick.line], lineText)}${pick.blazin || p === COWHERD ? '<span class="gd-star" title="Blazin’ 5">&#9733;</span>' : ''}${lineMark(pick)}</span>`
             : `<span class="gd-sub">${p === COWHERD ? 'not in his 5' : 'no pick yet'}</span>`;
         const su = p === COWHERD || !team(pick.winner) ? '<span class="gd-sub">&ndash;</span>'
             : `<span class="gd-pick-line">${pickTeamBadge(team(pick.winner))}${winnerMark(pick)}</span>`;
