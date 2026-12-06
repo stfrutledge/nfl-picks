@@ -53,7 +53,7 @@ function loadSite() {
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isSundayLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore });`);
+            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -300,6 +300,22 @@ async function test(name, fn) {
         appStreamDelay = 0;
         site.applyStreamDelay(t0 + 61000);
         assert.strictEqual(site.getLiveGameStatus(g).completed, true, 'no delay: the newest');
+    });
+
+    await test('the line section: live, with no live line, and gone once final', () => {
+        const g = { id: 'g9', away: 'Chargers', home: 'Buccaneers', spread: 3, favorite: 'home', overUnder: 45.5 };
+        const kickoff = { spread: -3, total: 45.5, awayMoneyline: 130, homeMoneyline: -155 };
+        const panel = (odds, final) => site.liveNowPanelHtml(g, { odds }, { inProgress: !final, final, score: side => ({ away: 17, home: 25 })[side], detail: {} });
+        const live = panel({ provider: 'DraftKings - Live Odds', live: true, spread: -6, total: 47.5, awayMoneyline: 200, homeMoneyline: -250, kickoff }, false);
+        assert.match(live, /Live line/);
+        assert.match(text(live), /Kickoff Now/);
+        // ESPN's summary line, as the worker sends it with no live line in the feed.
+        const summary = { provider: 'DraftKings', live: false, spread: -6, total: 45.5, awayMoneyline: 190, homeMoneyline: -230, kickoff: null };
+        const quiet = panel(summary, false);
+        assert.match(quiet, /no live line right now/);
+        assert.doesNotMatch(text(quiet.slice(quiet.indexOf("gd-live-line"))), /Now|Latest/, 'only the Kickoff column');
+        assert.match(text(quiet), /TB -3/, 'at the line as the game began');
+        assert.doesNotMatch(panel(summary, true), /gd-live-line/, 'no line section once the game is over');
     });
 
     await test('on on the live site', () => {

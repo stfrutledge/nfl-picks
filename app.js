@@ -14500,21 +14500,29 @@ function liveNowPanelHtml(game, data, { inProgress, final, score, detail }) {
     // numbers, which the worker sends as `kickoff`; without them, the board's
     // own line, which stops moving at kickoff (nothing writes a kicked-off
     // game's line). Spreads are home spreads.
-    if (odds && (Number.isFinite(odds.spread) || Number.isFinite(odds.total))) {
+    // Not once the game is over: Against the line has the line against the
+    // final score, and the feed then has only its own pre-game number (it
+    // read TB -6 after the Buccaneers won by 8, December 2026).
+    if (!final && odds && (Number.isFinite(odds.spread) || Number.isFinite(odds.total))) {
+        // Live: Kickoff and Now. With no live line (before DraftKings posts
+        // one, or once it pulls it) only Kickoff, never a column of pre-game
+        // numbers under a heading that reads as current.
+        const live = Boolean(odds.live);
         // null and '' are no number, not 0.
         const num = v => (v === null || v === undefined || v === '' ? NaN : Number(v));
         const k = odds.kickoff || {};
         const boardSpread = hasUsableSpread(game)
             ? (game.favorite === 'away' ? Math.abs(Number(game.spread)) : -Math.abs(Number(game.spread))) : NaN;
-        const kickSpread = Number.isFinite(num(k.spread)) ? num(k.spread) : boardSpread;
-        const kickTotal = Number.isFinite(num(k.total)) ? num(k.total) : (Number(game.overUnder) > 0 ? Number(game.overUnder) : NaN);
+        const kickSpread = Number.isFinite(num(k.spread)) ? num(k.spread) : Number.isFinite(boardSpread) ? boardSpread : (live ? NaN : num(odds.spread));
+        const kickTotal = Number.isFinite(num(k.total)) ? num(k.total) : Number(game.overUnder) > 0 ? Number(game.overUnder) : (live ? NaN : num(odds.total));
         // A number that has moved since kickoff is in bold, as the Line table does.
-        const now = (html, moved) => `<td>${moved ? `<strong>${html}</strong>` : html}</td>`;
+        const now = (html, moved) => live ? `<td>${moved ? `<strong>${html}</strong>` : html}</td>` : '';
         // A moneyline row a team, so the three columns fit a phone.
         const mlRow = side => {
             const fromWorker = num(k[`${side}Moneyline`]);
-            const was = Number.isFinite(fromWorker) ? fromWorker : num(game[`${side}Moneyline`]);
-            const is = num(odds[`${side}Moneyline`]);
+            const was = Number.isFinite(fromWorker) ? fromWorker : Number.isFinite(num(game[`${side}Moneyline`])) ? num(game[`${side}Moneyline`]) : (live ? NaN : num(odds[`${side}Moneyline`]));
+            const is = live ? num(odds[`${side}Moneyline`]) : NaN;
+            if (!live) return Number.isFinite(was) ? `<tr><td>${pickTeamBadge(game[side], 'ML')}</td><td>${moneylineText(was)}</td></tr>` : '';
             if (!Number.isFinite(is) && !Number.isFinite(was)) return '';
             // DraftKings pulls a side's moneyline when the result is all but
             // settled (the Broncos up 27-3, December 2026): "Off", not a
@@ -14525,16 +14533,16 @@ function liveNowPanelHtml(game, data, { inProgress, final, score, detail }) {
             return `<tr><td>${pickTeamBadge(game[side], 'ML')}</td><td>${moneylineText(was)}</td>${nowCell}</tr>`;
         };
         const oddsRows = [
-            Number.isFinite(odds.spread) ? `<tr><td>Spread</td><td>${homeSpreadBadge(game, kickSpread)}</td>${now(homeSpreadBadge(game, odds.spread), Number.isFinite(kickSpread) && kickSpread !== odds.spread)}</tr>` : '',
-            Number.isFinite(odds.total) ? `<tr><td>Total</td><td>${Number.isFinite(kickTotal) ? kickTotal : '&ndash;'}</td>${now(odds.total, Number.isFinite(kickTotal) && kickTotal !== odds.total)}</tr>` : '',
+            Number.isFinite(live ? odds.spread : kickSpread) ? `<tr><td>Spread</td><td>${homeSpreadBadge(game, kickSpread)}</td>${now(homeSpreadBadge(game, odds.spread), Number.isFinite(kickSpread) && kickSpread !== odds.spread)}</tr>` : '',
+            Number.isFinite(live ? odds.total : kickTotal) ? `<tr><td>Total</td><td>${Number.isFinite(kickTotal) ? kickTotal : '&ndash;'}</td>${now(odds.total, Number.isFinite(kickTotal) && kickTotal !== odds.total)}</tr>` : '',
             mlRow('away'), mlRow('home')
         ].join('');
-        sections.push(gdSection(odds.live ? 'Live line' : 'Line', `
+        sections.push(gdSection(live ? 'Live line' : 'Line', `
                 <table class="gd-table gd-compact gd-live-line">
-                    <thead><tr><th></th><th>Kickoff</th><th>${odds.live ? 'Now' : 'Latest'}</th></tr></thead>
+                    <thead><tr><th></th><th>Kickoff</th>${live ? '<th>Now</th>' : ''}</tr></thead>
                     <tbody>${oddsRows}</tbody>
                 </table>`,
-        `${odds.provider || 'DraftKings'}${odds.live ? '' : ' &middot; before kickoff'}`));
+        live ? (odds.provider || 'DraftKings') : 'DraftKings &middot; no live line right now'));
     }
 
     // Win probability: ESPN's model, the latest number as a bar in the
