@@ -14228,6 +14228,46 @@ const LIVE_SUMMARY_RETRY_MS = 60 * 1000;
 const liveSummaries = new Map();
 const liveSummariesInFlight = new Set();
 
+/**
+ * ESPN's odds feed for a game, asked from the page itself: it refuses the
+ * worker (403 from Cloudflare, found the day this went live) but answers a
+ * browser, CORS included. A plain GET, so no preflight (which it refuses).
+ * Null when it fails; the worker's line stands then.
+ */
+async function fetchEspnCoreOdds(id) {
+    try {
+        const r = await fetch(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${encodeURIComponent(id)}/competitions/${encodeURIComponent(id)}/odds`);
+        return r.ok ? await r.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The line out of ESPN's odds feed, as the worker's liveOdds shapes it (keep
+ * the two in step): DraftKings' live item once there is one, with the
+ * pre-game DraftKings item's closing numbers as `kickoff`. Before the live
+ * item appears, `fallback` (the worker's line, off the summary) stands.
+ */
+function liveOddsFromCore(core, fallback = null) {
+    const items = core?.items || [];
+    const live = items.find(i => /live/i.test(i?.provider?.name || ''));
+    if (!live) return fallback;
+    const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    const ml = (item, side) => num(item[`${side}TeamOdds`]?.moneyLine);
+    const pre = items.find(i => i !== live && /draftkings/i.test(i?.provider?.name || '')) || null;
+    return {
+        provider: live.provider.name || '',
+        live: true,
+        details: live.details || '',
+        spread: num(live.spread),
+        total: num(live.overUnder),
+        awayMoneyline: ml(live, 'away'),
+        homeMoneyline: ml(live, 'home'),
+        kickoff: pre ? { spread: num(pre.spread), total: num(pre.overUnder), awayMoneyline: ml(pre, 'away'), homeMoneyline: ml(pre, 'home') } : null,
+    };
+}
+
 async function loadLiveSummary(game) {
     const id = game?.espnId;
     if (!id || liveSummariesInFlight.has(id)) return;
@@ -14240,9 +14280,14 @@ async function loadLiveSummary(game) {
         // On the local server, scripts/serve.js answers /espn-live itself
         // (the worker's own code), so a real game can be tried before deploying.
         const base = IS_LOCALHOST ? '' : WORKER_PROXY_URL;
-        const response = await fetch(`${base}/espn-live?event=${encodeURIComponent(id)}`);
+        const [response, coreOdds] = await Promise.all([
+            fetch(`${base}/espn-live?event=${encodeURIComponent(id)}`),
+            fetchEspnCoreOdds(id)
+        ]);
         if (!response.ok) throw new Error(`the worker answered ${response.status}`);
         const at = Date.now(), data = await response.json();
+        const odds = coreOdds ? liveOddsFromCore(coreOdds, data.odds) : null;
+        if (odds) data.odds = odds;
         // Every copy is kept for a stream delay's sake (liveSummaryData).
         const history = [...(have?.history || []), { at, data }].filter(h => h.at > at - STREAM_DELAY_MAX_S * 1000 - 60000);
         liveSummaries.set(id, { at, data, history });

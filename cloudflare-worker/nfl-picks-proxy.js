@@ -2592,15 +2592,24 @@ async function handleEspnLive(request, url, ctx) {
   }
   if (!response.ok) return jsonResponse({ error: `ESPN answered ${response.status}` }, 502);
   // ESPN's odds feed, for the live line; without it, the line before kickoff.
+  // What the odds feed said goes out as `oddsFeed`, so a missing live line
+  // can be told apart from ESPN not having one yet without reading the logs.
   let coreOdds = null;
+  let oddsFeed = '';
   try {
     const r = await fetch(espnOddsUrl(event), { headers: ESPN_HEADERS });
-    if (r.ok) coreOdds = await r.json();
-    else console.warn(`[espn-live] odds answered ${r.status}`);
+    if (r.ok) {
+      coreOdds = await r.json();
+      oddsFeed = `ok: ${(coreOdds?.items || []).map(i => i?.provider?.name || '?').join(', ') || 'no items'}`;
+    } else {
+      oddsFeed = `answered ${r.status}`;
+      console.warn(`[espn-live] odds answered ${r.status}`);
+    }
   } catch (error) {
+    oddsFeed = `failed: ${error.message}`;
     console.warn(`[espn-live] odds: ${error.message}`);
   }
-  const trimmed = trimLiveSummary(await response.json(), coreOdds);
+  const trimmed = { ...trimLiveSummary(await response.json(), coreOdds), oddsFeed };
   const seconds = trimmed.completed ? LIVE_FINAL_CACHE_SECONDS : LIVE_SUMMARY_CACHE_SECONDS;
   const out = new Response(JSON.stringify(trimmed), {
     headers: {

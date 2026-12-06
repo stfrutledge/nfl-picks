@@ -53,7 +53,7 @@ function loadSite() {
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isSundayLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs });`);
+            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -176,6 +176,11 @@ async function test(name, fn) {
             awayMoneyline: -276, homeMoneyline: 201,
             kickoff: { spread: 7, total: 47.5, awayMoneyline: -330, homeMoneyline: 266 }
         });
+        // The page reads the feed itself (ESPN refuses the worker): same line.
+        assert.deepStrictEqual(site.liveOddsFromCore(core), worker.trimLiveSummary(SUMMARY, core).odds);
+        // Before the live item appears, the worker's line stands.
+        const before = { provider: 'DraftKings', live: false };
+        assert.strictEqual(site.liveOddsFromCore({ items: [core.items[0]] }, before), before);
     });
 
     await test('game seconds through the quarters and overtime', () => {
