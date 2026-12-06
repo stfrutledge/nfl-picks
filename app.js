@@ -13785,6 +13785,9 @@ function gameDetailsHtml(game) {
 
 const GAME_DETAILS_TABS = [['betting', 'Betting'], ['matchup', 'Matchup'], ['players', 'Players'], ['picks', 'Picks']];
 let gameDetailsTab = 'betting';
+// The game the popup last showed, kept after it closes (gameDetailsKey is
+// not), so only a different game resets the tab.
+let gameDetailsLastKey = null;
 
 function setGameDetailsTab(tab) {
     if (!GAME_DETAILS_TABS.some(([id]) => id === tab)) return;
@@ -14927,6 +14930,14 @@ function openGameDetails(key, { live = false } = {}) {
     const game = gameForDetails(key);
     if (!modal || !body || !game) return;
     if (key !== gameDetailsKey) { injuriesOpen.clear(); liveDriveToggles.clear(); }
+    // A different game opens on the first tab (the owner's ask, December
+    // 2026: it used to keep the tab of the game before). The same game
+    // opened again keeps its tab.
+    if (key !== gameDetailsLastKey) {
+        gameDetailsTab = GAME_DETAILS_TABS[0][0];
+        liveDetailsTab = LIVE_DETAILS_TABS[0][0];
+        gameDetailsLastKey = key;
+    }
     gameDetailsKey = key;
     gameDetailsLive = live && LIVE_DETAILS_ENABLED;
     if (gameDetailsLive) loadLiveSummary(game);
