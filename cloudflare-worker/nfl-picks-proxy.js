@@ -3281,6 +3281,54 @@ async function comparePicks(env, season) {
   };
 }
 
+/**
+ * After the comparison finds differences: every D1 save of a differing
+ * picker's week that the sheet has no row for (matched on save time), sent
+ * to the sheet again under its own time. The sheet stamps savedAt, so a
+ * resent save folds into its place and a later one still wins over it.
+ *
+ * 10 December 2026: Jason's Thursday save reached D1 and its sheet copy
+ * never arrived, and nothing was queued: the background copy runs after the
+ * phone has its answer, and Cloudflare ends that work at about 30 seconds,
+ * so a slow Apps Script ends it before it can fail and be queued. This finds
+ * such a copy however it went missing. Matching on time makes it idempotent:
+ * a save the sheet already has is never sent twice.
+ */
+async function resendMissingSaves(env, season, sample) {
+  const groups = new Map();
+  for (const d of sample) if (d.picker && d.game) groups.set(`${d.week}|${d.picker}`, { week: d.week, picker: d.picker });
+  if (!groups.size) return { resent: 0 };
+  const sheetRows = (await appsScriptGet(env, { action: 'backuprows', season: String(season) })).rows || [];
+  const inSheet = new Set(sheetRows.map(r => `${new Date(r[0]).getTime()}|${r[1]}|${r[2]}`));
+  const session = d1Session(env);
+  const bodies = [];
+  try {
+    for (const { week, picker } of groups.values()) {
+      const rows = await session.all('SELECT * FROM pick_rows WHERE season = ?1 AND week = ?2 AND picker = ?3 ORDER BY ts, id',
+        Number(season), String(week), String(picker));
+      const saves = new Map();
+      for (const r of rows) {
+        if (inSheet.has(`${new Date(r.ts).getTime()}|${r.week}|${r.picker}`)) continue;
+        if (!saves.has(r.ts)) saves.set(r.ts, []);
+        saves.get(r.ts).push({
+          gameId: r.game_id, away: r.away, home: r.home, awaySpread: r.away_spread, homeSpread: r.home_spread,
+          linePick: r.line_pick, winnerPick: r.winner_pick, blazin: Boolean(r.blazin),
+          overUnder: r.over_under, totalLine: r.total_line, frozenAt: r.frozen_at,
+        });
+      }
+      for (const [ts, picks] of saves) bodies.push(JSON.stringify({ week: String(week), picker: String(picker), picks, savedAt: ts }));
+    }
+  } finally {
+    await session.close();
+  }
+  let resent = 0;
+  for (const body of bodies) {
+    await postToSheet(env, body);
+    resent++;
+  }
+  return { resent };
+}
+
 /** The season by the calendar, as the site's (rolls over on July 1st). */
 function seasonFor(now) {
   const d = new Date(now);
@@ -3369,6 +3417,22 @@ async function runPicksDbMaintenance(env, now = Date.now()) {
           if (!/^Apps Script /.test(error.message)) throw error;
           console.warn('[d1] comparison skipped, the sheet did not answer:', error.message);
           out.compareError = error.message;
+        }
+        // Saves the sheet never got are sent again, and the check run again:
+        // only what that does not mend reaches the admin.
+        if (result?.differences > 0) {
+          try {
+            const { resent } = await resendMissingSaves(env, season, result.sample);
+            if (resent > 0) {
+              out.resentToSheet = resent;
+              console.warn(`[d1] sheet was missing ${resent} save(s): resent`);
+              result = await comparePicks(env, season);
+            }
+          } catch (error) {
+            if (!/^Apps Script /.test(error.message)) throw error;
+            console.warn('[d1] resending to the sheet failed:', error.message);
+            out.resendError = error.message;
+          }
         }
         if (result) {
         await env.NOTIFY_STATE.put(PICKS_COMPARED_KEY, JSON.stringify({ day: utcDay(now), at: now, differences: result.differences, currentDrift: result.currentDrift }));

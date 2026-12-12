@@ -111,7 +111,7 @@ let sheet, d1, kv, net;
 
 /** fetch: the Apps Script (GET actions, POST saves), Google's token, FCM. */
 function installFetch() {
-    net = { sheetPosts: [], fcm: [], sheetDown: false };
+    net = { sheetPosts: [], fcm: [], sheetDown: false, sheetHangs: false };
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(String(input));
         if (url.hostname === 'oauth2.googleapis.com') return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }));
@@ -119,6 +119,7 @@ function installFetch() {
         if (url.href.startsWith(APPS_SCRIPT_URL)) {
             if (net.sheetDown) return new Response('down', { status: 503 });
             if ((init.method || 'GET') === 'POST') {
+                if (net.sheetHangs) return new Promise(() => {}); // never answers: the copy is cut off
                 const data = JSON.parse(init.body);
                 net.sheetPosts.push(data);
                 const results = {};
@@ -504,6 +505,49 @@ async function check(name, fn) {
         assert.match(net.fcm[0].title, /disagree/);
         const list = await (await admin(env(), 'compare?season=2026')).json();
         assert.deepStrictEqual([list.sample[0].picker, list.sample[0].game, list.sample[0].sheet.line, list.sample[0].d1.line], ['Stephen', 'packers_lions', 'away', 'home']);
+    });
+
+    await check('a save whose sheet copy was cut off is resent by the daily check, under its own time, once', async () => {
+        // 10 December 2026: Jason's Thursday save reached D1, its background
+        // copy never reached the sheet, and nothing was queued for the cron.
+        fresh(backup);
+        const day = Date.parse('2026-12-11T12:00:00Z');
+        await admin(env(), 'import?season=2026', 'POST');
+        net.sheetHangs = true;
+        await post(env({ PICKS_READ: 'd1' }), { week: '2026_7', picker: 'Jason', picks: [pick('Packers', 'Lions', 'Packers'), pick('Bears', 'Vikings', '')] });
+        net.sheetHangs = false;
+        waits.length = 0; // Cloudflare ended the background copy: never landed, never queued
+        assert.ok(!kv.m.has('mirror:pending'));
+        const savedTs = d1.raw.prepare("SELECT ts FROM pick_rows WHERE picker = 'Jason' LIMIT 1").get().ts;
+
+        const out = await mod.runPicksDbMaintenance(env(), day);
+        assert.strictEqual(out.resentToSheet, 1, 'one save resent');
+        assert.strictEqual(out.compared, 0, 'and the check run again agrees');
+        assert.strictEqual(net.fcm.length, 0, 'mended, so nothing for the admin');
+        const jason = sheet.sheets.Backup.filter(r => r[2] === 'Jason');
+        assert.strictEqual(jason.length, 2, 'the whole save, blank game included');
+        assert.ok(jason.every(r => r[0] === savedTs), "stamped with D1's time for the save");
+
+        // A later run with nothing missing sends nothing again.
+        const posts = net.sheetPosts.length;
+        const next = await mod.runPicksDbMaintenance(env(), day + 86400000);
+        assert.strictEqual(next.compared, 0);
+        assert.strictEqual(next.resentToSheet, undefined);
+        assert.strictEqual(net.sheetPosts.length, posts, 'no second copy');
+    });
+
+    await check('a difference a resend cannot mend still alerts, and resends nothing', async () => {
+        // The sheet holds every save D1 has, but they fold differently: not a missing copy.
+        fresh(backup);
+        const day = Date.parse('2026-12-11T12:00:00Z');
+        await admin(env(), 'import?season=2026', 'POST');
+        d1.raw.prepare("UPDATE pick_rows SET line_pick = 'Lions' WHERE picker = 'Stephen'").run();
+        await mod.runPicksDbMaintenance(env(), day); // rebuilds current_picks from the edited log
+        const out = await mod.runPicksDbMaintenance(env(), day + 86400000);
+        assert.strictEqual(out.resentToSheet, undefined);
+        assert.strictEqual(out.compared, 1);
+        assert.match(net.fcm[0].title, /disagree/);
+        assert.strictEqual(net.sheetPosts.length, 0);
     });
 
     await check('the sheet timing out in the comparison is not D1 refusing: no alert, tried again next run', async () => {

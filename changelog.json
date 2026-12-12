@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-12",
+      "items": [
+        "Behind the scenes: if a saved pick ever fails to reach the backup Google Sheet, the nightly check now sends it again by itself instead of only flagging it."
+      ]
+    },
+    {
       "date": "2026-12-06",
       "items": [
         "Live: Game Details on a game being played now opens Live Game Details: the field with the ball, the line of scrimmage and the first-down line, the last play, who is covering, DraftKings' live line beside the line at kickoff, a win probability chart you can run your finger along, and the score by quarter. Plays, Stats and Picks tabs show every drive, the team and player stats, and how everyone's picks stand.",
