@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-14",
+      "items": [
+        "Live scores now update straight away when you come back to the app, instead of sitting on the old scores for a minute or more."
+      ]
+    },
+    {
       "date": "2026-12-12",
       "items": [
         "Behind the scenes: if a saved pick ever fails to reach the backup Google Sheet, the nightly check now sends it again by itself instead of only flagging it."

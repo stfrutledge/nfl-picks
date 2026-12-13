@@ -113,7 +113,8 @@ function makeAppEnv({ withDom = false, now = TEST_NOW, fetch = null, timers = nu
         setLiveSubcategory, LIVE_SUBCATEGORIES, setLiveScope,
         __liveSubcategory: () => liveSubcategory,
         __setLiveScores: c => { liveScoresCache = c; liveScoresLatest = c; },
-        startLiveScoresRefresh, stopLiveScoresRefresh,
+        startLiveScoresRefresh, stopLiveScoresRefresh, refreshLiveScoresIfStale,
+        LIVE_RESUME_STALE_MS,
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
         __category: () => currentCategory,
         __setState: s => {
@@ -121,6 +122,7 @@ function makeAppEnv({ withDom = false, now = TEST_NOW, fetch = null, timers = nu
             if ('currentWeek' in s) currentWeek = s.currentWeek;
             if ('currentPicker' in s) currentPicker = s.currentPicker;
             if ('currentCategory' in s) currentCategory = s.currentCategory;
+            if ('initialLoadComplete' in s) initialLoadComplete = s.initialLoadComplete;
         }
     });`;
     const fn = new Function(
@@ -1788,6 +1790,33 @@ checkAsync('an empty scoreboard that loaded fine still means nothing to watch', 
     api.startLiveScoresRefresh();
     for (let i = 0; i < 5; i++) await settle();
     assert.strictEqual(timers.pending.size, 0);
+});
+
+checkAsync('coming back to the app fetches the scores at once', async () => {
+    // A phone freezes timers while the app is away, so the queued fetch fired
+    // late and one caught mid-request hung: the Live tab sat stale on return.
+    const timers = fakeTimers();
+    const espn = scoreboardFetch();
+    const api = makeAppEnv({ fetch: espn.fn, timers });
+    api.__setState({ initialLoadComplete: true, currentCategory: 'live' });
+    api.startLiveScoresRefresh();
+    await espn.releaseAll();
+    const firing = timers.fire();   // the next fetch goes out, then the app is put away
+    await settle();
+    const later = Date.now() + 5 * 60 * 1000;
+    assert.strictEqual(api.refreshLiveScoresIfStale(later), true, 'refetches on return');
+    await espn.releaseAll();
+    await firing;
+    const polls = [...timers.pending.values()].filter(t => t.ms === api.LIVE_REFRESH_WAITING_MS);
+    assert.strictEqual(polls.length, 1, 'the hung run is left behind: one poll, not two');
+});
+
+check('but not straight after a fetch, before the page has loaded, or off the score tabs', () => {
+    const api = makeAppEnv();
+    const now = Date.now();
+    assert.strictEqual(api.refreshLiveScoresIfStale(now), false, 'still loading');
+    api.__setState({ initialLoadComplete: true, currentCategory: 'standings' });
+    assert.strictEqual(api.refreshLiveScoresIfStale(now), false, 'on Standings nothing polls');
 });
 
 (async () => {

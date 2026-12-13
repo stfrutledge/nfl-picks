@@ -544,6 +544,8 @@ let liveScoresPollRun = 0;
 // Whether the last scoreboard fetch worked. An empty cache means "nothing to
 // watch" only when it did; after a failure it means "not known yet".
 let liveScoresLastFetchOk = true;
+// When the last scoreboard fetch finished, worked or not (0 = never).
+let liveScoresLastFetchAt = 0;
 
 // ---------------------------------------------------------------------------
 // Stream delay (December 2026, the owner's ask; the Android app's Settings >
@@ -667,10 +669,12 @@ async function fetchLiveScores() {
 
         recordLiveSnapshot(scores);
         liveScoresLastFetchOk = true;
+        liveScoresLastFetchAt = Date.now();
         return liveScoresCache;
     } catch (error) {
         console.error('Error fetching live scores:', error);
         liveScoresLastFetchOk = false;
+        liveScoresLastFetchAt = Date.now();
         return liveScoresCache; // Return cached data on error
     }
 }
@@ -847,13 +851,29 @@ const ESPN_SCHEDULE_URL = 'https://site.api.espn.com/apis/site/v2/sports/footbal
  */
 async function fetchEspnScoreboard(query = '') {
     try {
-        const viaWorker = await fetch(`${WORKER_PROXY_URL}/espn${query}`);
+        const viaWorker = await fetchWithTimeout(`${WORKER_PROXY_URL}/espn${query}`);
         if (viaWorker.ok) return viaWorker;
         console.warn(`[ESPN] Worker answered ${viaWorker.status}, trying ESPN directly`);
     } catch (e) {
         console.warn(`[ESPN] Worker unreachable (${e.message}), trying ESPN directly`);
     }
-    return fetch(`${ESPN_SCHEDULE_URL}${query}`);
+    return fetchWithTimeout(`${ESPN_SCHEDULE_URL}${query}`);
+}
+
+/**
+ * A fetch that gives up after `ms`. A phone that puts the app away mid-fetch
+ * can leave the request hanging for minutes when it comes back, and the live
+ * poll waits on it before queuing the next one, so the scores sat frozen.
+ */
+const ESPN_FETCH_TIMEOUT_MS = 15000;
+async function fetchWithTimeout(url, ms = ESPN_FETCH_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+        return await fetch(url, { signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
 }
 const SCHEDULE_CACHE_KEY = 'nfl_schedule_cache';
 const SCHEDULE_CACHE_VERSION = 13; // Increment to invalidate all caches (v8 stores a missing line as null, not 0; v9 adds records, opening line, roof and forecast for Game Details; v10 the opening total; v11 every network and the venue country, and no longer ESPN's undated opening line; v12 DraftKings' moneylines; v13 briefly held ESPN's venue id, for a stadium photo since removed)
@@ -2162,6 +2182,25 @@ function shouldPollLiveScores() {
 function startLiveScoresRefresh() {
     stopLiveScoresRefresh();
     pollLiveScores(liveScoresPollRun, true);
+}
+
+// Back on screen this long after the last fetch: fetch again straight away.
+const LIVE_RESUME_STALE_MS = 10000;
+
+/**
+ * The page is back on screen. A phone freezes timers while the app is away,
+ * so the queued fetch can fire late and one caught mid-request can hang; the
+ * scores used to sit as they were until that ran out. Restarting the poll
+ * fetches now and leaves any hung run behind (it is no longer current).
+ *
+ * @returns {boolean} whether a fetch was started
+ */
+function refreshLiveScoresIfStale(now = Date.now()) {
+    if (!initialLoadComplete) return false;
+    if (currentCategory !== 'make-picks' && currentCategory !== 'live') return false;
+    if (now - liveScoresLastFetchAt < LIVE_RESUME_STALE_MS) return false;
+    startLiveScoresRefresh();
+    return true;
 }
 
 /**
@@ -5030,13 +5069,16 @@ function setupPicksActions() {
         if (document.visibilityState === 'hidden') {
             flushPendingSync({ keepalive: true });
         } else {
+            refreshLiveScoresIfStale();
             refreshPicksIfStale();
             refreshBettingSplitsIfStale();
         }
     });
     // A page restored from the back/forward cache is resumed, not reloaded.
     window.addEventListener('pageshow', event => {
-        if (event.persisted) refreshPicksIfStale();
+        if (!event.persisted) return;
+        refreshLiveScoresIfStale();
+        refreshPicksIfStale();
     });
     document.getElementById('freeze-all-btn-mobile')?.addEventListener('click', freezeAllCompleteGames);
 
