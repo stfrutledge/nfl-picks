@@ -8904,61 +8904,358 @@ body.live-provisional #as-is-standings-table {
     font-weight: 600;
 }
 
-/* Guess the Lines. Laid out like the Live tab (.live-section): a title, the
-   mode toggle, a note, then a card per game under the Game Details popup's
-   header (its .gd-hero, reused), with the guess underneath. */
-.guess-section .live-title {
-    margin-bottom: 12px;
-}
-
+/* Guess the Lines (December 2026, the owner's pick of three): a black banner
+   like the site header and the game cards under it - green kicker, the
+   title, how to play, the modes - with the week's numbers along its bottom
+   (.guess-banner-stats; in podcast mode the scoreboard, sticky under the
+   tabs). Then a bar with Make Picks' week and picker boxes, then a card per
+   game under the Game Details popup's header (its .gd-hero, reused). */
 .guess-section .as-is-note {
     margin-bottom: 12px;
 }
 
-.guess-modes {
-    flex-wrap: wrap;
-    margin-bottom: 14px;
+.guess-banner {
+    background: var(--bg-dark);
+    color: #fff;
+    border-radius: 14px 14px 0 0;
+    padding: 22px 24px 4px;
 }
 
-/* The modes on the left, "Guessing as" on the right; stacked on a phone. */
-.guess-top {
+.guess-banner-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
+    gap: 14px 20px;
     flex-wrap: wrap;
-    gap: 10px 16px;
-    margin-bottom: 14px;
 }
 
-.guess-top .guess-modes {
-    margin-bottom: 0;
+.guess-banner-kicker {
+    color: var(--accent-green);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 6px;
 }
 
+.guess-banner-title {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    color: #fff;
+}
+
+.guess-banner-sub {
+    margin: 8px 0 0;
+    max-width: 560px;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+/* The site's pills, on black. */
+.guess-modes {
+    flex-wrap: nowrap;
+}
+
+.guess-modes .subtab {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.guess-modes .subtab:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.guess-modes .subtab.active {
+    background: var(--accent-green);
+    border-color: var(--accent-green);
+    color: #fff;
+}
+
+.guess-mode-short {
+    display: none;
+}
+
+/* The right of the banner: the modes, and under them who is guessing. */
+.guess-banner-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+/* "Guessing as": small, on black. */
 .guess-as {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.8rem;
+    font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .guess-as select {
-    padding: 6px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    padding: 4px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
+    cursor: pointer;
+}
+
+.guess-as select option,
+.guess-kicker-week select option {
+    color: var(--text-primary);
+    background: var(--bg-primary);
+}
+
+/* The week in the kicker: reads as the kicker's own text, a caret saying it
+   can be changed, for looking back at an earlier week. */
+.guess-kicker-week select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0 14px 0 0;
+    border: none;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2316a34a'/%3E%3C/svg%3E") no-repeat right center;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.guess-kicker-week select:focus-visible {
+    outline: 1px solid var(--accent-green);
+    outline-offset: 2px;
+}
+
+/* The banner's bottom: the week's numbers (solo) or scoreboard (podcast),
+   the rest of the black card, with the navy underline the game cards have. */
+.guess-banner-stats {
+    display: flex;
+    gap: 36px;
+    margin-bottom: 14px;
+    padding: 14px 24px 16px;
+    background: var(--bg-dark);
+    color: #fff;
+    border-bottom: 3px solid var(--nfl-blue);
+    border-radius: 0 0 14px 14px;
+    box-shadow: var(--shadow-md);
+}
+
+/* A hairline between the banner's text and its numbers. */
+.guess-banner-stats {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
+    background-size: calc(100% - 48px) 1px;
+    background-position: 24px 0;
+    background-repeat: no-repeat;
+}
+
+/* No numbers to show (solo not open yet): the banner ends itself. */
+.guess-banner:not(:has(+ .guess-banner-stats)) {
+    border-radius: 14px;
+    border-bottom: 3px solid var(--nfl-blue);
+    padding-bottom: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-md);
+}
+
+.guess-banner-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.guess-banner-num {
+    font-size: 1.8rem;
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+.guess-banner-num small {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.guess-banner-num.good {
+    color: var(--accent-green);
+}
+
+/* Podcast: the week's scoreboard, which stays in view under the tabs while
+   the show is entered, as the table it replaced did. */
+.guess-banner-board {
+    display: block;
+    position: sticky;
+    top: var(--tabs-height, 56px);
+    z-index: 5;
+}
+
+.guess-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.guess-board-player {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.guess-board-player.lead {
+    border-color: var(--accent-green);
+    background: rgba(22, 163, 74, 0.14);
+}
+
+.guess-board-who {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.guess-board-who span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.guess-board-player .guess-banner-num {
+    font-size: 1.6rem;
+}
+
+.guess-board-short {
+    display: none;
+}
+
+.guess-board-off,
+.guess-board-note {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.guess-board-note {
+    margin: 8px 0 0;
+}
+
+@media (max-width: 600px) {
+    .guess-banner {
+        padding: 16px 16px 4px;
+        border-radius: 12px 12px 0 0;
+    }
+
+    .guess-banner-title {
+        font-size: 1.45rem;
+    }
+
+    .guess-banner-sub {
+        display: none;
+    }
+
+    .guess-banner-side {
+        width: 100%;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .guess-as {
+        justify-content: space-between;
+    }
+
+    .guess-modes {
+        width: 100%;
+    }
+
+    .guess-modes .subtab {
+        flex: 1;
+    }
+
+    .guess-mode-long {
+        display: none;
+    }
+
+    .guess-mode-short {
+        display: inline;
+    }
+
+    .guess-banner-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px 16px 14px;
+        border-radius: 0 0 12px 12px;
+        background-size: calc(100% - 32px) 1px;
+        background-position: 16px 0;
+    }
+
+    .guess-banner-board {
+        display: block;
+    }
+
+    .guess-banner-num {
+        font-size: 1.3rem;
+    }
+
+    .guess-board {
+        gap: 6px;
+    }
+
+    .guess-board-player {
+        padding: 8px;
+    }
+
+    .guess-board-player .guess-banner-num {
+        font-size: 1.25rem;
+    }
+
+    /* Pinned under the tabs, so as short as it can be: Sal and Bill, one line each. */
+    .guess-board-who > span + span,
+    .guess-board-long {
+        display: none;
+    }
+
+    .guess-board-short {
+        display: inline;
+    }
+
+    .guess-board-games {
+        display: none;
+    }
+
+    .guess-board-off {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .guess-board-note {
+        margin-top: 6px;
+    }
+
 }
 
 /* Nobody chosen to guess as: the chooser is flagged and the page is locked. */
-.guess-as select.needs-choice {
+#guess-as-select.needs-choice {
     border-color: var(--accent-amber);
     box-shadow: 0 0 0 2px var(--accent-amber);
 }
@@ -9201,51 +9498,6 @@ body.live-provisional #as-is-standings-table {
 
     .podcast-episode-controls {
         grid-column: 1 / -1;
-    }
-}
-
-/* The week's table and the episode. On a phone the wrappers step aside
-   (display: contents): the episode, then the week, then its table, which
-   stays sticky under the tabs as before. On a desktop they share one row,
-   the table on the left and the player on the right (the owner's layout),
-   and the whole row is what stays in view as the cards scroll. */
-.podcast-top,
-.podcast-week {
-    display: contents;
-}
-
-@media (min-width: 900px) {
-    .podcast-top {
-        position: sticky;
-        top: var(--tabs-height, 56px);
-        z-index: 5;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        align-items: end;
-        gap: 20px;
-        padding-bottom: 4px;
-        background: var(--bg-secondary);
-    }
-
-    .podcast-week {
-        display: block;
-        grid-column: 1;
-        grid-row: 1;
-        min-width: 0;
-    }
-
-    .podcast-top #podcast-episode-slot {
-        grid-column: 2;
-        grid-row: 1;
-        min-width: 0;
-    }
-
-    .podcast-top .podcast-live {
-        position: static;
-    }
-
-    .podcast-top .podcast-episode {
-        margin: 0 0 8px;
     }
 }
 
@@ -9614,122 +9866,6 @@ body.live-provisional #as-is-standings-table {
 
 [data-theme="dark"] .podcast-line .podcast-who {
     color: var(--chart-line);
-}
-
-/* The week's table, live while the show is entered: it stays in view under
-   the sticky tabs as the cards scroll past. */
-.podcast-live {
-    position: sticky;
-    top: var(--tabs-height, 56px);
-    z-index: 5;
-    padding: 8px 0 2px;
-    background: var(--bg-secondary);
-}
-
-.podcast-live .as-is-note {
-    margin: 6px 0 4px;
-}
-
-.podcast-live .guess-table td {
-    padding: 6px 10px;
-}
-
-.podcast-leader td {
-    color: var(--accent-green);
-}
-
-.guess-count {
-    margin-top: 4px;
-}
-
-.guess-results-head {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 8px 0 4px;
-}
-
-.guess-results-head .guess-subhead {
-    margin: 0;
-}
-
-.guess-results-head select {
-    padding: 6px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
-}
-
-/* Solo's bar: the week on the left, the week's one-row table in the middle
-   (only as wide as it needs), who is guessing on the right. On a phone the
-   week and the chooser share a row and the table goes full width under. */
-.guess-bar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-areas: "week summary as";
-    align-items: center;
-    gap: 12px 16px;
-    margin: 4px 0 12px;
-}
-
-.guess-bar-week {
-    grid-area: week;
-    justify-self: start;
-    margin: 0;
-}
-
-.guess-bar-summary {
-    grid-area: summary;
-    justify-self: center;
-}
-
-.guess-bar-as {
-    grid-area: as;
-    justify-self: end;
-}
-
-.guess-summary-table {
-    margin: 0;
-}
-
-.guess-summary-table table {
-    width: auto;
-}
-
-.guess-summary-table .standings-table th,
-.guess-summary-table .standings-table td {
-    padding: 8px 22px;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.guess-bar-as .guess-as {
-    white-space: nowrap;
-}
-
-@media (max-width: 599px) {
-    .guess-bar {
-        grid-template-columns: 1fr 1fr;
-        grid-template-areas: "week as" "summary summary";
-    }
-
-    .guess-bar-summary {
-        justify-self: stretch;
-    }
-
-    .guess-summary-table table {
-        width: 100%;
-    }
-
-    .guess-summary-table .standings-table th,
-    .guess-summary-table .standings-table td {
-        padding: 8px 6px;
-    }
 }
 
 .guess-week-closed {

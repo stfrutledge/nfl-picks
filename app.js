@@ -7484,10 +7484,55 @@ function guessCardHtml(game, controls) {
     </article>`;
 }
 
-/** The week chooser. It is also the week's only label (no heading beside it, the owner's ask), so it shows with one week too. */
+/**
+ * Which week the tab shows. It is almost always the current one (the owner:
+ * "you're always going to be just guessing for the current week"), so it is
+ * not a control box of its own: the week's name in the banner's kicker is a
+ * quiet dropdown, there only to look back at an earlier week. With one week
+ * to show it is plain text.
+ */
 function guessWeekSelectHtml(weeks, week) {
-    return `<select id="guess-week-select" aria-label="Week">${weeks.map(w =>
-        `<option value="${w}"${w === week ? ' selected' : ''}>${historyWeekName(w)}</option>`).join('')}</select>`;
+    if (!weeks || weeks.length < 2) return historyWeekName(week);
+    return `<span class="guess-kicker-week"><select id="guess-week-select" aria-label="Week">${weeks.map(w =>
+        `<option value="${w}"${w === week ? ' selected' : ''}>${historyWeekName(w)}</option>`).join('')}</select></span>`;
+}
+
+// --- the banner ----------------------------------------------------------------
+//
+// December 2026, the owner's pick of three layouts ("the header area is very
+// underwhelming"): a black banner like the site header and every game card
+// under it - green kicker, "GUESS THE LINES", the two modes, and the week's
+// numbers in large type along its bottom. In podcast mode the bottom strip is
+// the week's scoreboard, and it stays in view under the tabs as the cards
+// scroll, as the table it replaced did. The week and "Guessing as" are small
+// and inside it: a bar of Make Picks' boxes under it was tried and judged
+// too big for controls that rarely change.
+
+/** The banner: kicker (the week and a status), title, how to play, the modes and who is guessing, then the bottom strip. */
+function guessBannerHtml({ weeks = null, week = null, status, sub, stats }) {
+    const mode = guessState.mode;
+    const kicker = week === null ? status : `${guessWeekSelectHtml(weeks, week)} &middot; ${status}`;
+    return `<div class="guess-banner">
+            <div class="guess-banner-top">
+                <div class="guess-banner-text">
+                    <div class="guess-banner-kicker">${kicker}</div>
+                    <h2 class="guess-banner-title">Guess the Lines</h2>
+                    <p class="guess-banner-sub">${sub}</p>
+                </div>
+                <div class="guess-banner-side">
+                    <div class="scope-toggle guess-modes" role="group" aria-label="How to play">
+                        <button class="subtab${mode === 'solo' ? ' active' : ''}" data-guess-mode="solo">Solo</button>
+                        <button class="subtab${mode === 'podcast' ? ' active' : ''}" data-guess-mode="podcast"><span class="guess-mode-long">With Bill Simmons podcast</span><span class="guess-mode-short">With the podcast</span></button>
+                    </div>
+                    ${guessPersonSelectHtml()}
+                </div>
+            </div>
+        </div>${stats}`;
+}
+
+/** A number on the banner's bottom strip. */
+function guessBannerStat(label, value, extra = '') {
+    return `<div class="guess-banner-stat"><div class="guess-banner-label">${label}</div><div class="guess-banner-num${extra}">${value}</div></div>`;
 }
 
 // --- the order of the cards ----------------------------------------------------
@@ -7566,14 +7611,15 @@ function orderOfKeys(mode, week, keys) {
 
 // --- solo --------------------------------------------------------------------
 
-/** The week so far, as a one-row table in the standings tables' style (the owner's layout). */
+/** The week so far, along the banner's bottom: submitted, points off, per game. */
 function soloSummaryHtml(week, editable, gameCount) {
     const { off, games: n } = soloWeekScore(guessState.weeks[week]?.solo);
-    return `<div class="standings-table-container guess-summary-table"><table class="standings-table guess-table">
-            <thead><tr><th>Submitted</th><th>Points off</th><th>Per game</th></tr></thead>
-            <tbody><tr><td><strong>${n} of ${editable ? gameCount : n}</strong></td><td><strong>${n ? off : '&ndash;'}</strong></td><td>${n ? (off / n).toFixed(1) : '&ndash;'}</td></tr></tbody>
-        </table></div>`;
+    return guessBannerStat('Submitted', `${n}<small> / ${editable ? gameCount : n}</small>`)
+        + guessBannerStat('Points off', n ? off : '&ndash;')
+        + guessBannerStat('Per game', n ? (off / n).toFixed(1) : '&ndash;', n ? ' good' : '');
 }
+
+const SOLO_HOW_TO = 'Pick each game&rsquo;s favourite and the spread, then submit: the real line is revealed and you see how close you were.';
 
 /** Solo: a card per game; a submitted game shows the line it met and how far off. */
 async function soloHtml() {
@@ -7583,22 +7629,29 @@ async function soloHtml() {
     if (!weeks.includes(guessState.viewWeek.solo)) guessState.viewWeek.solo = weeks[0] ?? null;
     const week = guessState.viewWeek.solo;
 
-    const intro = `<p class="as-is-note">Pick each game&rsquo;s favourite and the spread, then submit: the real line is revealed and you see how close you were. Open from the end of Sunday night&rsquo;s game until Monday night&rsquo;s ends.</p>`;
     if (week === null) {
-        return intro + `<div class="guess-bar"><div class="guess-bar-as">${guessPersonSelectHtml()}</div></div>
-            <p class="as-is-note"><strong>Solo opens when Sunday night&rsquo;s game ends.</strong></p>`;
+        return {
+            banner: guessBannerHtml({
+                status: 'Solo opens when Sunday night&rsquo;s game ends',
+                sub: `${SOLO_HOW_TO} Open from the end of Sunday night&rsquo;s game until Monday night&rsquo;s ends.`,
+                stats: ''
+            }),
+            body: ''
+        };
     }
     const editable = week === open;
     const solo = guessState.weeks[week]?.solo || {};
     const games = orderGuessGames('solo', week, (await guessGamesFor(week)).filter(g => editable || pickKey(g) in solo));
     const cards = games.map(game => guessCardHtml(game, soloControlsHtml(game, week, editable))).join('');
 
-    return intro + `<div class="guess-bar">
-            <div class="guess-bar-week guess-results-head">${guessWeekSelectHtml(weeks, week)}${editable ? '' : '<span class="guess-week-closed">Closed</span>'}</div>
-            <div class="guess-bar-summary" id="guess-solo-summary" data-games="${games.length}" data-editable="${editable}">${soloSummaryHtml(week, editable, games.length)}</div>
-            <div class="guess-bar-as">${guessPersonSelectHtml()}</div>
-        </div>
-        <div class="guess-cards" data-week="${week}">${cards || '<p class="as-is-note">No games found for this week yet.</p>'}</div>`;
+    return {
+        banner: guessBannerHtml({
+            weeks, week, status: editable ? 'Solo open until Monday night' : 'Closed',
+            sub: SOLO_HOW_TO,
+            stats: `<div class="guess-banner-stats" id="guess-solo-summary" data-games="${games.length}" data-editable="${editable}">${soloSummaryHtml(week, editable, games.length)}</div>`
+        }),
+        body: `<div class="guess-cards" data-week="${week}">${cards || '<p class="as-is-note">No games found for this week yet.</p>'}</div>`
+    };
 }
 
 /** Redraw one solo card's controls and the week's count, in place. */
@@ -7641,25 +7694,31 @@ async function submitSoloGuess(week, key) {
 
 // --- podcast -----------------------------------------------------------------
 
+const PODCAST_PLACES = ['1st', '2nd', '3rd'];
+
 /**
- * The week's table, live: it sits above the games (sticky under the tabs) and
- * is redrawn on every entry, so it moves as the show goes.
+ * The week's scoreboard, live: a tile each for you, Sal and Bill along the
+ * banner's bottom, best first, the leader marked. It stays in view under the
+ * tabs as the cards scroll and is redrawn on every entry, so it moves as the
+ * show goes.
  */
-function podcastLiveTableHtml(score) {
+function podcastBoardHtml(score) {
     const leaders = podcastWeekWinners(score);
-    const order = [...PODCAST_PLAYERS].sort((a, b) =>
-        score[b.field].points - score[a.field].points || score[a.field].off - score[b.field].off);
-    const rows = order.map(p => {
+    const better = (a, b) => score[b.field].points - score[a.field].points || score[a.field].off - score[b.field].off;
+    const order = [...PODCAST_PLAYERS].sort(better);
+    const tiles = order.map(p => {
         const s = score[p.field];
         const lead = leaders.includes(p.field) && s.points > 0;
-        return `<tr class="${lead ? 'podcast-leader' : ''}"><td class="guess-game">${podcastPlayerName(p)}</td>
-            <td><strong>${s.points}</strong></td><td>${s.games}</td><td>${s.games ? s.off : '&ndash;'}</td></tr>`;
+        // Level on points and points off share a place.
+        const place = order.filter(o => better(o, p) < 0).length;
+        return `<div class="guess-board-player${lead ? ' lead' : ''}">
+                <div class="guess-board-who"><span><span class="guess-board-long">${podcastPlayerName(p)}</span><span class="guess-board-short">${podcastPlayerName(p, true)}</span></span>${s.games ? `<span>${PODCAST_PLACES[place]}</span>` : ''}</div>
+                <div class="guess-banner-num">${s.points}<small> pts</small></div>
+                <div class="guess-board-off">${s.games ? `<span class="guess-board-games">${gamesCount(s.games)} &middot; </span>${s.off} off` : 'None scored'}</div>
+            </div>`;
     }).join('');
-    return `<div class="standings-table-container"><table class="standings-table guess-table">
-            <thead><tr><th></th><th>Points</th><th>Games</th><th>Points off</th></tr></thead>
-            <tbody>${rows}</tbody>
-        </table></div>
-        <p class="as-is-note">${score.scored ? `${gamesCount(score.scored)} scored` : 'Nothing scored yet'}: closest to the line read out gets a point, a tie gives each a point.${guessState.status ? ` &middot; ${guessState.status}` : ''}</p>`;
+    return `<div class="guess-board">${tiles}</div>
+        <p class="guess-board-note">${score.scored ? `${gamesCount(score.scored)} scored` : 'Nothing scored yet'}${guessState.status ? ` &middot; ${guessState.status}` : ''}</p>`;
 }
 
 /** Podcast: a card per game with your guess, Sal's, Bill's and the line read out. */
@@ -7673,21 +7732,21 @@ async function podcastHtml() {
     const games = orderGuessGames('podcast', week, await guessGamesFor(week));
     const cards = games.map(game => guessCardHtml(game, podcastControlsHtml(game, week))).join('');
 
-    return `<p class="as-is-note">Enter your guess, the hosts&rsquo; guesses and the line they read out. Everyone is scored against that line, stale or not, so it is level.</p>
-        <div class="podcast-top">
-            <div id="podcast-episode-slot"></div>
-            <div class="podcast-week">
-                <div class="guess-results-head">${guessWeekSelectHtml(weeks, week)}</div>
-                <div class="podcast-live" id="podcast-live">${podcastLiveTableHtml(podcastWeekScore(podcastRows(week)))}</div>
-            </div>
-        </div>
-        <div class="guess-cards" data-week="${week}">${cards || '<p class="as-is-note">No games found for this week yet.</p>'}</div>`;
+    return {
+        banner: guessBannerHtml({
+            weeks, week, status: 'With the Bill Simmons podcast',
+            sub: 'Enter your guess, the hosts&rsquo; guesses and the line they read out. Closest to that line gets a point, a tie gives each a point, stale line or not.',
+            stats: `<div class="guess-banner-stats guess-banner-board" id="podcast-live">${podcastBoardHtml(podcastWeekScore(podcastRows(week)))}</div>`
+        }),
+        body: `<div id="podcast-episode-slot"></div>
+        <div class="guess-cards" data-week="${week}">${cards || '<p class="as-is-note">No games found for this week yet.</p>'}</div>`
+    };
 }
 
-/** The week's table, in place. */
+/** The week's scoreboard, in place. */
 function refreshPodcastScores(week) {
     const live = document.getElementById('podcast-live');
-    if (live) live.innerHTML = podcastLiveTableHtml(podcastWeekScore(podcastRows(week)));
+    if (live) live.innerHTML = podcastBoardHtml(podcastWeekScore(podcastRows(week)));
 }
 
 /** Change one podcast field and save the game's row once the typing stops. */
@@ -7735,22 +7794,14 @@ function guessPersonSelectHtml() {
 async function renderGuessTab() {
     const root = document.getElementById('guess-content');
     if (!root) return;
-    const head = `<h2 class="live-title">Guess the Lines</h2>
-        <div class="guess-top">
-            <div class="scope-toggle guess-modes" role="group" aria-label="How to play">
-                <button class="subtab${guessState.mode === 'solo' ? ' active' : ''}" data-guess-mode="solo">Solo</button>
-                <button class="subtab${guessState.mode === 'podcast' ? ' active' : ''}" data-guess-mode="podcast">With Bill Simmons podcast</button>
-            </div>
-            ${guessState.mode === 'solo' ? '' : guessPersonSelectHtml()}
-        </div>`;
     // Nobody chosen yet: the page is there to look at, every box locked, until
     // someone is chosen (the owner's ask; it used to show nothing but this note).
     const locked = !guessState.picker
         ? '<p class="guess-choose-note">&#128274; Choose who is guessing to play.</p>'
         : '';
     const mode = guessState.mode;
-    const body = mode === 'podcast' ? await podcastHtml() : await soloHtml();
-    root.innerHTML = `${head}${locked}${body}`;
+    const view = mode === 'podcast' ? await podcastHtml() : await soloHtml();
+    root.innerHTML = `${view.banner}${locked}${view.body}`;
     if (mode === 'podcast') {
         const week = guessState.viewWeek.podcast;
         root.querySelectorAll('.guess-card').forEach(card => updatePodcastCard(card, week, card.dataset.key));

@@ -82,10 +82,10 @@ function loadSiteScoring() {
     const end = app.indexOf("// Which pickers have their week's picks open");
     assert.ok(start > 0 && end > start, 'Guess the Lines block found in app.js');
     const body = app.slice(start, end);
-    return new Function('getTeamAbbreviation', 'WORKER_PROXY_URL', 'CURRENT_SEASON', 'localStorage', 'pickKey',
-        `${body}\nreturn { soloWeekScore, podcastWeekScore, podcastGameWinners, podcastWeekWinners, formatGuess, guessWindowOpen, parseSpreadText, draftValue, draftFromValue, favoriteSpreadText, needsFavorite, soloDraft, writeSoloDraft, podcastRow, podcastRows, guessState, orderGuessGames, parseGuessEpisode, parseGuessEpisodes, podcastEpisodeWeek, podcastPlayerName, PODCAST_PLAYERS, guessOffBand };`)(
+    return new Function('getTeamAbbreviation', 'WORKER_PROXY_URL', 'CURRENT_SEASON', 'localStorage', 'pickKey', 'historyWeekName', 'getPickersForSeason', 'COWHERD',
+        `${body}\nreturn { soloWeekScore, podcastWeekScore, podcastGameWinners, podcastWeekWinners, formatGuess, guessWindowOpen, parseSpreadText, draftValue, draftFromValue, favoriteSpreadText, needsFavorite, soloDraft, writeSoloDraft, podcastRow, podcastRows, guessState, orderGuessGames, parseGuessEpisode, parseGuessEpisodes, podcastEpisodeWeek, podcastPlayerName, PODCAST_PLAYERS, guessOffBand, soloSummaryHtml, podcastBoardHtml, guessBannerHtml };`)(
         name => ({ Ravens: 'BAL', Bills: 'BUF', Jets: 'NYJ', Patriots: 'NE' }[name] || name), '', 2026, memoryStorage(),
-        game => `${game.away.toLowerCase()}_${game.home.toLowerCase()}`);
+        game => `${game.away.toLowerCase()}_${game.home.toLowerCase()}`, week => `Week ${week}`, () => ['Stephen', 'Sean', 'Cowherd'], 'Cowherd');
 }
 
 let mod;
@@ -445,6 +445,48 @@ let mod;
         assert.strictEqual(site.podcastPlayerName(you), 'Sean');
         assert.strictEqual(site.podcastPlayerName(you, true), 'Sean');
         assert.strictEqual(site.podcastPlayerName(site.PODCAST_PLAYERS[1], true), 'Sal');
+        site.guessState.picker = null;
+    });
+
+
+    section('The banner (December 2026, option B)');
+
+    await check("solo: the week's numbers along the banner's bottom", () => {
+        site.guessState.weeks[40] = { solo: { a: { guess: -3, line: -4 }, b: { guess: 2, line: 1 } } };
+        const html = site.soloSummaryHtml(40, true, 16);
+        assert.ok(/Submitted[\s\S]*2<small> \/ 16<\/small>/.test(html), "submitted of the week's games");
+        assert.ok(/Points off[\s\S]*>2</.test(html), 'points off summed');
+        assert.ok(/Per game[\s\S]*guess-banner-num good">1\.0/.test(html), 'per game, in green');
+        const none = site.soloSummaryHtml(41, true, 16);
+        assert.ok(/0<small> \/ 16/.test(none) && (none.match(/&ndash;/g) || []).length === 2, 'nothing in yet: dashes, not 0');
+        delete site.guessState.weeks[40];
+    });
+
+    await check('podcast: a tile each, best first, the leader marked, places shared on a tie', () => {
+        const score = { you: { points: 1, games: 2, off: 3 }, sal: { points: 3, games: 2, off: 1 }, bill: { points: 1, games: 2, off: 3 }, scored: 2 };
+        const html = site.podcastBoardHtml(score);
+        const tiles = html.split('guess-board-player').slice(1);
+        assert.strictEqual(tiles.length, 3);
+        assert.ok(tiles[0].startsWith(' lead') && tiles[0].includes('Sal'), 'Sal leads');
+        assert.ok(tiles[1].includes('2nd') && tiles[2].includes('2nd'), 'level on points and off: both 2nd');
+        assert.ok(html.includes('2 games scored'));
+        const zero = { points: 0, games: 0, off: 0 };
+        const empty = site.podcastBoardHtml({ you: zero, sal: zero, bill: zero, scored: 0 });
+        assert.ok(!/ lead/.test(empty) && !/1st/.test(empty), 'nobody leads on nothing');
+    });
+
+    await check('the week and who is guessing are small, in the banner', () => {
+        site.guessState.picker = 'Stephen';
+        const html = site.guessBannerHtml({ weeks: [15, 14], week: 15, status: 'Solo open', sub: '', stats: '' });
+        const kicker = html.match(/guess-banner-kicker">([\s\S]*?)<\/div>/)[1];
+        assert.ok(kicker.includes('guess-kicker-week') && kicker.includes('id="guess-week-select"'), 'the week is the kicker\'s own dropdown');
+        assert.ok(/value="15" selected/.test(kicker) && kicker.includes('Solo open'));
+        assert.ok(/guess-banner-side[\s\S]*id="guess-as-select"/.test(html), 'Guessing as beside the modes');
+        assert.ok(!/week-selector|week-nav-btn|picker-selector/.test(html), 'no big boxes');
+        const one = site.guessBannerHtml({ weeks: [15], week: 15, status: 'Solo open', sub: '', stats: '' });
+        assert.ok(!one.includes('<select id="guess-week-select"') && one.includes('Week 15 &middot; Solo open'), 'one week: plain text');
+        const none = site.guessBannerHtml({ status: 'Solo opens Sunday night', sub: '', stats: '' });
+        assert.ok(/guess-banner-kicker">Solo opens Sunday night</.test(none), 'no week: the status alone');
         site.guessState.picker = null;
     });
 
