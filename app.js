@@ -6797,20 +6797,11 @@ function renderLiveTab() {
     if (!section) return;
 
     const view = LIVE_SUBCATEGORIES[liveSubcategory];
-    const title = document.getElementById('live-title-category');
-    if (title) title.textContent = view.label;
 
-    // The title says what the table covers, and follows the toggle: "Week 5"
-    // or "Season to Date".
-    const label = document.getElementById('live-scope-label');
-    if (label) {
-        label.textContent = liveScope === 'week'
-            ? (isPlayoffWeek(currentWeek)
-                ? getWeekDisplayName(currentWeek)
-                : `Week ${getWeekDisplayName(currentWeek)}`)
-            : 'Season to Date';
-    }
-
+    // No title repeats the choices: the sub-tab strip says what is counted
+    // and the pills beside "As It Stands" say over what period (December
+    // 2026, the owner's ask - a title naming both sat between two rows of
+    // buttons that already did).
     document.querySelectorAll('[data-live-scope]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.liveScope === liveScope);
     });

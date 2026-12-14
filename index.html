@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=0ec7eb92">
+    <link rel="stylesheet" href="styles.css?v=d1e40d5e">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -653,27 +653,19 @@
             </section>
 
             <section id="live-section" class="live-section hidden">
-                <div class="live-header">
-                    <!-- "Blazin' 5 - Week 5" or "Blazin' 5 - Season to Date": the sub-tab, then
-                         what the table below covers (the scope toggle). -->
-                    <h2 class="live-title"><span id="live-title-category">Blazin&rsquo; 5</span> &mdash; <span id="live-scope-label">Season to Date</span></h2>
-                </div>
-
-                <!-- No frame of its own: the table draws one, and the section
-                     title above is the heading. Same call as the Standings tab. -->
+                <!-- No frame of its own: the table draws one. The sub-tab strip
+                     above says what is counted; this heading carries the
+                     period, as the same green pills, beside it. Styled like
+                     the Completed Games heading further down the tab. -->
                 <div class="as-is-panel">
-                    <!-- The same toggle as the Standings tab's: the season so
-                         far, or this week on its own. Both count games in
-                         progress as they stand. -->
-                    <div class="scope-row live-scope-row" id="live-scope">
+                    <div class="live-table-head" id="live-scope">
+                        <h2 class="section-header-title">As It Stands</h2>
+                        <!-- The season so far, or this week on its own. Both
+                             count games in progress as they stand. -->
                         <div class="scope-toggle" role="group" aria-label="Live table scope">
-                            <button class="subtab active" data-live-scope="season" id="live-scope-season">Season to Date</button>
+                            <button class="subtab active" data-live-scope="season" id="live-scope-season"><span class="scope-long">Season to Date</span><span class="scope-short">Season</span></button>
                             <button class="subtab" data-live-scope="week" id="live-scope-week">This Week</button>
                         </div>
-                    </div>
-                    <!-- What the table counts, worded for the sub-tab and the scope. -->
-                    <div class="as-is-heading">
-                        <span class="as-is-note" id="as-is-note">Season Blazin&rsquo; 5, with games in progress counted as they stand. Move is against the end of last week.</span>
                     </div>
                     <div class="standings-table-container">
                         <table class="standings-table" id="as-is-standings-table">
@@ -693,6 +685,8 @@
                             <tbody id="as-is-group-body"></tbody>
                         </table>
                     </div>
+                    <!-- What the table counts, worded for the sub-tab and the scope. -->
+                    <p class="as-is-note as-is-note-below" id="as-is-note">Season Blazin&rsquo; 5, with games in progress counted as they stand. Move is against the end of last week.</p>
                 </div>
 
                 <!-- The week's game boxes, for whichever record the sub-tab is
@@ -1027,6 +1021,6 @@
     <script src="charts.js?v=bb13d172"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=815fe6b5"></script>
+    <script src="app.js?v=382fe1cf"></script>
 </body>
 </html>

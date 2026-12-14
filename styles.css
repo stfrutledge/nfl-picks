@@ -6441,8 +6441,7 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* On the Standings tab the row sits directly over the table it scopes. */
-.standings-scope-row,
-.live-scope-row {
+.standings-scope-row {
     padding: 0 0 12px;
 }
 
@@ -8058,10 +8057,6 @@ body.live-provisional #as-is-standings-table {
     padding: 30px 40px;
 }
 
-.live-header {
-    margin-bottom: 20px;
-}
-
 .live-title {
     font-size: 1.3rem;
     font-weight: 800;
@@ -8069,24 +8064,40 @@ body.live-provisional #as-is-standings-table {
     color: var(--text-primary);
 }
 
-/* No chrome. The table frames itself and the section title is the heading, so
+/* No chrome. The table frames itself and "As It Stands" is the heading, so
    a panel here drew a second box around the first - the same thing the
    Standings tab stopped doing. Only the spacing below is kept. */
 .as-is-panel {
     margin-bottom: 26px;
 }
 
-.as-is-heading {
+/* "As It Stands" with the period pills on its right: the Completed Games
+   heading's spacing (.collapsible-header), and nothing the site does not
+   already draw. One line on a phone too, with the shorter "Season". */
+.live-table-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
     margin-bottom: 12px;
+}
+
+.live-table-head .scope-toggle {
+    flex-wrap: nowrap;
+}
+
+.live-table-head .scope-short {
+    display: none;
 }
 
 .as-is-note {
     font-size: 0.75rem;
     color: var(--text-secondary);
+}
+
+.as-is-note-below {
+    margin: 10px 0 0;
 }
 
 .standings-table .position-move {
@@ -8480,6 +8491,19 @@ body.live-provisional #as-is-standings-table {
 @media (max-width: 600px) {
     .live-section {
         padding: 20px 16px;
+    }
+
+    .live-table-head .scope-long {
+        display: none;
+    }
+
+    .live-table-head .scope-short {
+        display: inline;
+    }
+
+    .live-table-head .subtab {
+        padding: 6px 12px;
+        min-height: 0;
     }
 
     .live-games-list {

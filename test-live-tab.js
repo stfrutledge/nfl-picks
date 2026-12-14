@@ -741,24 +741,20 @@ check('each category scores the week by its own rule', () => {
     assert.strictEqual(rec('winner'), '1-0-0', 'the winner, not the line');
 });
 
-check('switching the sub-tab redraws the table and the title', () => {
+check('switching the sub-tab redraws the table', () => {
     const api = setup(threeRecords());
     api.asIsExpanded.clear();
 
     api.setLiveSubcategory('line');
     assert.strictEqual(api.__liveSubcategory(), 'line');
-    assert.strictEqual(api.__written['live-title-category:text'], 'Line Picks');
-    assert.strictEqual(api.__written['live-scope-label:text'], 'Season to Date');
     let stephen = (api.__written['as-is-standings-body'] || '').split('as-is-name">Stephen<')[1] || '';
     assert.match(stephen, /week-record[^>]*>1-0-0</, 'the Line Picks in play');
 
     api.setLiveSubcategory('winner');
-    assert.strictEqual(api.__written['live-title-category:text'], 'Straight Up');
     stephen = (api.__written['as-is-standings-body'] || '').split('as-is-name">Stephen<')[1] || '';
     assert.match(stephen, /week-record[^>]*>1-0-0</, 'the Straight Up in play');
 
     api.setLiveSubcategory('blazin');
-    assert.strictEqual(api.__written['live-title-category:text'], 'Blazin’ 5');
     stephen = (api.__written['as-is-standings-body'] || '').split('as-is-name">Stephen<')[1] || '';
     assert.match(stephen, /week-record[^>]*>1-0-0</, 'back to the Blazin’ 5 in play');
 });
@@ -1631,15 +1627,17 @@ check('This Week has no Move column', () => {
     assert.ok(!(api.__written['as-is-standings-body'] || '').includes('position-move'));
 });
 
-check('the title follows the toggle: "Week 2" or "Season to Date"', () => {
-    const api = twoWeeks();
-    api.renderLiveTab();
-    assert.strictEqual(api.__written['live-title-category:text'], 'Blazin’ 5');
-    assert.strictEqual(api.__written['live-scope-label:text'], 'Season to Date');
-    api.setLiveScope('week');
-    assert.strictEqual(api.__written['live-scope-label:text'], 'Week 2');
-    api.setLiveScope('season');
-    assert.strictEqual(api.__written['live-scope-label:text'], 'Season to Date');
+check('no title repeats the buttons: "As It Stands" carries the period pills', () => {
+    // December 2026: a "Blazin' 5 - Season to Date" title sat between the
+    // sub-tab strip and the period pills, saying only what they said.
+    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    const live = html.slice(html.indexOf('id="live-section"'), html.indexOf('id="live-blazin-games"'));
+    assert.ok(!live.includes('live-title'), 'no repeating title');
+    const head = live.slice(live.indexOf('live-table-head'), live.indexOf('standings-table-container'));
+    assert.match(head, /section-header-title">As It Stands</);
+    assert.match(head, /data-live-scope="season"/, 'the period pills sit on the heading');
+    assert.match(head, /data-live-scope="week"/);
+    assert.ok(live.indexOf('id="as-is-note"') > live.indexOf('as-is-group-table'), 'the note sits under the tables');
 });
 
 check('the line under the toggle is worded for the view', () => {
@@ -1670,8 +1668,8 @@ check('the scope survives a score refresh and a sub-tab switch', () => {
     api.renderLiveTab();                 // what every live poll does
     api.setLiveSubcategory('line');
     assert.ok(!(api.__written['#as-is-standings-table thead'] || '').includes('Move'), 'still This Week');
-    assert.strictEqual(api.__written['live-title-category:text'], 'Line Picks');
-    assert.strictEqual(api.__written['live-scope-label:text'], 'Week 2');
+    assert.strictEqual(api.__written['as-is-note:text'],
+        'This week’s line picks only, starred or not, with games in progress counted as they stand.');
 });
 
 check('an unknown scope is ignored', () => {
