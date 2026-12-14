@@ -7511,7 +7511,7 @@ function guessWeekSelectHtml(weeks, week) {
 /** The banner: kicker (the week and a status), title, how to play, the modes and who is guessing, then the bottom strip. */
 function guessBannerHtml({ weeks = null, week = null, status, sub, stats }) {
     const mode = guessState.mode;
-    const kicker = week === null ? status : `${guessWeekSelectHtml(weeks, week)} &middot; ${status}`;
+    const kicker = week === null ? status : [guessWeekSelectHtml(weeks, week), status].filter(Boolean).join(' &middot; ');
     return `<div class="guess-banner">
             <div class="guess-banner-top">
                 <div class="guess-banner-text">
@@ -7646,7 +7646,7 @@ async function soloHtml() {
 
     return {
         banner: guessBannerHtml({
-            weeks, week, status: editable ? 'Solo open until Monday night' : 'Closed',
+            weeks, week, status: editable ? '' : 'Closed',
             sub: SOLO_HOW_TO,
             stats: `<div class="guess-banner-stats" id="guess-solo-summary" data-games="${games.length}" data-editable="${editable}">${soloSummaryHtml(week, editable, games.length)}</div>`
         }),

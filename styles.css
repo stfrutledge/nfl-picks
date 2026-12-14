@@ -8985,7 +8985,8 @@ body.live-provisional #as-is-standings-table {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 10px;
+    /* The same space above "Guessing as" as below it, to the numbers. */
+    gap: 16px;
 }
 
 /* "Guessing as": small, on black. */
@@ -9046,7 +9047,7 @@ body.live-provisional #as-is-standings-table {
     display: flex;
     gap: 36px;
     margin-bottom: 14px;
-    padding: 14px 24px 16px;
+    padding: 12px 24px 16px;
     background: var(--bg-dark);
     color: #fff;
     border-bottom: 3px solid var(--nfl-blue);
@@ -9160,7 +9161,8 @@ body.live-provisional #as-is-standings-table {
 
 @media (max-width: 600px) {
     .guess-banner {
-        padding: 16px 16px 4px;
+        /* Guessing as to the hairline: the same 18px as above it, a gap of its own. */
+        padding: 16px 16px 18px;
         border-radius: 12px 12px 0 0;
     }
 
@@ -9175,7 +9177,7 @@ body.live-provisional #as-is-standings-table {
     .guess-banner-side {
         width: 100%;
         align-items: stretch;
-        gap: 8px;
+        gap: 18px;
     }
 
     .guess-as {
@@ -9202,10 +9204,24 @@ body.live-provisional #as-is-standings-table {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
-        padding: 12px 16px 14px;
+        padding: 14px 16px 14px;
         border-radius: 0 0 12px 12px;
         background-size: calc(100% - 32px) 1px;
         background-position: 16px 0;
+    }
+
+    /* Solo's three numbers spread across the box: the first at its left edge, the last at its right. */
+    .guess-banner-stats:not(.guess-banner-board) {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .guess-banner-stats:not(.guess-banner-board) > :nth-child(2) {
+        text-align: center;
+    }
+
+    .guess-banner-stats:not(.guess-banner-board) > :last-child {
+        text-align: right;
     }
 
     .guess-banner-board {

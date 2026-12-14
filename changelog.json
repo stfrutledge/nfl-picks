@@ -7,7 +7,8 @@
         "Live scores now update straight away when you come back to the app, instead of sitting on the old scores for a minute or more.",
         "Live: a tidier top of the tab. The heading that repeated the buttons is gone, and Season to Date / This Week now sits beside an \"As It Stands\" heading over the table, on one line on a phone too.",
         "Standings: Individual Weeks now has ← → buttons beside the week, to step through the weeks one at a time without opening the dropdown.",
-        "Guess Lines: a new look for the top of the tab. A black banner like the game cards shows your week's numbers in large type, or the week's scoreboard with Sal and Bill in podcast mode. The week and \"Guessing as\" are now small and inside it."
+        "Guess Lines: a new look for the top of the tab. A black banner like the game cards shows your week's numbers in large type, or the week's scoreboard with Sal and Bill in podcast mode. The week and \"Guessing as\" are now small and inside it.",
+        "Guess Lines: a cleaner banner. The \"Solo open until Monday night\" line is gone, and on a phone the three numbers spread evenly across the box with even spacing around \"Guessing as\"."
       ]
     },
     {
