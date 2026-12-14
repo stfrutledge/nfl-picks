@@ -94,7 +94,7 @@ function makeAppEnv() {
     showToast = () => {};
     return ({
         CURRENT_SEASON, COWHERD, FIRST_PLAYOFF_WEEK,
-        standingsWeeks, populateStandingsWeeks, standingsWeekStats,
+        standingsWeeks, populateStandingsWeeks, standingsWeekStats, stepStandingsWeek,
         standingsRangeStats, populateStandingsRange, setStandingsRangeEnd,
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
@@ -292,6 +292,65 @@ check('switching the week redraws that week', () => {
     const body = api.__written['standings-table-body'];
     assert.match(body, /data-picker="Stephen"[\s\S]*?<td>1<\/td>\s*<td>0<\/td>/, 'Stephen’s week 1');
     assert.match(body, /data-picker="Sean"[\s\S]*?<td>0<\/td>\s*<td>1<\/td>/, 'Sean’s week 1');
+});
+
+section('The ← → arrows step a played week at a time');
+
+check('the arrows move a week and redraw it, the dropdown following', () => {
+    const api = setup();
+    api.setStandingsScope('week');                  // opens on week 2, the latest
+    assert.strictEqual(api.__week(), 2);
+    api.stepStandingsWeek(-1);
+    assert.strictEqual(api.__week(), 1);
+    assert.strictEqual(api.__node('standings-week').value, '1', 'the dropdown shows the week stepped to');
+    assert.match(api.__written['standings-table-body'],
+        /data-picker="Stephen"[\s\S]*?<td>1<\/td>\s*<td>0<\/td>/, 'Stephen’s week 1 drawn');
+    api.stepStandingsWeek(1);
+    assert.strictEqual(api.__week(), 2);
+    assert.strictEqual(api.__node('standings-week').value, '2');
+});
+
+check('each arrow is greyed at its end, and does nothing there', () => {
+    const api = setup();
+    api.setStandingsScope('week');
+    const prev = api.__node('standings-prev-week-btn');
+    const next = api.__node('standings-next-week-btn');
+    assert.strictEqual(next.disabled, true, 'week 2 is the latest');
+    assert.strictEqual(prev.disabled, false);
+    api.stepStandingsWeek(1);
+    assert.strictEqual(api.__week(), 2, 'no week past the latest');
+    api.stepStandingsWeek(-1);
+    assert.strictEqual(prev.disabled, true, 'week 1 is the first');
+    assert.strictEqual(next.disabled, false);
+    api.stepStandingsWeek(-1);
+    assert.strictEqual(api.__week(), 1, 'no week before the first');
+});
+
+check('the arrows step over a week with no result, as the dropdown does', () => {
+    const api = setup();
+    api.NFL_GAMES_BY_WEEK[4] = [finalGame(4, 'Bears', 'Lions', 10, 27)];
+    api.NFL_RESULTS_BY_WEEK[4] = { 4: { awayScore: 10, homeScore: 27, winner: 'home' } };
+    assert.deepStrictEqual(api.standingsWeeks(), [1, 2, 4], 'week 3 is unplayed');
+    api.setStandingsScope('week');
+    api.__setWeek(2);
+    api.stepStandingsWeek(1);
+    assert.strictEqual(api.__week(), 4);
+    api.stepStandingsWeek(-1);
+    assert.strictEqual(api.__week(), 2);
+});
+
+check('the arrows are on the page, and stay on a phone', () => {
+    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    const selector = html.slice(html.indexOf('id="standings-week-selector"'),
+        html.indexOf('id="standings-range-selector"'));
+    assert.match(selector, /id="standings-prev-week-btn"[\s\S]*id="standings-week"[\s\S]*id="standings-next-week-btn"/,
+        '← dropdown →');
+    assert.match(html, /class="week-selector[^"]*" id="standings-week-selector"/,
+        'the same box as Make Picks and History');
+    assert.match(selector, /Select Week:/, 'and the same label');
+    const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+    assert.match(css, /#standings-week-selector \.week-nav-btn\s*\{\s*display:\s*flex/,
+        'phones hide the other week arrows, not these');
 });
 
 check('the scope survives the redraw a live refresh triggers', () => {

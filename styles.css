@@ -6435,6 +6435,15 @@ body.live-provisional #as-is-standings-table {
     display: none;
 }
 
+/* Standings' Individual Weeks: Make Picks' week box, on its own row. */
+.standings-week-box {
+    flex: 1 1 100%;
+}
+
+.standings-week-box label {
+    white-space: nowrap;
+}
+
 .scope-week label {
     font-weight: 600;
     color: var(--text-secondary);
@@ -8598,6 +8607,29 @@ body.live-provisional #as-is-standings-table {
     .week-nav-btn,
     .picker-nav-btn {
         display: none;
+    }
+
+    /* ...except Standings' Individual Weeks, where stepping a week at a
+       time is the point of them (December 2026). */
+    #standings-week-selector .week-nav-btn {
+        display: flex;
+        padding: 8px 10px;
+    }
+
+    /* Label, ←, week, → has to fit a phone's width. */
+    #standings-week-selector {
+        padding: 12px 14px;
+        gap: 8px;
+    }
+
+    #standings-week-selector .week-nav-row {
+        gap: 6px;
+    }
+
+    #standings-week-selector .week-dropdown {
+        width: 108px;
+        min-width: 108px;
+        max-width: 108px;
     }
 
     /* Labels left, dropdowns right, vertically centered */

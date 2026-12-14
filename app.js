@@ -4756,6 +4756,10 @@ function setupTabs() {
             renderDashboard();
         });
     }
+    document.getElementById('standings-prev-week-btn')
+        ?.addEventListener('click', () => stepStandingsWeek(-1));
+    document.getElementById('standings-next-week-btn')
+        ?.addEventListener('click', () => stepStandingsWeek(1));
     // Week Range: the two ends.
     document.getElementById('standings-range-from')
         ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
@@ -9560,6 +9564,36 @@ function populateStandingsWeeks() {
     // Only when it has changed: this runs on every refresh, and rewriting an
     // open dropdown closes it under the reader.
     if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
+    // The dropdown keeps its own selection when its options are unchanged, so
+    // a step from the arrows has to be put into it.
+    if (standingsWeek !== null) dropdown.value = String(standingsWeek);
+    updateStandingsWeekArrows(weeks);
+}
+
+/**
+ * The ← → beside the week dropdown, greyed at the first and last played week.
+ */
+function updateStandingsWeekArrows(weeks = standingsWeeks()) {
+    const at = weeks.indexOf(standingsWeek);
+    const prev = document.getElementById('standings-prev-week-btn');
+    const next = document.getElementById('standings-next-week-btn');
+    if (prev) prev.disabled = at <= 0;
+    if (next) next.disabled = at < 0 || at >= weeks.length - 1;
+}
+
+/**
+ * One played week back (-1) or forward (+1) on the Individual Weeks table
+ * (December 2026, the owner's ask: the dropdown alone meant picking every
+ * week by hand). Steps over weeks with no result, as the dropdown lists only
+ * played weeks, and stops at either end.
+ */
+function stepStandingsWeek(delta) {
+    const weeks = standingsWeeks();
+    const at = weeks.indexOf(standingsWeek);
+    const to = weeks[at + delta];
+    if (at < 0 || to === undefined) return;
+    standingsWeek = to;
+    renderDashboard();
 }
 
 /**

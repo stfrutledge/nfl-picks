@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=d1e40d5e">
+    <link rel="stylesheet" href="styles.css?v=a6dfed3a">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -342,11 +342,19 @@
                                 <button class="subtab" data-standings-scope="week" id="standings-scope-week">Individual Weeks</button>
                                 <button class="subtab" data-standings-scope="range" id="standings-scope-range">Week Range</button>
                             </div>
-                            <div class="scope-week hidden" id="standings-week-selector">
-                                <label for="standings-week">Week:</label>
-                                <select id="standings-week" class="week-dropdown">
-                                    <!-- Options populated by JavaScript -->
-                                </select>
+                            <!-- The same box, label and arrows as Make Picks and
+                                 History's week pickers, on its own row under
+                                 the pills. The arrows step a played week at a
+                                 time (stepStandingsWeek). -->
+                            <div class="week-selector standings-week-box hidden" id="standings-week-selector">
+                                <label for="standings-week">Select Week:</label>
+                                <div class="week-nav-row">
+                                    <button class="week-nav-btn" id="standings-prev-week-btn" title="Previous Week" aria-label="Go to previous week">&#8592;</button>
+                                    <select id="standings-week" class="week-dropdown">
+                                        <!-- Options populated by JavaScript -->
+                                    </select>
+                                    <button class="week-nav-btn" id="standings-next-week-btn" title="Next Week" aria-label="Go to next week">&#8594;</button>
+                                </div>
                             </div>
                             <div class="scope-week hidden" id="standings-range-selector">
                                 <label for="standings-range-from">From:</label>
@@ -1021,6 +1029,6 @@
     <script src="charts.js?v=bb13d172"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=382fe1cf"></script>
+    <script src="app.js?v=cee2240a"></script>
 </body>
 </html>
