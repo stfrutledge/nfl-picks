@@ -69,15 +69,21 @@ function fromSummary(data) {
     const away = comp.competitors.find(c => c.homeAway === 'away');
     const home = comp.competitors.find(c => c.homeAway === 'home');
     const sit = data.situation || {};
+    // The header may carry no clock and there may be no situation; the
+    // latest play of the current drive has both, as of that play.
+    const plays = data.drives?.current?.plays || [];
+    const play = plays[plays.length - 1];
+    const end = play?.end || {};
+    const down = Number.isFinite(sit.down) ? sit.down : end.down;
     return {
         status: comp.status?.type?.name ?? null,
-        period: comp.status?.period ?? null,
-        clock: comp.status?.displayClock ?? null,
+        period: comp.status?.period ?? play?.period?.number ?? null,
+        clock: comp.status?.displayClock ?? play?.clock?.displayValue ?? null,
         away: num(away?.score),
         home: num(home?.score),
-        down: Number.isFinite(sit.down) && sit.down > 0 ? sit.down : null,
-        distance: Number.isFinite(sit.distance) ? sit.distance : null,
-        spot: sit.possessionText || null
+        down: Number.isFinite(down) && down > 0 ? down : null,
+        distance: Number.isFinite(sit.distance) ? sit.distance : Number.isFinite(end.distance) ? end.distance : null,
+        spot: sit.possessionText || end.possessionText || null
     };
 }
 
@@ -347,4 +353,4 @@ if (require.main === module) {
     main().catch(e => { console.error(e.message); process.exit(1); });
 }
 
-module.exports = { fromScoreboard, fromSummary, fromCore, analyse, report, ASPECTS };
+module.exports = { sample, chooseGame, fromScoreboard, fromSummary, fromCore, analyse, report, ASPECTS };
