@@ -7522,7 +7522,7 @@ function guessBannerHtml({ weeks = null, week = null, status, sub, stats }) {
                 <div class="guess-banner-side">
                     <div class="scope-toggle guess-modes" role="group" aria-label="How to play">
                         <button class="subtab${mode === 'solo' ? ' active' : ''}" data-guess-mode="solo">Solo</button>
-                        <button class="subtab${mode === 'podcast' ? ' active' : ''}" data-guess-mode="podcast"><span class="guess-mode-long">With Bill Simmons podcast</span><span class="guess-mode-short">With the podcast</span></button>
+                        <button class="subtab${mode === 'podcast' ? ' active' : ''}" data-guess-mode="podcast"><span class="guess-mode-long">With Bill Simmons podcast</span><span class="guess-mode-short">With BS Pod</span></button>
                     </div>
                     ${guessPersonSelectHtml()}
                 </div>
