@@ -671,19 +671,24 @@ function noteLivePlays(scores, now = Date.now()) {
         // same words for two different plays ("Timeout #1 by PIT", a kneel).
         const play = entry.lastPlay ? `${entry.period}|${entry.clock}|${entry.lastPlay}` : '';
         const score = `${entry.awayScore}-${entry.homeScore}`;
+        const away = entry.awayScore, home = entry.homeScore;
         const down = entry.downDistance || entry.shortDownDistance || '';
         const seen = livePlays.get(id);
         if (!seen) {
-            livePlays.set(id, { play, score, down, playAt: null, changed: {}, changedAt: 0 });
+            livePlays.set(id, { play, score, away, home, down, playAt: null, changed: {}, changedAt: 0 });
             continue;
         }
-        const changed = { score: score !== seen.score, down: down !== seen.down && Boolean(down), play: play !== seen.play && Boolean(play) };
+        // Each side's score on its own, so only the team that scored flashes.
+        const changed = {
+            score: score !== seen.score, awayScore: away !== seen.away, homeScore: home !== seen.home,
+            down: down !== seen.down && Boolean(down), play: play !== seen.play && Boolean(play)
+        };
         if (changed.play) seen.playAt = now;
         if (changed.score || changed.down || changed.play) {
             seen.changed = changed;
             seen.changedAt = now;
         }
-        Object.assign(seen, { play, score, down });
+        Object.assign(seen, { play, score, away, home, down });
     }
 }
 
@@ -8843,7 +8848,7 @@ function liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, 
                 <div class="lb-col">
                     <img src="${getTeamLogo(game[side])}" alt="${game[side]} logo" class="team-logo" onerror="handleLogoError(this, '${game[side]}')">
                     <span class="lb-col-name">${game[side]}</span>
-                    ${scored ? `<span class="lb-col-score${fresh.score ? ' lb-new' : ''}">${scored[`${side}Score`]}</span>` : ''}
+                    ${scored ? `<span class="lb-col-score${fresh[`${side}Score`] ? ' lb-new' : ''}">${scored[`${side}Score`]}</span>` : ''}
                     ${play ? timeoutPipsHtml(game[side], play[`${side}Timeouts`]) : ''}
                     ${inProgress ? `<span class="lb-col-ball">${hasBall(side) ? `<span title="${game[side]} have the ball">&#127944;</span>` : ''}</span>` : ''}
                 </div>`;

@@ -168,7 +168,7 @@ test('the next play is timed from when it arrived, and marked new', () => {
     show(app, entry({ clock: '8:40', downDistance: '3rd & 4 at PIT 38', lastPlay: 'J.Warren up the middle to PIT 38 for 3 yards.' }), T0 + 33000);
     const info = app.livePlayInfo(game, T0 + 35000);
     assert.strictEqual(info.playAt, T0 + 33000);
-    assert.deepStrictEqual(info.fresh, { score: false, down: true, play: true });
+    assert.deepStrictEqual(info.fresh, { score: false, awayScore: false, homeScore: false, down: true, play: true });
     const html = app.livePlayHtml(info);
     assert(html.includes(`data-play-at="${T0 + 33000}"`));
     assert(html.includes('lb-new'));
@@ -197,7 +197,17 @@ test('a score is marked new', () => {
     const app = makeAppEnv();
     show(app, entry(), T0);
     show(app, entry({ homeScore: 24, lastPlay: 'T.Lawrence pass to B.Thomas for 12 yards, TOUCHDOWN.' }), T0 + 20000);
-    assert.strictEqual(app.livePlayInfo(game, T0 + 21000).fresh.score, true);
+    const fresh = app.livePlayInfo(game, T0 + 21000).fresh;
+    assert.strictEqual(fresh.score, true);
+    assert.strictEqual(fresh.homeScore, true, 'the side that scored flashes');
+    assert.strictEqual(fresh.awayScore, false, 'the other side does not');
+    const html = app.liveBoxColumnsHtml({
+        game: { away: 'Steelers', home: 'Jaguars' }, state: 'in-progress', status: '9:12 - 3rd',
+        scored: { awayScore: 6, homeScore: 24 }, hasBall: () => false, inProgress: true,
+        downText: '', sideRow: () => '', detailsButton: '', play: app.livePlayInfo(game, T0 + 21000)
+    });
+    assert.strictEqual((html.match(/lb-col-score lb-new/g) || []).length, 1, 'one score flashes');
+    assert(html.includes('lb-col-score lb-new">24'), 'and it is the 24');
 });
 
 test('the formation is taken off the front of a play, nothing else', () => {
