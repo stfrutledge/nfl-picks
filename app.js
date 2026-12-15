@@ -546,6 +546,10 @@ let liveScoresPollRun = 0;
 let liveScoresLastFetchOk = true;
 // When the last scoreboard fetch finished, worked or not (0 = never).
 let liveScoresLastFetchAt = 0;
+// When the last fetch that worked finished, and when the one in flight (if
+// any) began: what the "scores not updating" notice is read from.
+let liveScoresLastOkAt = 0;
+let liveScoresFetchStartedAt = 0;
 
 // ---------------------------------------------------------------------------
 // Stream delay (December 2026, the owner's ask; the Android app's Settings >
@@ -608,6 +612,7 @@ function applyStreamDelay(now = Date.now()) {
     const changed = view.scores !== liveScoresCache || view.catchingUp !== streamCatchingUp;
     liveScoresCache = view.scores;
     streamCatchingUp = view.catchingUp;
+    if (changed) noteLivePlays(liveScoresCache, now);
     return changed;
 }
 
@@ -625,6 +630,119 @@ function appStreamDelayChanged() {
         renderActiveTab();
         refreshGameDetails();
     }
+}
+
+// ---------------------------------------------------------------------------
+// What is happening in a game between scoreboard updates (December 2026, the
+// owner's ask). ESPN moves a game's clock once a play - 33 seconds apart on
+// average in the timing run of 14 December, up to 84 - and says nothing about
+// whether it is running, so a still clock read as a frozen page. The Live
+// box now shows the last play as ESPN wrote it, how long ago that play reached
+// this page, the timeouts left, and a notice when the page's own fetches are
+// failing. Nothing here is estimated: a game's clock is never run locally.
+//
+// Times are when a play was first SHOWN here (after any stream delay), which
+// is what "35s ago" means to the reader. A game already under way when the
+// page opened has no time for its current play - when it happened is not
+// known - so the time appears with the next play.
+// ---------------------------------------------------------------------------
+const LIVE_PLAY_INFO_ENABLED = IS_LOCALHOST;
+// How long a change stays marked as new on screen.
+const LIVE_CHANGE_MARK_MS = 6000;
+
+// espnId (or team key) -> { play, score, down, playAt, changed: { score, down, play }, changedAt }
+const livePlays = new Map();
+
+function livePlayId(key, entry) {
+    return entry.espnId ? String(entry.espnId) : key;
+}
+
+/** ESPN's play text without the formation it opens with: "(Shotgun) J.Hale pass..." -> "J.Hale pass...". */
+function livePlayText(text) {
+    return String(text || '').replace(/^\s*\([^)]*\)\s*/, '').trim();
+}
+
+/** A scoreboard was put on screen: note what changed in each game, and when. */
+function noteLivePlays(scores, now = Date.now()) {
+    for (const [key, entry] of Object.entries(scores || {})) {
+        if (!LIVE_IN_PROGRESS_STATUSES.includes(entry.status)) continue;
+        const id = livePlayId(key, entry);
+        // The clock and quarter go into the play's identity: ESPN repeats the
+        // same words for two different plays ("Timeout #1 by PIT", a kneel).
+        const play = entry.lastPlay ? `${entry.period}|${entry.clock}|${entry.lastPlay}` : '';
+        const score = `${entry.awayScore}-${entry.homeScore}`;
+        const down = entry.downDistance || entry.shortDownDistance || '';
+        const seen = livePlays.get(id);
+        if (!seen) {
+            livePlays.set(id, { play, score, down, playAt: null, changed: {}, changedAt: 0 });
+            continue;
+        }
+        const changed = { score: score !== seen.score, down: down !== seen.down && Boolean(down), play: play !== seen.play && Boolean(play) };
+        if (changed.play) seen.playAt = now;
+        if (changed.score || changed.down || changed.play) {
+            seen.changed = changed;
+            seen.changedAt = now;
+        }
+        Object.assign(seen, { play, score, down });
+    }
+}
+
+/** What the Live box knows about a game's latest play, or null. */
+function livePlayInfo(game, now = Date.now()) {
+    const entry = liveCacheEntry(game);
+    if (!entry) return null;
+    const key = Object.keys(liveScoresCache).find(k => liveScoresCache[k] === entry) || '';
+    const seen = livePlays.get(livePlayId(key, entry));
+    const fresh = seen && now - seen.changedAt < LIVE_CHANGE_MARK_MS ? seen.changed : {};
+    return {
+        text: livePlayText(entry.lastPlay),
+        playAt: seen?.playAt ?? null,
+        awayTimeouts: entry.awayTimeouts,
+        homeTimeouts: entry.homeTimeouts,
+        fresh
+    };
+}
+
+/** "just now", "35s ago", "2m 10s ago". */
+function sinceText(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    if (s < 5) return 'just now';
+    if (s < 60) return `${s}s ago`;
+    const m = Math.floor(s / 60);
+    return `${m}m${s % 60 ? ` ${s % 60}s` : ''} ago`;
+}
+
+/**
+ * Whether the page's own scores have stopped coming in: the last fetch
+ * failed, or none has worked for two and a half poll intervals and none is
+ * under way. The poll's own timing, not the game's, so a long stoppage in a
+ * game never sets it off.
+ */
+function liveFeedStalled(now = Date.now()) {
+    if (!liveScoresLastOkAt) return false;
+    if (!liveScoresLastFetchOk) return true;
+    const inFlight = liveScoresFetchStartedAt > liveScoresLastFetchAt && now - liveScoresFetchStartedAt < ESPN_FETCH_TIMEOUT_MS;
+    return !inFlight && now - liveScoresLastOkAt > liveRefreshDelay() * 2.5;
+}
+
+/** The notice above the Live boxes, and every "ago" on screen, brought up to now. */
+function tickLiveSince(now = Date.now()) {
+    if (!LIVE_PLAY_INFO_ENABLED || typeof document === 'undefined') return;
+    document.querySelectorAll('[data-play-at]').forEach(el => {
+        el.textContent = sinceText(now - Number(el.dataset.playAt));
+    });
+    const notice = document.getElementById('live-feed-status');
+    if (!notice) return;
+    const anyPlaying = Object.values(liveScoresLatest).some(e => LIVE_IN_PROGRESS_STATUSES.includes(e.status));
+    const stalled = anyPlaying && liveFeedStalled(now);
+    notice.classList.toggle('hidden', !stalled);
+    if (stalled) {
+        notice.textContent = `Scores not updating · last update ${sinceText(now - liveScoresLastOkAt)}. Still trying.`;
+    }
+}
+
+if (LIVE_PLAY_INFO_ENABLED && typeof setInterval === 'function' && typeof document !== 'undefined') {
+    setInterval(() => tickLiveSince(), 1000);
 }
 
 /**
@@ -654,6 +772,7 @@ function streamHidesResult(game) {
  * Fetch live scores from ESPN API
  */
 async function fetchLiveScores() {
+    liveScoresFetchStartedAt = Date.now();
     try {
         const response = await fetchEspnScoreboard();
         const data = await response.json();
@@ -670,6 +789,7 @@ async function fetchLiveScores() {
         recordLiveSnapshot(scores);
         liveScoresLastFetchOk = true;
         liveScoresLastFetchAt = Date.now();
+        liveScoresLastOkAt = liveScoresLastFetchAt;
         return liveScoresCache;
     } catch (error) {
         console.error('Error fetching live scores:', error);
@@ -8692,7 +8812,8 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
         : '';
 
     if (LIVE_DETAILS_ENABLED) {
-        return liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton });
+        const play = inProgress && LIVE_PLAY_INFO_ENABLED ? livePlayInfo(game) : null;
+        return liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton, play });
     }
 
     return `
@@ -8716,12 +8837,14 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
 // each team as a column, logo over its name over the score, "@" between, the
 // football under the side that has it. Down and distance, then the picker rows.
 // ---------------------------------------------------------------------------
-function liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton }) {
+function liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, downText, sideRow, detailsButton, play = null }) {
+    const fresh = play?.fresh || {};
     const col = side => `
                 <div class="lb-col">
                     <img src="${getTeamLogo(game[side])}" alt="${game[side]} logo" class="team-logo" onerror="handleLogoError(this, '${game[side]}')">
                     <span class="lb-col-name">${game[side]}</span>
-                    ${scored ? `<span class="lb-col-score">${scored[`${side}Score`]}</span>` : ''}
+                    ${scored ? `<span class="lb-col-score${fresh.score ? ' lb-new' : ''}">${scored[`${side}Score`]}</span>` : ''}
+                    ${play ? timeoutPipsHtml(game[side], play[`${side}Timeouts`]) : ''}
                     ${inProgress ? `<span class="lb-col-ball">${hasBall(side) ? `<span title="${game[side]} have the ball">&#127944;</span>` : ''}</span>` : ''}
                 </div>`;
     return `
@@ -8731,10 +8854,28 @@ function liveBoxColumnsHtml({ game, state, status, scored, hasBall, inProgress, 
                 ${detailsButton}
             </div>
             <div class="lb-cols">${col('away')}<span class="lb-cols-at">@</span>${col('home')}</div>
-            ${inProgress && downText ? `<div class="lb-situation">${downText}</div>` : ''}
+            ${inProgress && downText ? `<div class="lb-situation${fresh.down ? ' lb-new' : ''}">${downText}</div>` : ''}
+            ${play ? livePlayHtml(play) : ''}
             ${sideRow('away')}
             ${sideRow('home')}
         </div>`;
+}
+
+/** A team's timeouts left as three marks, the used ones hollow; nothing when ESPN gives no count. */
+function timeoutPipsHtml(team, left) {
+    if (!Number.isFinite(left)) return '';
+    const n = Math.max(0, Math.min(3, left));
+    const pips = [0, 1, 2].map(i => `<span class="lb-pip${i < n ? ' left' : ''}"></span>`).join('');
+    return `<span class="lb-timeouts" title="${team}: ${n} timeout${n === 1 ? '' : 's'} left" aria-label="${n} timeout${n === 1 ? '' : 's'} left">${pips}</span>`;
+}
+
+/** The last play as ESPN wrote it, and how long ago it reached this page. */
+function livePlayHtml(play) {
+    if (!play.text) return '';
+    const ago = play.playAt ? `<span class="lb-play-ago" data-play-at="${play.playAt}">${sinceText(Date.now() - play.playAt)}</span>` : '';
+    return `<div class="lb-play${play.fresh.play ? ' lb-new' : ''}">`
+        + `<span class="lb-play-label">Last play${ago ? ' · ' : ''}${ago}</span>`
+        + `<span class="lb-play-text">${podcastEscape(play.text)}</span></div>`;
 }
 
 /** Total a cowherdWeeklyResults()-shaped object, aggregate form included. */

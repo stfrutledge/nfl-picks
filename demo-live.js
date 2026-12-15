@@ -44,9 +44,19 @@
             scores[`${entry.awayTeam}@${entry.homeTeam}`] = { ...entry };
             return scores;
         };
+        // &stall: after 40 seconds every fetch fails, as when the feed is
+        // down, so the "scores not updating" notice can be seen.
+        const stallAt = /[?&]stall\b/.test(location.search) ? Date.now() + 40000 : Infinity;
         const realFetch = fetchLiveScores;
+        const fetchOrStall = async () => {
+            if (Date.now() < stallAt) return realFetch();
+            liveScoresFetchStartedAt = Date.now();
+            liveScoresLastFetchOk = false;
+            liveScoresLastFetchAt = Date.now();
+            return liveScoresCache;
+        };
         // The poll's fresh scoreboard gets the demo game put back in.
-        fetchLiveScores = async () => { await realFetch(); inject(liveScoresLatest); applyStreamDelay(); return liveScoresCache; };
+        fetchLiveScores = async () => { await fetchOrStall(); inject(liveScoresLatest); applyStreamDelay(); return liveScoresCache; };
         const keep = () => recordLiveSnapshot(inject({ ...liveScoresLatest }));
         keep();
 
@@ -196,12 +206,15 @@
             step('home', '2nd & 4', 4, `${a} 23`, '5:31', `D.Okafor right tackle to ${a} 23 for 6 yards (R.Banks).`),
             step('home', '1st & 10', 10, `${a} 12`, '4:52', `(Shotgun) J.Hale pass short left to K.Brooks to ${a} 12 for 11 yards.`),
             step('home', '2nd & Goal', 7, `${a} 7`, '4:15', `D.Okafor up the middle to ${a} 7 for 5 yards.`),
-            step('away', '1st & 10', 10, `${a} 25`, '4:09', `J.Hale pass short right to D.Moss for 7 yards, TOUCHDOWN. R.Molina extra point is GOOD. Touchback.`, { homeScore: 20 }),
-            step('away', '2nd & 3', 3, `${a} 32`, '3:35', `T.Ward left guard to ${a} 32 for 7 yards.`, { homeScore: 20 }),
-            step('away', '1st & 10', 10, `${a} 48`, '2:58', `M.Reyes pass deep left to A.Price to ${a} 48 for 16 yards.`, { homeScore: 20 })
+            // A stoppage: the same clock, the timeout as the last play, one fewer left.
+            step('home', '2nd & Goal', 7, `${a} 7`, '4:15', `Timeout #2 by ${a} at 04:15.`, { awayTimeouts: 1 }),
+            step('away', '1st & 10', 10, `${a} 25`, '4:09', `J.Hale pass short right to D.Moss for 7 yards, TOUCHDOWN. R.Molina extra point is GOOD. Touchback.`, { homeScore: 20, awayTimeouts: 1 }),
+            step('away', '2nd & 3', 3, `${a} 32`, '3:35', `T.Ward left guard to ${a} 32 for 7 yards.`, { homeScore: 20, awayTimeouts: 1 }),
+            step('away', '1st & 10', 10, `${a} 48`, '2:58', `M.Reyes pass deep left to A.Price to ${a} 48 for 16 yards.`, { homeScore: 20, awayTimeouts: 1 })
         ];
         let at = -1;
         setInterval(() => {
+            if (Date.now() >= stallAt) return; // a stalled feed brings no plays
             at = (at + 1) % (script.length + 1);
             Object.assign(entry, at === script.length ? start : { ...start, ...script[at] });
             keep();

@@ -10081,6 +10081,91 @@ body.live-provisional #as-is-standings-table {
     color: var(--text-secondary);
 }
 
+/* ---- What is happening between updates (LIVE_PLAY_INFO_ENABLED) ----------
+   The last play as ESPN wrote it and how long ago it arrived, each team's
+   timeouts left, a brief highlight on whatever just changed, and a notice
+   when the page's own fetches are failing. */
+.lb-timeouts {
+    display: flex;
+    gap: 3px;
+    height: 6px;
+    margin: 2px 0 1px;
+}
+
+.lb-pip {
+    width: 10px;
+    height: 4px;
+    border-radius: 2px;
+    border: 1px solid var(--text-light);
+    box-sizing: border-box;
+}
+
+.lb-pip.left {
+    background: var(--text-secondary);
+    border-color: var(--text-secondary);
+}
+
+.lb-play {
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--bg-secondary, rgba(0, 0, 0, 0.04));
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.lb-play-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-light);
+}
+
+.lb-play-ago {
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* Two lines at most: ESPN's longer plays run on with tacklers and penalties. */
+.lb-play-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--text-primary);
+}
+
+/* Whatever changed in the update just in: one soft flash. */
+.lb-new { animation: lb-new-flash 2.4s ease-out; }
+.lb-col-score.lb-new { animation: lb-new-score 2.4s ease-out; }
+
+@keyframes lb-new-flash {
+    0%, 30% { background-color: rgba(250, 204, 21, 0.35); }
+    100% { background-color: transparent; }
+}
+
+@keyframes lb-new-score {
+    0%, 30% { color: #ca8a04; transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+.live-feed-status {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-left: 4px solid #d97706;
+    background: rgba(217, 119, 6, 0.1);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lb-new, .lb-col-score.lb-new { animation: none; }
+}
+
 /* ---- The update dot ------------------------------------------------------
    Beside a game's clock in the Live boxes and the popup's Live mark: dim
    while resting, one pulse (a brighter dot and a ring going out) each time

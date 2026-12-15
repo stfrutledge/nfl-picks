@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=f229b7bf">
+    <link rel="stylesheet" href="styles.css?v=8dc83864">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -701,6 +701,8 @@
                      showing: starred games, games with a line pick, or games
                      with a winner picked. -->
                 <div id="live-blazin-games">
+                <!-- Shown only while the page's own score fetches are failing (tickLiveSince) -->
+                <p class="live-feed-status hidden" id="live-feed-status" role="status"></p>
                 <div class="live-games-list" id="live-games-list">
                     <!-- Game boxes injected here -->
                 </div>
@@ -1025,10 +1027,10 @@
         </div>
     </div>
 
-    <script src="parser.js?v=eb0dd073"></script>
-    <script src="charts.js?v=bb13d172"></script>
+    <script src="parser.js?v=f800f09e"></script>
+    <script src="charts.js?v=5e2b8135"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=b3503675"></script>
+    <script src="app.js?v=2688d8d5"></script>
 </body>
 </html>

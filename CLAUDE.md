@@ -583,6 +583,22 @@ Three layouts were tried and dropped, so don't go back to them: inside the Line 
 
 **A started game shows its saved final splits** (October 2026, the owner's ask: the numbers used to just vanish at kickoff). Once a game is locked, under way, final, or in a past week, the popup draws the Splits tab's row instead of the live `/splits` numbers, titled "Final splits before kickoff" rather than "Betting Splits", in the same bars (`splitsAreFinal`, `savedSplitsForGame`). The site reads the tab by season through `/sync?action=splits&season=` (`loadSavedSplits`, kept 5 minutes) when a popup opens on such a game, and on the 10-minute splits beat while one is open, so a game that kicks off with its popup open switches over. The row has no bet count, so none is shown. Rows exist from 2026 week 6's Sunday night game on; an earlier game, or one the cron missed, shows no splits, as before.
 
+## Between plays (built December 2026, NOT LIVE)
+
+**Off on the live site until the owner says so**: `LIVE_PLAY_INFO_ENABLED` is `IS_LOCALHOST`. Going live = set it to `true`, add a changelog entry, push to master.
+
+The owner's complaint: on a Sunday the Live box's clock sat still for half a minute or more and there was no telling a break in the game from a page that had stopped updating. A timing run on 14 December 2026 (`scripts/measure-live-feeds.js`, Steelers at Jaguars) settled why: **ESPN moves a game's clock once a play** (145 changes in the game, typically 33s apart, up to 84s), in every feed including the fastest, and **no feed says whether the clock is running**. So a faster fetch cannot unfreeze it, and running the clock locally would be a guess, which the owner ruled out: "I don't want the clock running if it's not actually running." Don't add a ticking clock or a play-clock bar. Everything shown is a fact:
+
+- **The last play as ESPN wrote it** (`lastPlay`, the formation in brackets taken off the front, `livePlayText`), under the down and distance.
+- **How long ago that play reached the page** ("Last play · 35s ago", ticking each second, `tickLiveSince`). Timed from when it was first *shown*, after any stream delay (`noteLivePlays`, called from `applyStreamDelay`). A play already showing when the page opened has no time, because when it happened is not known; the time appears with the next play. A play is its text **plus the clock and quarter**, as ESPN repeats the same words for different plays (two timeouts, kneels).
+- **Timeouts left** as three marks under each score (`timeoutPipsHtml`).
+- **What just changed** (score, down, play) flashes once (`.lb-new`, `LIVE_CHANGE_MARK_MS`).
+- **"Scores not updating"** above the boxes (`#live-feed-status`, `liveFeedStalled`) only when the page's *own* fetches fail, or none has worked for 2.5 poll intervals with none under way. It reads the poll, never the game, so a long stoppage cannot set it off.
+
+Halftime, end of quarter and the like are ESPN's own `shortDetail` in the header, as before. `?demo=live` runs a timeout among its plays; `?demo=live&stall` makes every fetch fail after 40s, to see the notice. `node test-live-play-info.js` covers it.
+
+The timing run itself: `node scripts/measure-live-feeds.js` (Node 18+; in a cloud session add `NODE_USE_ENV_PROXY=1`) polls the scoreboard, the worker's `/espn`, the summary and the core feed every 3s during a game and reports each one's lag behind the fastest. On 14 December the core feed was first on every change; the scoreboard ran ~12s behind it, the worker ~18-24s.
+
 ## Live Game Details (live 6 December 2026)
 
 A Live tab box's **Game Details** on a game under way opens the popup in live mode (`openGameDetails(key, { live: true })`, `liveDetailsHtml`): a hero with the score, timeouts and clock, and tabs Now / Plays / Stats / Picks. `LIVE_DETAILS_ENABLED` turns it and the box layout below on; false puts the old boxes back.
