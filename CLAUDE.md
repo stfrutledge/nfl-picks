@@ -263,6 +263,21 @@ Script directly, not through the worker.
 system; this only moves numbers the sheet already holds onto the games in
 memory. `node test-standings-engine.js` has the -10 case.
 
+**Until the sheet is read, a game still to come shows ESPN's line**
+(December 2026). The page paints before the sheet read (2-5s through the
+Apps Script), so the first paint used to show this device's saved copy - the
+line as of its last visit: 49ers -12.5 for a few seconds before -10.5. ESPN's
+scoreboard, which the page already waits on, carries DraftKings' current
+spread and total; `espnLine()` reads it onto each game as `espnLine` (the same
+reading as the worker's `espnOdds` + `sheetLine`, so the two agree but for one
+cron run), and `takeEspnLineBeforeSheet()` puts it on the card for a game still
+to kick off until `sheetLinesRead` holds that week. It is called in
+`loadWeekSchedule` and `applySavedSpreads`, so a failed sheet read does not put
+the old copy back either. Kicked-off games and past weeks never take it: a game
+is graded at the sheet's line. Reading the sheet on the critical path instead
+was rejected: it is usually slower than ESPN, so it would delay every load.
+`node test-first-paint-lines.js`.
+
 ## Cowherd's Blazin' 5
 
 The group plays against Colin Cowherd's Blazin' 5, so his five picks are entered by hand each week and scored by the same engine as everyone else's. Entry is the admin-only panel on the Make Picks tab (`#cowherd-panel`, gated by `.admin-only`, so Stephen only).

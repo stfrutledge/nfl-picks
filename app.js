@@ -1132,6 +1132,50 @@ function espnMoneyline(competition, side) {
     return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * DraftKings' current spread and total off the scoreboard, in the sheet's
+ * shape: { spread: 3.5, favorite: 'away', overUnder: 47.5 }, or null with no
+ * line. The same reading as the worker's espnOdds + sheetLine, which is what
+ * writes the Spreads tab, so the two agree but for one cron run.
+ */
+function espnLine(competition) {
+    const odds = competition?.odds?.[0];
+    const raw = String(odds?.pointSpread?.away?.close?.line ?? '').trim().toUpperCase();
+    if (!raw) return null;
+    const away = raw === 'PK' || raw === 'EVEN' ? 0 : parseFloat(raw);
+    if (!Number.isFinite(away)) return null;
+    const total = parseFloat(String(odds?.total?.over?.close?.line ?? '').replace(/^[ou]/i, ''));
+    return {
+        spread: Math.abs(away),
+        favorite: away < 0 ? 'away' : 'home',   // a pick'em keeps a side, as the sheet's do
+        overUnder: Number.isFinite(total) && total > 0 ? total : null
+    };
+}
+
+// Weeks whose lines have been read from the sheet in this page's life. Until
+// then this device's saved copy is only as fresh as its last visit.
+const sheetLinesRead = new Set();
+
+/**
+ * Before the sheet's lines for a week have been read, a game still to kick
+ * off shows ESPN's current DraftKings line rather than this device's saved
+ * copy. The page paints before the sheet read (it takes 2-5s), and the saved
+ * copy is whatever the line was on the last visit: 49ers -12.5 opened a page
+ * in week 15 of 2026 and turned into -10.5 a few seconds later. The sheet's
+ * line still takes over when it lands (applySavedSpreads); this only decides
+ * what is on screen until then. Kicked-off games and past weeks are left to
+ * the sheet, since a game is graded at the line it kicked off at.
+ */
+function takeEspnLineBeforeSheet(game, week) {
+    if (sheetLinesRead.has(String(week))) return false;
+    if (!game.espnLine || !hasUsableLine(game.espnLine.spread)) return false;
+    if (!lineStillOpen(game, week)) return false;
+    game.spread = game.espnLine.spread;
+    game.favorite = game.espnLine.favorite;
+    if (game.espnLine.overUnder) game.overUnder = game.espnLine.overUnder;
+    return true;
+}
+
 function espnRecords(competitor) {
     const out = {};
     for (const r of competitor?.records || []) {
@@ -1248,6 +1292,9 @@ async function fetchNFLSchedule(week, forceRefresh = false) {
                     // Odds API now the worker keeps the sheet's lines (Game Details).
                     awayMoneyline: espnMoneyline(competition, 'away'),
                     homeMoneyline: espnMoneyline(competition, 'home'),
+                    // Shown until the sheet's lines are read, for a game still
+                    // to kick off (takeEspnLineBeforeSheet). Never graded.
+                    espnLine: espnLine(competition),
                     indoor: venue?.indoor === true,
                     weather: event.weather?.displayValue
                         ? { text: event.weather.displayValue, temp: event.weather.temperature ?? null }
@@ -1307,6 +1354,8 @@ async function loadWeekSchedule(week, forceRefresh = false, skipSpreadsLoad = fa
             const weekNum = parseInt(week); // Ensure numeric key for FALLBACK_SPREADS lookup
             gameList.forEach(game => {
                 const key = `${game.away.toLowerCase()}_${game.home.toLowerCase()}`;
+
+                if (takeEspnLineBeforeSheet(game, week)) return;
 
                 // Only apply if the game has no usable line of its own
                 if (!hasUsableSpread(game)) {
@@ -1521,6 +1570,9 @@ async function loadWeekSchedule(week, forceRefresh = false, skipSpreadsLoad = fa
         const savedSpreads = getSavedSpreads();
         espnGames.forEach(game => {
             const key = `${game.away.toLowerCase()}_${game.home.toLowerCase()}`;
+            // ESPN's current line beats anything this device kept, until the
+            // sheet has been read.
+            if (takeEspnLineBeforeSheet(game, week)) return;
             if (existingSpreads[key]) {
                 game.spread = existingSpreads[key].spread;
                 game.favorite = existingSpreads[key].favorite;
@@ -1761,6 +1813,10 @@ function applySavedSpreads() {
 
         games.forEach(game => {
             const key = `${game.away.toLowerCase()}_${game.home.toLowerCase()}`;
+
+            // The sheet has not been read (yet, or it failed): ESPN's current
+            // line stands rather than this device's copy from its last visit.
+            if (takeEspnLineBeforeSheet(game, week)) return;
 
             // If game has a spread but we don't have it saved, save it now (preserves spreads before games complete)
             if (hasUsableLine(game.spread) && (!saved[week] || !saved[week][key])) {
@@ -17804,6 +17860,7 @@ async function loadSpreadsFromGoogleSheets(week) {
         const result = await response.json();
 
         if (result.spreads && Object.keys(result.spreads).length > 0) {
+            sheetLinesRead.add(String(week));
             console.log(`[Spreads Load] Loaded ${result.count} spreads for week ${week} from Google Sheets (last updated: ${result.lastUpdated || 'unknown'})`);
 
             const saved = getSavedSpreads();
