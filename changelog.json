@@ -2,6 +2,13 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-18",
+      "items": [
+        "Standings on a phone: a tidier layout. The whole table now fits the screen with no sideways scroll, the weeks are one dropdown on the table, and there is a new Games Back (GB) column, and tapping a picker shows their picks, last 3 weeks and best week.",
+        "Live on a phone: the Blazin' 5 / Line Picks / Straight Up buttons match the new Standings ones."
+      ]
+    },
+    {
       "date": "2026-12-17",
       "items": [
         "Opening the site now shows the current line straight away. It used to flash the line from your last visit for a few seconds (49ers -12.5 before -10.5) until the latest lines loaded."

@@ -4817,6 +4817,21 @@ function setupTabs() {
     document.getElementById('standings-next-week-btn')
         ?.addEventListener('click', () => stepStandingsWeek(1));
     // Week Range: the two ends.
+    document.getElementById('standings-phone-scope')
+        ?.addEventListener('change', e => setStandingsPhoneScope(e.target.value));
+    document.getElementById('standings-phone-from')
+        ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
+    document.getElementById('standings-phone-to')
+        ?.addEventListener('change', e => setStandingsRangeEnd('to', e.target.value));
+    document.getElementById('standings-phone-prev-btn')
+        ?.addEventListener('click', () => stepStandingsWeek(-1));
+    document.getElementById('standings-phone-next-btn')
+        ?.addEventListener('click', () => stepStandingsWeek(1));
+    document.getElementById('standings-phone-body')
+        ?.addEventListener('click', e => {
+            const name = e.target.closest('tr[data-phone-picker]')?.dataset.phonePicker;
+            if (name) toggleStandingsPhoneDetail(name);
+        });
     document.getElementById('standings-range-from')
         ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
     document.getElementById('standings-range-to')
@@ -9682,10 +9697,14 @@ function populateStandingsWeeks() {
  */
 function updateStandingsWeekArrows(weeks = standingsWeeks()) {
     const at = weeks.indexOf(standingsWeek);
-    const prev = document.getElementById('standings-prev-week-btn');
-    const next = document.getElementById('standings-next-week-btn');
-    if (prev) prev.disabled = at <= 0;
-    if (next) next.disabled = at < 0 || at >= weeks.length - 1;
+    ['standings-prev-week-btn', 'standings-phone-prev-btn'].forEach(id => {
+        const prev = document.getElementById(id);
+        if (prev) prev.disabled = at <= 0;
+    });
+    ['standings-next-week-btn', 'standings-phone-next-btn'].forEach(id => {
+        const next = document.getElementById(id);
+        if (next) next.disabled = at < 0 || at >= weeks.length - 1;
+    });
 }
 
 /**
@@ -9720,7 +9739,8 @@ function populateStandingsRange() {
             [standingsRangeFrom, standingsRangeTo] = [standingsRangeTo, standingsRangeFrom];
         }
     }
-    [['standings-range-from', standingsRangeFrom], ['standings-range-to', standingsRangeTo]]
+    [['standings-range-from', standingsRangeFrom], ['standings-range-to', standingsRangeTo],
+        ['standings-phone-from', standingsRangeFrom], ['standings-phone-to', standingsRangeTo]]
         .forEach(([id, chosen]) => {
             const dropdown = document.getElementById(id);
             if (!dropdown) return;
@@ -9772,6 +9792,115 @@ function setStandingsScope(scope) {
     if (!STANDINGS_SCOPES.includes(scope)) return;
     standingsScope = scope;
     renderDashboard();
+}
+
+/**
+ * The phone table's one dropdown: 'season', 'range' or a week's number, over
+ * the same module state as the desktop's buttons.
+ */
+function setStandingsPhoneScope(value) {
+    const week = parseInt(value);
+    if (week >= 1) {
+        standingsWeek = week;
+        setStandingsScope('week');
+    } else {
+        setStandingsScope(value);
+    }
+}
+
+/** The phone table's controls, put where the module state says. */
+function updateStandingsPhoneControls() {
+    const dropdown = document.getElementById('standings-phone-scope');
+    if (dropdown) {
+        const weeks = [...standingsWeeks()].reverse();
+        const html = '<option value="season">Season to Date</option>'
+            + '<option value="range">Week Range</option>'
+            + (weeks.length ? `<optgroup label="One week">${weeks.map(week =>
+                `<option value="${week}">${historyWeekName(week)}</option>`).join('')}</optgroup>` : '');
+        // As with the other week lists: an open dropdown is left alone.
+        if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
+        dropdown.value = standingsScope === 'week' ? String(standingsWeek) : standingsScope;
+    }
+    document.getElementById('standings-phone-range')
+        ?.classList.toggle('hidden', standingsScope !== 'range');
+    document.getElementById('standings-phone-arrows')
+        ?.classList.toggle('hidden', standingsScope !== 'week');
+}
+
+// The phone table's open row and what it was last drawn from. Outside the
+// render, so the redraw each live-score refresh triggers keeps the row open.
+let standingsPhoneOpen = null;
+let standingsPhoneDrawn = null;
+
+function toggleStandingsPhoneDetail(name) {
+    standingsPhoneOpen = standingsPhoneOpen === name ? null : name;
+    if (standingsPhoneDrawn) renderStandingsPhone(standingsPhoneDrawn.stats, standingsPhoneDrawn.options);
+}
+
+/**
+ * Games behind the leader, as a league table counts them: half of the wins
+ * they are short plus the losses they are over. Null - a dash - for the
+ * leader, anyone level, and anyone with no decided pick. Places go by win %,
+ * so a picker with more picks can be level or ahead on this and still sit
+ * below; that is a dash too, never a minus.
+ */
+function gamesBack(leader, picker) {
+    const decided = p => (p?.wins || 0) + (p?.losses || 0);
+    if (!decided(leader) || !decided(picker)) return null;
+    const back = ((leader.wins || 0) - (picker.wins || 0)
+        + (picker.losses || 0) - (leader.losses || 0)) / 2;
+    return back > 0 ? back : null;
+}
+
+/**
+ * The standings table on a phone (December 2026, the owner's pick of four
+ * layouts): the same stats as renderStandingsTable, with win, loss and push
+ * in one Record column so nothing scrolls sideways. Games back is on
+ * every scope; the season adds the change on last season, and a tap on a
+ * picker opens their picks, last three weeks and best week (the owner wanted
+ * Last 3 and net off the row). A week or a range has nothing to open.
+ */
+function renderStandingsPhone(stats, { season = true, category = currentSubcategory } = {}) {
+    standingsPhoneDrawn = { stats, options: { season, category } };
+    updateStandingsPhoneControls();
+    const head = document.getElementById('standings-phone-head');
+    const body = document.getElementById('standings-phone-body');
+    if (!head || !body) return;
+
+    head.innerHTML = `<tr><th>Picker</th><th>Record</th><th>Win %</th>${season
+        ? `<th title="Games back">GB</th><th>vs ${CURRENT_SEASON - 1}</th>`
+        : '<th title="Games back">GB</th><th>Picks</th>'}</tr>`;
+
+    const sorted = getSortedPickers(stats);
+    if (!sorted.length) {
+        body.innerHTML = '<tr><td colspan="5" class="no-data">No weeks played yet</td></tr>';
+        return;
+    }
+    const places = rankStandings(stats);
+    body.innerHTML = sorted.map(picker => {
+        const wins = picker.wins || 0;
+        const losses = picker.losses || 0;
+        const pushes = (category === 'winner' ? picker.draws : picker.pushes) || 0;
+        const back = gamesBack(sorted[0], picker);
+        const change = picker.yearChange || '';
+        const changeClass = change.includes('\u25b2') ? 'positive' : change.includes('\u25bc') ? 'negative' : '';
+        const open = season && standingsPhoneOpen === picker.name;
+        return `
+            <tr class="${places[picker.name] === 1 ? 'leader' : ''}"${season ? ` data-phone-picker="${picker.name}"` : ''}>
+                <td class="picker-name"><span class="standings-phone-place">${places[picker.name]}</span>${season
+                    ? `<button aria-expanded="${open}">${picker.name}</button>` : picker.name}</td>
+                <td>${wins}-${losses}${pushes ? `-${pushes}` : ''}</td>
+                <td class="${pctCellClass(picker.percentage)}">${formatPercent(picker.percentage, 1)}</td>
+                <td>${back === null ? '-' : back}</td>
+                ${season ? `<td class="year-change ${changeClass}">${change.replace('%', '') || '-'}</td>`
+                : `<td>${picker.totalPicks || 0}</td>`}
+            </tr>${open ? `
+            <tr class="standings-phone-detail"><td colspan="5"><div>
+                <span>Picks<b>${picker.totalPicks || 0}</b></span>
+                <span>Last 3 weeks<b class="${pctCellClass(picker.last3WeekPct)}">${formatPercent(picker.last3WeekPct, 1)}</b></span>
+                <span>Best week<b>${picker.bestWeek ? `Week ${picker.bestWeek}` : '-'}</b></span>
+            </div></td></tr>` : ''}`;
+    }).join('');
 }
 
 /**
@@ -9908,16 +10037,17 @@ function renderDashboard() {
     populateStandingsRange();
     updateStandingsScopeControls();
     if (standingsScope === 'week' && computeLocally) {
-        renderStandingsTable(
-            standingsWeek === null ? {} : standingsWeekStats(standingsWeek, currentSubcategory),
-            { columns: 'week', week: standingsWeek });
+        const weekStats = standingsWeek === null ? {} : standingsWeekStats(standingsWeek, currentSubcategory);
+        renderStandingsTable(weekStats, { columns: 'week', week: standingsWeek });
+        renderStandingsPhone(weekStats, { season: false });
     } else if (standingsScope === 'range' && computeLocally) {
-        renderStandingsTable(
-            standingsRangeFrom === null ? {}
-                : standingsRangeStats(standingsRangeFrom, standingsRangeTo, currentSubcategory),
-            { columns: 'week', week: standingsRangeFrom });
+        const rangeStats = standingsRangeFrom === null ? {}
+            : standingsRangeStats(standingsRangeFrom, standingsRangeTo, currentSubcategory);
+        renderStandingsTable(rangeStats, { columns: 'week', week: standingsRangeFrom });
+        renderStandingsPhone(rangeStats, { season: false });
     } else {
         renderStandingsTable(stats);
+        renderStandingsPhone(stats);
     }
 
     // TERTIARY: the charts, insights and patterns that sit with the records

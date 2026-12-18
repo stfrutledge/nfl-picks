@@ -98,6 +98,7 @@ function makeAppEnv() {
         standingsRangeStats, populateStandingsRange, setStandingsRangeEnd,
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
+        setStandingsPhoneScope, toggleStandingsPhoneDetail, gamesBack,
         __appReady: () => {
             initialLoadComplete = true;
             setActiveCategory = async c => { currentCategory = c; };
@@ -349,8 +350,8 @@ check('the arrows are on the page, and stay on a phone', () => {
         'the same box as Make Picks and History');
     assert.match(selector, /Select Week:/, 'and the same label');
     const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-    assert.match(css, /#standings-week-selector \.week-nav-btn\s*\{\s*display:\s*flex/,
-        'phones hide the other week arrows, not these');
+    assert.match(html, /id="standings-phone-prev-btn"[\s\S]*id="standings-phone-next-btn"/, 'and on the phone table');
+    assert.doesNotMatch(css, /\.standings-phone-arrows\s*\{\s*display:\s*none/, 'shown there');
 });
 
 check('the scope survives the redraw a live refresh triggers', () => {
@@ -369,6 +370,53 @@ check('nothing played yet says so', () => {
     api.__setState({ currentSubcategory: 'line', currentWeek: 1 });
     api.setStandingsScope('week');
     assert.match(api.__written['standings-table-body'], /No weeks played yet/);
+});
+
+section('The phone table is the same numbers, narrower');
+
+check('the season: one record column, last season beside it, the rest on a tap', () => {
+    const api = setup();
+    api.renderDashboard();
+    const head = api.__written['standings-phone-head'];
+    assert.match(head, /Record[\s\S]*Win %[\s\S]*vs \d{4}/);
+    assert.match(head, /GB/);
+    assert.doesNotMatch(head, /Last 3|Push|Net/);
+    assert.match(api.__written['standings-phone-body'], /data-phone-picker="Stephen"[\s\S]*?<td>1-1<\/td>/);
+    assert.doesNotMatch(api.__written['standings-phone-body'], /Last 3 weeks/);
+    api.toggleStandingsPhoneDetail('Stephen');
+    assert.match(api.__written['standings-phone-body'], /Picks<b>2<\/b>[\s\S]*Last 3 weeks[\s\S]*Best week/);
+    api.renderDashboard();
+    assert.match(api.__written['standings-phone-body'], /Last 3 weeks/, 'a score refresh leaves it open');
+    api.toggleStandingsPhoneDetail('Stephen');
+    assert.doesNotMatch(api.__written['standings-phone-body'], /Last 3 weeks/);
+});
+
+check('games back is counted as a league table counts it', () => {
+    const { gamesBack } = setup();
+    const rec = (wins, losses) => ({ wins, losses });
+    assert.strictEqual(gamesBack(rec(39, 30), rec(34, 34)), 4.5);
+    assert.strictEqual(gamesBack(rec(4, 1), rec(3, 2)), 1);
+    assert.strictEqual(gamesBack(rec(4, 1), rec(4, 1)), null, 'level');
+    assert.strictEqual(gamesBack(rec(4, 1), rec(0, 0)), null, 'nothing decided');
+    assert.strictEqual(gamesBack(rec(1, 0), rec(10, 3)), null, 'never a minus');
+});
+
+check('its dropdown picks the season, a week or a range', () => {
+    const api = setup();
+    api.setStandingsPhoneScope('1');
+    assert.strictEqual(api.__scope(), 'week');
+    assert.strictEqual(api.__week(), 1);
+    assert.strictEqual(api.__node('standings-phone-scope').value, '1');
+    assert.ok(!api.__node('standings-phone-arrows').classList.contains('hidden'));
+    assert.match(api.__written['standings-phone-body'], /Stephen[\s\S]*?<td>1-0<\/td>/);
+    assert.doesNotMatch(api.__written['standings-phone-body'], /data-phone-picker/, 'nothing to open');
+    api.stepStandingsWeek(1);
+    assert.strictEqual(api.__node('standings-phone-scope').value, '2', 'it follows the arrows');
+    api.setStandingsPhoneScope('range');
+    assert.ok(!api.__node('standings-phone-range').classList.contains('hidden'));
+    assert.ok(api.__node('standings-phone-arrows').classList.contains('hidden'));
+    api.setStandingsPhoneScope('season');
+    assert.strictEqual(api.__scope(), 'season');
 });
 
 section('A week range is those weeks together');
