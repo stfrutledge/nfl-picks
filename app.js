@@ -15225,6 +15225,15 @@ function gameForDetails(key) {
 }
 
 /**
+ * Whether a game's popup opens in live mode: under way or finished, as the
+ * Live tab's boxes decide it. The Make Picks cards used to open every game
+ * pre-game, so a game being played showed its final splits and no plays.
+ */
+function gameHasStarted(game) {
+    return Boolean(game && (isGameInProgress(game) || getGameResult(game)));
+}
+
+/**
  * Open the popup on one game, from its card's Game Details button - or, with
  * `live`, from a Live tab box on a game that has kicked off (Live Game Details).
  */
@@ -15290,6 +15299,11 @@ function refreshGameDetails() {
     const body = document.getElementById('game-details-body');
     const game = gameForDetails(gameDetailsKey);
     if (!body || !game) return;
+    // A game that kicks off with its popup open turns into the live popup.
+    if (!gameDetailsLive && LIVE_DETAILS_ENABLED && gameHasStarted(game)) {
+        gameDetailsLive = true;
+        loadLiveSummary(game);
+    }
     // The open tab scrolls inside itself; a redraw on the same tab keeps
     // the reader where they were rather than jumping back to the top.
     const old = body.querySelector?.('.gd-body');
@@ -15669,7 +15683,7 @@ function renderGames() {
         gamesList.dataset.detailsButtons = '1';
         gamesList.addEventListener('click', event => {
             const btn = event.target.closest('.game-details-btn');
-            if (btn) openGameDetails(btn.dataset.pickKey);
+            if (btn) openGameDetails(btn.dataset.pickKey, { live: gameHasStarted(gameForDetails(btn.dataset.pickKey)) });
         });
         setupGameDetailsModal();
     }

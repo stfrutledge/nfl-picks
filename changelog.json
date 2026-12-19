@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-19",
+      "items": [
+        "Fixed: Game Details on a game being played, opened from Make Picks, showed the pre-game betting page instead of the plays, the field and the win chances. It now opens the live view from either tab, and an open popup switches over when its game kicks off."
+      ]
+    },
+    {
       "date": "2026-12-18",
       "items": [
         "Standings on a phone: a tidier layout. The whole table now fits the screen with no sideways scroll, the weeks are one dropdown on the table, and there is a new Games Back (GB) column, and tapping a picker shows their picks, last 3 weeks and best week.",

@@ -53,7 +53,7 @@ function loadSite() {
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isSundayLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
+            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore, liveNowPanelHtml, gameHasStarted });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -300,6 +300,23 @@ async function test(name, fn) {
         appStreamDelay = 0;
         site.applyStreamDelay(t0 + 61000);
         assert.strictEqual(site.getLiveGameStatus(g).completed, true, 'no delay: the newest');
+    });
+
+    await test('Game Details from Make Picks opens live once the game has kicked off', () => {
+        const g = { id: 'g5', espnId: '555', away: 'Seahawks', home: 'Eagles', kickoff: '2026-12-06T22:00:00Z' };
+        const board = status => ({ 'Seattle Seahawks@Philadelphia Eagles': {
+            espnId: '555', awayTeam: 'Seattle Seahawks', homeTeam: 'Philadelphia Eagles', status,
+            awayScore: 6, homeScore: 10, completed: status === 'STATUS_FINAL' } });
+        const t0 = Date.parse('2026-12-06T23:00:00Z');
+        site.recordLiveSnapshot(board('STATUS_SCHEDULED'), t0);
+        site.applyStreamDelay(t0);
+        assert.strictEqual(site.gameHasStarted(g), false, 'still to kick off: the pre-game popup');
+        site.recordLiveSnapshot(board('STATUS_IN_PROGRESS'), t0 + 1000);
+        site.applyStreamDelay(t0 + 1000);
+        assert.strictEqual(site.gameHasStarted(g), true, 'under way: live');
+        site.recordLiveSnapshot(board('STATUS_FINAL'), t0 + 2000);
+        site.applyStreamDelay(t0 + 2000);
+        assert.strictEqual(site.gameHasStarted(g), true, 'finished: live, as from the Live tab');
     });
 
     await test('the line section: live, with no live line, and gone once final', () => {
