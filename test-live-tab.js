@@ -741,6 +741,20 @@ check('each category scores the week by its own rule', () => {
     assert.strictEqual(rec('winner'), '1-0-0', 'the winner, not the line');
 });
 
+check('a level game in progress is a push in the straight-up box, and nowhere else', () => {
+    // December 2026, the owner's ask: at kickoff (0-0) and in a tied game
+    // Straight Up showed no box at all, while Line Picks did.
+    const api = setup({
+        games: [inProgress(1, 'Ravens', 'Steelers', 13, 13)],
+        picks: { Stephen: { ravens_steelers: { winner: 'home' } } }
+    });
+    assert.strictEqual(api.formatWeekRecord(api.asIsWeekRecord(WEEK, 'winner').Stephen), '0-0-1');
+    assert.ok(api.weekRecordInPlay(api.asIsWeekRecord(WEEK, 'winner').Stephen), 'so the box shows');
+    const table = api.calculateStatsForWeeks(WEEK, WEEK, api.PICKERS_WITH_COWHERD, { includeLive: true });
+    assert.deepStrictEqual(table.Stephen.winner, { wins: 0, losses: 0, pushes: 0 },
+        'the table does not count a level game in progress');
+});
+
 check('switching the sub-tab redraws the table', () => {
     const api = setup(threeRecords());
     api.asIsExpanded.clear();

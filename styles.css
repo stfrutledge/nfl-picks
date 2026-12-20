@@ -6333,6 +6333,26 @@ body.live-provisional #as-is-standings-table {
     transition: opacity 0.25s ease;
 }
 
+/* Fixed column widths on a computer, so switching Blazin' 5 / Line Picks /
+   Straight Up does not shift the columns (December 2026, the owner's catch):
+   sized to their content, Live's Picker went from 345px to 230px between
+   sub-tabs, and Standings' widened for Cowherd on Blazin' 5 alone. Live's
+   Group table copies its widths (syncAsIsGroupColumns). */
+@media (min-width: 769px) {
+    #as-is-standings-table,
+    #standings-table {
+        table-layout: fixed;
+    }
+
+    #as-is-standings-table thead th:first-child {
+        width: 28%;
+    }
+
+    #standings-table thead th:first-child {
+        width: 16%;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .provisional-spinner { animation: none; }
     #leaderboard,

@@ -8813,7 +8813,7 @@ function gradedPicks(firstWeek, lastWeek, { pickers = PICKERS, season = currentS
             pickers.forEach(picker => {
                 const pick = pickFromSources(
                     game, seasonPicks[picker], cachedWeek?.picks?.[picker]);
-                rows.push(gradePick(week, game, picker, pick, result));
+                rows.push(gradePick(week, game, picker, pick, result, { liveTieIsPush: liveOnly }));
             });
         });
     }
@@ -8821,8 +8821,16 @@ function gradedPicks(firstWeek, lastWeek, { pickers = PICKERS, season = currentS
     return rows;
 }
 
-/** One row of gradedPicks(). */
-function gradePick(week, game, picker, pick, result) {
+/**
+ * One row of gradedPicks().
+ *
+ * `liveTieIsPush` counts a straight-up pick on a game in progress that is
+ * level as a push. Only the Live tab's in-play box asks for it (liveOnly), so
+ * Straight Up shows 0-0-1 at kickoff and in a tied game rather than nothing
+ * (December 2026, the owner's ask); everywhere else a level game in progress
+ * is not a result yet.
+ */
+function gradePick(week, game, picker, pick, result, { liveTieIsPush = false } = {}) {
     const line = lineForPick(game, pick);
 
     // Scored against this picker's own line: a frozen pick keeps the number it
@@ -8846,7 +8854,9 @@ function gradePick(week, game, picker, pick, result) {
     return {
         week, game, picker, pick, result, line,
         lineOutcome,
-        straightUp: straightUpOutcome(pick.winner, result),
+        straightUp: straightUpOutcome(pick.winner, result)
+            ?? (liveTieIsPush && pick.winner && result.provisional
+                && winnerFromScore(result.awayScore, result.homeScore) === 'tie' ? 'pushes' : null),
         ou
     };
 }
