@@ -4817,6 +4817,7 @@ function setupTabs() {
     document.getElementById('standings-next-week-btn')
         ?.addEventListener('click', () => stepStandingsWeek(1));
     // Week Range: the two ends.
+    setupTrendPhone();
     document.getElementById('standings-phone-scope')
         ?.addEventListener('change', e => setStandingsPhoneScope(e.target.value));
     document.getElementById('standings-phone-from')
@@ -9903,6 +9904,296 @@ function renderStandingsPhone(stats, { season = true, category = currentSubcateg
     }).join('');
 }
 
+// --- The season chart on a phone --------------------------------------------
+//
+// December 2026, the owner's design over three rounds of mockups: the app's
+// picker in their colour, everyone else grey until tapped, a Win % / Games
+// back switch and a Season / Last 6 one. Win % is curved and has a table of
+// the week under it; Games back is straight week to week (a curve bulged past
+// the Lead line) with the names and numbers at the line ends and no list.
+// Module state, so a live refresh redraws it as the reader left it.
+const TREND_PHONE_RECENT = 6;
+let trendPhoneMode = 'pct';        // 'pct' or 'gb'
+let trendPhoneRecent = false;      // the last six weeks rather than the season
+let trendPhoneWeek = null;         // the week being read; null is the latest
+let trendPhoneAlso = new Set();    // pickers tapped into colour beside the app's
+let trendPhoneDrawn = null;        // what it was last drawn from
+
+/**
+ * Every picker's season after each week played: { last, weeks: [null, {...}] },
+ * weeks[n][picker] being the record after week n, its place, games back, and
+ * what they went that week (null when nothing of theirs was scored).
+ */
+function trendPhoneSeries(computed, category) {
+    const pickers = Object.keys(computed || {})
+        .filter(name => cowherdBelongsIn(name, category, computed[name][category]));
+    const played = pickers.flatMap(name => computed[name].byWeek
+        .filter(w => w[category].wins + w[category].losses + w[category].pushes > 0).map(w => w.week));
+    const last = played.length ? Math.max(...played) : 0;
+    const running = {};
+    const weeks = [null];
+    for (let week = 1; week <= last; week++) {
+        const rows = {};
+        pickers.forEach(name => {
+            const own = computed[name].byWeek.find(w => w.week === week)?.[category];
+            const that = own && own.wins + own.losses + own.pushes > 0 ? own : null;
+            const before = running[name] || { wins: 0, losses: 0, pushes: 0 };
+            const now = {
+                wins: before.wins + (that?.wins || 0),
+                losses: before.losses + (that?.losses || 0),
+                pushes: before.pushes + (that?.pushes || 0)
+            };
+            running[name] = now;
+            rows[name] = { name, ...now, percentage: recordPercentage(now), that };
+        });
+        const places = rankStandings(rows);
+        const leader = getSortedPickers(rows)[0];
+        Object.values(rows).forEach(row => {
+            row.place = places[row.name];
+            row.back = row.percentage === null ? null : gamesBack(leader, row) || 0;
+        });
+        weeks.push(rows);
+    }
+    return { last, weeks };
+}
+
+/** An SVG path through the points: Chart.js's spline at tension 0.3, or straight. */
+function trendPhonePath(points, curved) {
+    const at = p => p.map(v => v.toFixed(1)).join(' ');
+    if (!points.length) return '';
+    if (!curved) return 'M' + points.map(at).join('L');
+    const controls = points.map((p, i) => {
+        const a = points[i - 1] || p;
+        const b = points[i + 1] || p;
+        const before = Math.hypot(p[0] - a[0], p[1] - a[1]);
+        const after = Math.hypot(b[0] - p[0], b[1] - p[1]);
+        const span = before + after || 1;
+        const pull = (d, sign) => [0, 1].map(k => p[k] + sign * 0.3 * d / span * (b[k] - a[k]));
+        return [pull(before, -1), pull(after, 1)];
+    });
+    return 'M' + at(points[0]) + points.slice(1).map((p, i) =>
+        `C${at(controls[i][1])} ${at(controls[i + 1][0])} ${at(p)}`).join('');
+}
+
+/** Games back as the chart words it: the leader leads, level is 0. */
+function trendPhoneBackText(row) {
+    if (row.back === null) return '-';
+    return row.back || (row.place === 1 ? 'Lead' : 0);
+}
+
+/** The week being read: the one chosen, or the latest the app's picker has a result in. */
+function trendPhoneReading({ last, weeks }, first) {
+    if (trendPhoneWeek !== null) return Math.min(last, Math.max(first, trendPhoneWeek));
+    for (let week = last; week >= first; week--) {
+        if (!weeks[week][currentPicker] || weeks[week][currentPicker].that) return week;
+    }
+    return last;
+}
+
+const TREND_PHONE_WIDTH = 320;
+
+function trendPhoneFrame(last) {
+    const recent = trendPhoneRecent && last > TREND_PHONE_RECENT;
+    return {
+        recent,
+        first: recent ? last - TREND_PHONE_RECENT + 1 : 1,
+        // The whole season's axis, as on the desktop chart: the lines stop
+        // where the season has got to.
+        end: recent ? last : FIRST_PLAYOFF_WEEK - 1,
+        left: 36,
+        right: trendPhoneMode === 'pct' ? 8 : recent ? 114 : 70
+    };
+}
+
+function trendPhoneSvg(series, frame, reading) {
+    const back = trendPhoneMode === 'gb';
+    const { last, weeks } = series;
+    const { first, end, left, right, recent } = frame;
+    const width = TREND_PHONE_WIDTH;
+    const height = back ? 290 : 250;
+    const top = 10;
+    const bottom = height - 24;
+    const value = row => (back ? row.back : row.percentage);
+    const shown = weeks.slice(first);
+    const values = shown.flatMap(rows => Object.values(rows).map(value)).filter(v => v !== null);
+
+    let low, high, step;
+    if (back) {
+        low = 0;
+        const most = Math.max(...values, 1);
+        step = most > 16 ? 5 : most > 8 ? 3 : most > 3 ? 2 : 1;
+        high = Math.ceil(most / step) * step;
+    } else {
+        low = Math.min(...values);
+        high = Math.max(...values);
+        step = high - low > 50 ? 20 : high - low > 25 ? 10 : 5;
+        low = Math.floor(low / step) * step;
+        high = Math.ceil(high / step) * step;
+        if (high === low) { low = Math.max(0, low - step); high = Math.min(100, high + step); }
+    }
+    const x = week => left + (week - first) / (end - first) * (width - left - right);
+    const y = v => top + (back ? v - low : high - v) / (high - low) * (bottom - top);
+
+    let svg = '';
+    for (let v = low; v <= high; v += step) {
+        svg += `<line class="trend-grid" x1="${left}" x2="${back ? x(last) : width - right}" y1="${y(v)}" y2="${y(v)}"/>`
+            + `<text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${back ? v || 'Lead' : v + '%'}</text>`;
+    }
+    for (let week = first; week <= end; week++) {
+        if (!recent && week % 3 !== 1) continue;
+        svg += `<text x="${x(week)}" y="${height - 6}" text-anchor="middle">${week === first ? 'Wk ' : ''}${week}</text>`;
+    }
+    svg += `<line class="trend-reading" x1="${x(reading)}" x2="${x(reading)}" y1="${top}" y2="${bottom}"/>`;
+
+    // Greys first, then the tapped ones, then the app's picker on top.
+    const lit = name => name === currentPicker || trendPhoneAlso.has(name);
+    const layer = name => (name === currentPicker ? 2 : lit(name) ? 1 : 0);
+    const names = Object.keys(weeks[last]).sort((a, b) => layer(a) - layer(b));
+    const ends = [];
+    names.forEach(name => {
+        const points = [];
+        shown.forEach((rows, i) => {
+            const v = value(rows[name]);
+            if (v !== null) points.push([x(first + i), y(v)]);
+        });
+        if (!points.length) return;
+        const colour = CHART_COLORS[name];
+        svg += `<path class="trend-line${lit(name) ? ' lit' : ''}${name === currentPicker ? ' own' : ''}"`
+            + `${lit(name) ? ` stroke="${colour}"` : ''} d="${trendPhonePath(points, !back)}"/>`;
+        const now = value(weeks[reading][name]);
+        if (now !== null) {
+            svg += `<circle class="trend-dot" r="${lit(name) ? 5 : 3.5}" cx="${x(reading)}" cy="${y(now)}"`
+                + `${lit(name) ? ` fill="${colour}"` : ''}/>`;
+        }
+        ends.push({ name, y: points[points.length - 1][1], place: weeks[last][name].place });
+    });
+
+    if (back) {
+        // Names and numbers at the line ends, kept clear of each other and
+        // inside the plot.
+        const gap = 22;
+        ends.sort((a, b) => a.y - b.y || a.place - b.place);
+        ends.forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + gap); });
+        for (let i = ends.length - 1, floor = bottom; i >= 0; i--, floor -= gap) ends[i].y = Math.min(ends[i].y, floor);
+        const at = x(last) + 12;
+        ends.forEach(e => {
+            svg += `<g data-trend-who="${e.name}" role="button" tabindex="0" aria-pressed="${lit(e.name)}">`
+                + `<rect x="${at - 5}" y="${e.y - gap / 2}" width="${width - at + 5}" height="${gap}" fill="transparent"/>`
+                + (lit(e.name) ? `<circle r="3.5" cx="${at}" cy="${e.y}" fill="${CHART_COLORS[e.name]}"/>` : '')
+                + `<text class="trend-end${lit(e.name) ? ' lit' : ''}" x="${at + 7}" y="${e.y + 4}">${e.name}`
+                + `<tspan x="${width}" text-anchor="end">${trendPhoneBackText(weeks[reading][e.name])}</tspan></text></g>`;
+        });
+    }
+    return `<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${back ? 'Games back' : 'Win %'} by week">${svg}</svg>`;
+}
+
+/** The table under Win %: the week's order, records and what each picker went. */
+function trendPhoneListHtml(series, reading) {
+    const rows = getSortedPickers(series.weeks[reading]);
+    return `<div class="trend-phone-week"><span>After ${historyWeekName(reading)}</span><span>That wk</span></div>`
+        + rows.map(row => {
+            const lit = row.name === currentPicker || trendPhoneAlso.has(row.name);
+            const { that } = row;
+            const tone = !that || that.wins === that.losses ? '' : that.wins > that.losses ? ' positive' : ' negative';
+            const record = r => `${r.wins}-${r.losses}${r.pushes ? `-${r.pushes}` : ''}`;
+            return `<button data-trend-who="${row.name}" aria-pressed="${lit}" class="${lit ? 'lit' : ''}">`
+                + `<span class="trend-place">${row.place}</span>`
+                + `<span class="trend-name">${row.name}${lit ? `<i style="background:${CHART_COLORS[row.name]}"></i>` : ''}</span>`
+                + `<span class="trend-record">${record(row)}</span>`
+                + `<span>${formatPercent(row.percentage, 1)}</span>`
+                + `<span class="trend-that${tone}">${that ? record(that) : '-'}</span></button>`;
+        }).join('');
+}
+
+function renderTrendPhone(computed, category) {
+    const root = document.getElementById('trend-phone');
+    const plot = document.getElementById('trend-phone-plot');
+    const list = document.getElementById('trend-phone-list');
+    const controls = document.getElementById('trend-phone-controls');
+    if (!root || !plot || !list || !controls) return;
+    trendPhoneDrawn = { computed, category };
+    const series = trendPhoneSeries(computed, category);
+    if (!series.last) {
+        controls.innerHTML = list.innerHTML = '';
+        plot.innerHTML = '<p class="trend-phone-none">No weeks played yet</p>';
+        return;
+    }
+    const frame = trendPhoneFrame(series.last);
+    const reading = trendPhoneReading(series, frame.first);
+    const button = (attr, value, on, label) =>
+        `<button data-trend-${attr}="${value}" aria-pressed="${on}" class="subtab${on ? ' active' : ''}">${label}</button>`;
+    controls.innerHTML = `<div class="scope-toggle">`
+        + button('mode', 'pct', trendPhoneMode === 'pct', 'Win %')
+        + button('mode', 'gb', trendPhoneMode === 'gb', 'Games back') + '</div>'
+        + (series.last > TREND_PHONE_RECENT ? '<div class="scope-toggle">'
+            + button('span', 'season', !frame.recent, 'Season')
+            + button('span', 'recent', frame.recent, `Last ${TREND_PHONE_RECENT}`) + '</div>' : '');
+    plot.innerHTML = (trendPhoneMode === 'gb'
+        ? `<div class="trend-phone-week"><span></span><span>After ${historyWeekName(reading)}</span></div>` : '')
+        + trendPhoneSvg(series, frame, reading);
+    list.innerHTML = trendPhoneMode === 'pct' ? trendPhoneListHtml(series, reading) : '';
+}
+
+function redrawTrendPhone() {
+    if (trendPhoneDrawn) renderTrendPhone(trendPhoneDrawn.computed, trendPhoneDrawn.category);
+}
+
+/** A tap on one of the switches or a picker's name. */
+function trendPhoneTap({ trendMode, trendSpan, trendWho }) {
+    if (trendMode) {
+        trendPhoneMode = trendMode;
+    } else if (trendSpan) {
+        trendPhoneRecent = trendSpan === 'recent';
+    } else if (trendWho && trendWho !== currentPicker) {
+        if (!trendPhoneAlso.delete(trendWho)) trendPhoneAlso.add(trendWho);
+    } else {
+        return;
+    }
+    redrawTrendPhone();
+}
+
+/** The week under a finger or the mouse. */
+function readTrendPhoneAt(clientX) {
+    const svg = document.querySelector('#trend-phone-plot svg');
+    if (!svg || !trendPhoneDrawn) return;
+    const { last } = trendPhoneSeries(trendPhoneDrawn.computed, trendPhoneDrawn.category);
+    const { first, end, left, right } = trendPhoneFrame(last);
+    const box = svg.getBoundingClientRect();
+    const at = (clientX - box.left) / box.width * TREND_PHONE_WIDTH;
+    const week = Math.round(first + (at - left) / (TREND_PHONE_WIDTH - left - right) * (end - first));
+    const chosen = Math.min(last, Math.max(first, week));
+    if (chosen === trendPhoneWeek) return;
+    trendPhoneWeek = chosen;
+    redrawTrendPhone();
+}
+
+/** Wired once, on elements the redraws leave in place. */
+function setupTrendPhone() {
+    const root = document.getElementById('trend-phone');
+    const plot = document.getElementById('trend-phone-plot');
+    if (!root || !plot) return;
+    root.addEventListener('click', e => {
+        const target = e.target.closest('[data-trend-mode],[data-trend-span],[data-trend-who]');
+        if (target) trendPhoneTap(target.dataset);
+        else if (plot.contains(e.target)) readTrendPhoneAt(e.clientX);
+    });
+    root.addEventListener('keydown', e => {
+        const target = e.target.closest('g[data-trend-who]');
+        if (!target || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        trendPhoneTap(target.dataset);
+    });
+    // A sideways drag reads the weeks; an up-and-down one is the page's
+    // (touch-action: pan-y). Each redraw replaces the chart, so the plot
+    // around it holds the finger, not the line it landed on.
+    plot.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse' && !e.target.closest('[data-trend-who]')) plot.setPointerCapture(e.pointerId);
+    });
+    plot.addEventListener('pointermove', e => {
+        if (!e.target.closest('[data-trend-who]')) readTrendPhoneAt(e.clientX);
+    });
+}
+
 /**
  * One week's record in a category, shaped for renderStandingsTable. The same
  * engine as the season table over the one week, so the season is the sum of
@@ -10052,6 +10343,7 @@ function renderDashboard() {
 
     // TERTIARY: the charts, insights and patterns that sit with the records
     renderTrendChart(weeklyData, currentSubcategory);
+    renderTrendPhone(computed, currentSubcategory);
     // Lone wolf and consensus are both computed from picks + results, like the
     // standings are, so neither is behind the dashboardData gate that used to
     // blank the whole Insights panel. Group stats and favourites-vs-underdogs

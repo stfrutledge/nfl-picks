@@ -15,7 +15,8 @@ const PARSER = fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8');
 // charts.js draws with Chart.js, which there is none of here; every function
 // it defines is stubbed so renderDashboard can run through to the table.
 const CHART_STUBS = [...fs.readFileSync(path.join(__dirname, 'charts.js'), 'utf8')
-    .matchAll(/^(?:async )?function (\w+)\s*\(/gm)].map(m => `function ${m[1]}() {}`).join('\n');
+    .matchAll(/^(?:async )?function (\w+)\s*\(/gm)].map(m => `function ${m[1]}() {}`).join('\n')
+    + '\nconst CHART_COLORS = { Stephen: "#1", Sean: "#2", Dylan: "#3", Jason: "#4", Daniel: "#5", Cowherd: "#6" };';
 
 /** An element stub that remembers what it was given, class list included. */
 function node(id, written) {
@@ -99,6 +100,7 @@ function makeAppEnv() {
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
         setStandingsPhoneScope, toggleStandingsPhoneDetail, gamesBack,
+        trendPhoneSeries, trendPhonePath, trendPhoneTap,
         __appReady: () => {
             initialLoadComplete = true;
             setActiveCategory = async c => { currentCategory = c; };
@@ -112,6 +114,7 @@ function makeAppEnv() {
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
         __setState: s => {
             if ('allPicks' in s) allPicks = s.allPicks;
+            if ('currentPicker' in s) currentPicker = s.currentPicker;
             if ('currentWeek' in s) currentWeek = s.currentWeek;
             if ('currentSubcategory' in s) currentSubcategory = s.currentSubcategory;
         }
@@ -417,6 +420,52 @@ check('its dropdown picks the season, a week or a range', () => {
     assert.ok(api.__node('standings-phone-arrows').classList.contains('hidden'));
     api.setStandingsPhoneScope('season');
     assert.strictEqual(api.__scope(), 'season');
+});
+
+section('The season chart on a phone');
+
+check('each week is the season to that point, with place, games back and the week itself', () => {
+    const api = setup();
+    const { last, weeks } = api.trendPhoneSeries(api.calculateStatsForWeeks(1, 3, api.PICKERS_WITH_COWHERD), 'line');
+    assert.strictEqual(last, 2, 'stops at the last week played');
+    assert.strictEqual(rec(weeks[1].Stephen), '1-0-0');
+    assert.strictEqual(weeks[1].Sean.back, 1);
+    assert.strictEqual(weeks[1].Stephen.back, 0);
+    assert.strictEqual(rec(weeks[2].Stephen), '1-1-0');
+    assert.strictEqual(rec(weeks[2].Stephen.that), '0-1-0');
+    assert.strictEqual(weeks[2].Sean.that, null, 'he did not play week 2');
+    assert.strictEqual(weeks[2].Sean.back, 0.5);
+    assert.strictEqual(weeks[2].Cowherd, undefined, 'Blazin 5 only');
+});
+
+check('win % is curved, games back is straight and never goes past the Lead line', () => {
+    const { trendPhonePath } = setup();
+    const points = [[0, 10], [10, 40], [20, 10], [30, 10]];
+    assert.match(trendPhonePath(points, true), /C/);
+    assert.strictEqual(trendPhonePath(points, false), 'M0.0 10.0L10.0 40.0L20.0 10.0L30.0 10.0');
+});
+
+check('the table is under win % only, and the app\'s picker is the one in colour', () => {
+    const api = setup();
+    api.__setState({ currentPicker: 'Stephen' });
+    api.renderDashboard();
+    assert.match(api.__written['trend-phone-list'], /data-trend-who="Stephen" aria-pressed="true"/);
+    assert.match(api.__written['trend-phone-list'], /data-trend-who="Sean" aria-pressed="false"/);
+    assert.doesNotMatch(api.__written['trend-phone-plot'], /trend-end/, 'no names on the chart over a list of them');
+    api.trendPhoneTap({ trendWho: 'Sean' });
+    api.renderDashboard();
+    assert.match(api.__written['trend-phone-list'], /data-trend-who="Sean" aria-pressed="true"/, 'kept on a refresh');
+    api.trendPhoneTap({ trendMode: 'gb' });
+    assert.strictEqual(api.__written['trend-phone-list'], '');
+    assert.match(api.__written['trend-phone-plot'], /trend-end[\s\S]*Stephen[\s\S]*Lead/);
+    assert.doesNotMatch(api.__written['trend-phone-plot'], /NaN|undefined/);
+});
+
+check('nothing played yet draws no chart', () => {
+    const api = makeAppEnv();
+    api.__setState({ currentSubcategory: 'line', currentWeek: 1 });
+    api.renderDashboard();
+    assert.match(api.__written['trend-phone-plot'], /No weeks played yet/);
 });
 
 section('A week range is those weeks together');

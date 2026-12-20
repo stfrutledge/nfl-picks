@@ -1422,43 +1422,6 @@ header h1 {
     }
 }
 
-/* The phone week window: hidden on wide screens, where all weeks fit. */
-.chart-week-window {
-    display: none;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-@media (max-width: 700px) {
-    .chart-week-window {
-        display: flex;
-    }
-}
-
-.chart-window-nav {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.chart-window-nav.hidden {
-    display: none;
-}
-
-.chart-window-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-    min-width: 64px;
-    text-align: center;
-}
-
-.chart-window-arrow:disabled {
-    opacity: 0.35;
-    cursor: default;
-}
-
 .chart-zoom-btn {
     padding: 8px 14px;
     border-radius: 8px;
@@ -10450,5 +10413,188 @@ body.live-provisional #as-is-standings-table {
 
     .standings-phone-detail b:not(.pct) {
         color: var(--text-primary);
+    }
+}
+
+/* The season chart on a phone (renderTrendPhone). The Chart.js one stays
+   above 768px. */
+.trend-phone {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .trend-desktop {
+        display: none;
+    }
+
+    .trend-phone {
+        display: block;
+        max-width: 520px;
+        margin: 0 auto;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .trend-phone button {
+        border: 0;
+        background: none;
+        color: inherit;
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    .trend-phone-controls {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    /* The site's switch, tightened so the two fit side by side. */
+    .trend-phone-controls .scope-toggle.scope-toggle .subtab {
+        min-height: 36px;
+        padding: 6px 8px;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+
+    .trend-phone-controls .scope-toggle.scope-toggle {
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+    .trend-phone-plot {
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .trend-phone-plot svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .trend-phone-plot text {
+        font-size: 11px;
+        font-weight: 500;
+        fill: var(--text-light);
+    }
+
+    .trend-phone-plot .trend-end.lit {
+        font-weight: 700;
+        fill: var(--text-primary);
+    }
+
+    .trend-phone-plot g[data-trend-who] {
+        cursor: pointer;
+    }
+
+    .trend-grid {
+        stroke: var(--border-color);
+    }
+
+    .trend-reading {
+        stroke: var(--text-light);
+        stroke-dasharray: 3 3;
+    }
+
+    .trend-line {
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .trend-line:not(.lit) {
+        stroke: var(--text-light);
+        opacity: 0.4;
+    }
+
+    .trend-line.lit {
+        stroke-width: 2;
+    }
+
+    .trend-line.own {
+        stroke-width: 3;
+    }
+
+    .trend-dot {
+        stroke: var(--bg-primary);
+        stroke-width: 2;
+    }
+
+    .trend-dot:not([fill]) {
+        fill: var(--text-light);
+    }
+
+    .trend-phone-week {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .trend-phone-list:not(:empty) {
+        margin-top: 8px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .trend-phone-list button {
+        display: grid;
+        grid-template-columns: 18px 84px 1fr 54px 44px;
+        align-items: center;
+        width: 100%;
+        min-height: 38px;
+        padding: 0;
+        color: var(--text-primary);
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-align: right;
+    }
+
+    .trend-phone-list button.lit {
+        font-weight: 700;
+    }
+
+    .trend-phone-list .trend-place,
+    .trend-phone-list .trend-name {
+        text-align: left;
+    }
+
+    .trend-phone-list .trend-place,
+    .trend-phone-list .trend-that {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-light);
+    }
+
+    .trend-phone-list .trend-record {
+        font-weight: 500;
+        color: var(--text-secondary);
+    }
+
+    .trend-phone-list .trend-that.positive {
+        color: var(--accent-green);
+    }
+
+    .trend-phone-list .trend-that.negative {
+        color: var(--accent-red);
+    }
+
+    .trend-phone-list i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-left: 6px;
+        border-radius: 50%;
+    }
+
+    .trend-phone-none {
+        padding: 24px 0;
+        text-align: center;
+        color: var(--text-secondary);
     }
 }
