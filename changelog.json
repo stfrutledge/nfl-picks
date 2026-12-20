@@ -7,6 +7,7 @@
         "Standings: Best Week now only counts finished weeks, so one Thursday win no longer shows as someone's best week.",
         "Live: the As It Stands table now has a Games Back (GB) column, which moves with the games in progress. On a phone the record is now one column, so the whole table fits the screen.",
         "Live: the Move column is gone from the As It Stands table, and so is the line of small print under it.",
+        "Standings on a computer: Week Range now has the same week box as Individual Weeks, on its own row under the buttons.",
         "Standings charts on a phone: a new season chart. Your line is in colour and everyone else is grey until you tap their name. Switch between Win % and Games Back, or the season and the last 6 weeks, and drag across the chart to read any week.",
         "Phone: the Blazin' 5 / Line Picks / Straight Up switch on Standings and Live is now black like the header, and the Live tab's Season / This Week switch matches it.",
         "Computer: every switch on the site (Blazin' 5 / Line Picks / Straight Up, Season to Date / This Week, Individual Weeks and the rest) is now one style: a white bar with the chosen option in black.",

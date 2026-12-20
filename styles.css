@@ -6454,13 +6454,19 @@ body.live-provisional #as-is-standings-table {
     display: none;
 }
 
-/* Standings' Individual Weeks: Make Picks' week box, on its own row. */
+/* Standings' Individual Weeks and Week Range: Make Picks' week box, on its
+   own row under the pills. */
 .standings-week-box {
     flex: 1 1 100%;
 }
 
 .standings-week-box label {
     white-space: nowrap;
+}
+
+/* Week Range: a little more room between the From pair and the To pair. */
+#standings-range-selector label[for="standings-range-to"] {
+    margin-left: 8px;
 }
 
 .scope-week label {
