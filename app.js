@@ -9892,7 +9892,7 @@ function renderStandingsPhone(stats, { season = true, category = currentSubcateg
                 <td>${wins}-${losses}${pushes ? `-${pushes}` : ''}</td>
                 <td class="${pctCellClass(picker.percentage)}">${formatPercent(picker.percentage, 1)}</td>
                 <td>${back === null ? '-' : back}</td>
-                ${season ? `<td class="year-change ${changeClass}">${change.replace('%', '') || '-'}</td>`
+                ${season ? `<td class="year-change ${changeClass}">${change || '-'}</td>`
                 : `<td>${picker.totalPicks || 0}</td>`}
             </tr>${open ? `
             <tr class="standings-phone-detail"><td colspan="5"><div>

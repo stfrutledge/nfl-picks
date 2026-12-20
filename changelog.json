@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-20",
+      "items": [
+        "Standings on a phone: the vs 2025 column shows the % sign again (\u25b29.9%, not \u25b29.9)."
+      ]
+    },
+    {
       "date": "2026-12-18",
       "items": [
         "Standings on a phone: a tidier layout. The whole table now fits the screen with no sideways scroll, the weeks are one dropdown on the table, and there is a new Games Back (GB) column, and tapping a picker shows their picks, last 3 weeks and best week.",
