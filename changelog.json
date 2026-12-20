@@ -4,6 +4,8 @@
     {
       "date": "2026-12-20",
       "items": [
+        "Phone: the Blazin' 5 / Line Picks / Straight Up switch on Standings and Live is now black like the header, and the Live tab's Season / This Week switch matches it.",
+        "Computer: every switch on the site (Blazin' 5 / Line Picks / Straight Up, Season to Date / This Week, Individual Weeks and the rest) is now one style: a white bar with the chosen option in black.",
         "Standings on a phone: the vs 2025 column shows the % sign again (\u25b29.9%, not \u25b29.9)."
       ]
     },
@@ -11,9 +13,7 @@
       "date": "2026-12-18",
       "items": [
         "Standings on a phone: a tidier layout. The whole table now fits the screen with no sideways scroll, the weeks are one dropdown on the table, and there is a new Games Back (GB) column, and tapping a picker shows their picks, last 3 weeks and best week.",
-        "Live on a phone: the Blazin' 5 / Line Picks / Straight Up buttons match the new Standings ones.",
-        "Phone: the Blazin' 5 / Line Picks / Straight Up switch on Standings and Live is now black like the header, and the Live tab's Season / This Week switch matches it.",
-        "Computer: every switch on the site (Blazin' 5 / Line Picks / Straight Up, Season to Date / This Week, Individual Weeks and the rest) is now one style: a white bar with the chosen option in black."
+        "Live on a phone: the Blazin' 5 / Line Picks / Straight Up buttons match the new Standings ones."
       ]
     },
     {
