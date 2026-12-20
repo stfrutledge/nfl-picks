@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=b3257163">
+    <link rel="stylesheet" href="styles.css?v=4db8c377">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -375,21 +375,23 @@
                              row above and the wide table are for desktops. -->
                         <div class="standings-phone" id="standings-phone">
                             <div class="standings-phone-bar">
-                                <select id="standings-phone-scope" class="standings-phone-select" aria-label="Weeks covered"></select>
-                                <div class="standings-phone-range hidden" id="standings-phone-range">
-                                    <select id="standings-phone-from" class="standings-phone-select" aria-label="From week"></select>
-                                    <span>to</span>
-                                    <select id="standings-phone-to" class="standings-phone-select" aria-label="To week"></select>
-                                </div>
                                 <div class="standings-phone-arrows hidden" id="standings-phone-arrows">
                                     <button id="standings-phone-prev-btn" aria-label="Go to previous week">&#8592;</button>
                                     <button id="standings-phone-next-btn" aria-label="Go to next week">&#8594;</button>
                                 </div>
+                                <span class="standings-phone-pill"><select id="standings-phone-scope" class="standings-phone-select" aria-label="Weeks covered"></select></span>
+                                <div class="standings-phone-range standings-phone-pill hidden" id="standings-phone-range">
+                                    <select id="standings-phone-from" class="standings-phone-select" aria-label="From week"></select>
+                                    <span>to</span>
+                                    <select id="standings-phone-to" class="standings-phone-select" aria-label="To week"></select>
+                                </div>
                             </div>
-                            <table class="standings-phone-table" id="standings-phone-table">
-                                <thead id="standings-phone-head"></thead>
-                                <tbody id="standings-phone-body"></tbody>
-                            </table>
+                            <div class="standings-phone-card">
+                                <table class="standings-phone-table" id="standings-phone-table">
+                                    <thead id="standings-phone-head"></thead>
+                                    <tbody id="standings-phone-body"></tbody>
+                                </table>
+                            </div>
                         </div>
                         <div class="standings-table-container">
                             <table class="standings-table" id="standings-table">
@@ -1052,6 +1054,6 @@
     <script src="charts.js?v=dce22849"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=c7273e33"></script>
+    <script src="app.js?v=680ee018"></script>
 </body>
 </html>

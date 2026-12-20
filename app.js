@@ -9855,7 +9855,7 @@ function renderStandingsPhone(stats, { season = true, category = currentSubcateg
         const open = season && standingsPhoneOpen === picker.name;
         return `
             <tr class="${places[picker.name] === 1 ? 'leader' : ''}"${season ? ` data-phone-picker="${picker.name}"` : ''}>
-                <td class="picker-name"><span class="standings-phone-place">${places[picker.name]}</span>${season
+                <td class="picker-name">${season
                     ? `<button aria-expanded="${open}">${picker.name}</button>` : picker.name}</td>
                 <td>${wins}-${losses}${pushes ? `-${pushes}` : ''}</td>
                 <td class="${pctCellClass(picker.percentage)}">${formatPercent(picker.percentage, 1)}</td>
