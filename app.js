@@ -6872,8 +6872,6 @@ function renderLiveTab() {
     const section = document.getElementById('live-section');
     if (!section) return;
 
-    const view = LIVE_SUBCATEGORIES[liveSubcategory];
-
     // No title repeats the choices: the sub-tab strip says what is counted
     // and the pills beside "As It Stands" say over what period (December
     // 2026, the owner's ask - a title naming both sat between two rows of
@@ -6882,13 +6880,8 @@ function renderLiveTab() {
         btn.classList.toggle('active', btn.dataset.liveScope === liveScope);
     });
 
-    // What the table counts, for the sub-tab and the scope.
-    const note = document.getElementById('as-is-note');
-    if (note) {
-        note.textContent = liveScope === 'week'
-            ? `This week’s ${view.picks} only${view.which || ''}, with games in progress counted as they stand.`
-            : `Season ${view.picks}${view.which || ''}, with games in progress counted as they stand.`;
-    }
+    // No line under the table saying what it counts (December 2026, the
+    // owner's ask): the sub-tab strip and the period pills already say it.
 
     renderAsIsStandings(liveSubcategory);
     updateProvisionalIndicator();

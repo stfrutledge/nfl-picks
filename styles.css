@@ -8124,10 +8124,6 @@ body.live-provisional #as-is-standings-table {
     color: var(--text-secondary);
 }
 
-.as-is-note-below {
-    margin: 10px 0 0;
-}
-
 
 .live-games-list {
     display: grid;

@@ -1565,24 +1565,8 @@ check('no title repeats the buttons: "As It Stands" carries the period pills', (
     assert.match(head, /section-header-title">As It Stands</);
     assert.match(head, /data-live-scope="season"/, 'the period pills sit on the heading');
     assert.match(head, /data-live-scope="week"/);
-    assert.ok(live.indexOf('id="as-is-note"') > live.indexOf('as-is-group-table'), 'the note sits under the tables');
-});
-
-check('the line under the toggle is worded for the view', () => {
-    const api = twoWeeks();
-    api.renderLiveTab();
-    assert.strictEqual(api.__written['as-is-note:text'],
-        'Season Blazin’ 5, with games in progress counted as they stand.');
-    api.setLiveScope('week');
-    assert.strictEqual(api.__written['as-is-note:text'],
-        'This week’s Blazin’ 5 only, with games in progress counted as they stand.');
-    api.setLiveSubcategory('line');
-    assert.strictEqual(api.__written['as-is-note:text'],
-        'This week’s line picks only, starred or not, with games in progress counted as they stand.');
-    api.setLiveScope('season');
-    api.setLiveSubcategory('winner');
-    assert.strictEqual(api.__written['as-is-note:text'],
-        'Season straight-up picks, with games in progress counted as they stand.');
+    // December 2026: no line under the tables repeating what they count.
+    assert.ok(!live.includes('as-is-note'), 'no note under the tables');
 });
 
 check('the title no longer says "(As it stands)"', () => {
@@ -1595,8 +1579,7 @@ check('the scope survives a score refresh and a sub-tab switch', () => {
     api.setLiveScope('week');
     api.renderLiveTab();                 // what every live poll does
     api.setLiveSubcategory('line');
-    assert.strictEqual(api.__written['as-is-note:text'],
-        'This week’s line picks only, starred or not, with games in progress counted as they stand.');
+    assert.deepStrictEqual(cells(stephenRow(api)).slice(0, 3), ['0', '1', '0'], 'still This Week');
 });
 
 check('an unknown scope is ignored', () => {
