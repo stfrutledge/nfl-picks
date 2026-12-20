@@ -6481,8 +6481,16 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* On the Standings tab the row sits directly over the table it scopes. */
+/* The same spacing as the Live tab's heading row (12px below it), so the
+   pills and the table sit at the same height on both tabs. */
 .standings-scope-row {
     padding: 0 0 12px;
+}
+
+/* The scope pills sit on the right, as on the Live tab (December 2026, the
+   owner's ask); a week box still takes its own full row under them. */
+.standings-scope-row .scope-toggle {
+    margin-left: auto;
 }
 
 .history-season-row .season-selector {
@@ -7366,9 +7374,10 @@ body.live-provisional #as-is-standings-table {
     background: none;
     border: none;
     border-radius: 0;
-    /* Matches the 30px the section already leaves below the table. Without a
-       heading or a frame the table otherwise sits flush on the subtab bar. */
-    margin-top: 30px;
+    /* Without a heading or a frame the table otherwise sits flush on the
+       subtab bar. 16px, as the Live tab leaves (December 2026, the owner
+       asked for less than the 30px it was). */
+    margin-top: 16px;
 }
 
 .performance-insights-section .consolidated-content {
@@ -8094,7 +8103,7 @@ body.live-provisional #as-is-standings-table {
    carries information: the live status. */
 
 .live-section {
-    padding: 30px 40px;
+    padding: 16px 40px 30px;
 }
 
 .live-title {
@@ -8119,7 +8128,7 @@ body.live-provisional #as-is-standings-table {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 8px 0;
+    padding: 0;
     margin-bottom: 12px;
 }
 
