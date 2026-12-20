@@ -10598,3 +10598,54 @@ body.live-provisional #as-is-standings-table {
         color: var(--text-secondary);
     }
 }
+
+/* The Live tab's table on a phone (December 2026): the record in one column
+   and no Total, so GB and Move are on screen without a sideways scroll. */
+.as-is-narrow {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    #live-section .as-is-wide {
+        display: none;
+    }
+
+    #live-section th.as-is-narrow,
+    #live-section td.as-is-narrow {
+        display: table-cell;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #live-section td.as-is-narrow {
+        font-size: 0.78rem;
+    }
+
+    /* The group's record is longer than any picker's, whose column it has
+       to keep: it runs into the space beside "Group", not over the win %. */
+    .as-is-group-record {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    #live-section .as-is-name-cell {
+        gap: 6px;
+    }
+
+    #live-section span.as-is-narrow {
+        display: inline;
+    }
+
+    #as-is-standings-table th,
+    #as-is-standings-table .as-is-row > td,
+    #as-is-group-table td {
+        padding-left: 3px;
+        padding-right: 3px;
+    }
+
+    #as-is-standings-table th:first-child,
+    #as-is-standings-table .as-is-row > td:first-child,
+    #as-is-group-table td:first-child {
+        padding-left: 10px;
+    }
+}

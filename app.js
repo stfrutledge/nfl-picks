@@ -9306,6 +9306,16 @@ function yearChangeFor(currentRecord, priorRecord) {
 }
 
 /**
+ * Whether every game of one of this season's weeks is over. A week behind the
+ * current one always is, so a game never played cannot hold it open for ever.
+ */
+function weekIsComplete(week) {
+    if (week < CURRENT_NFL_WEEK) return true;
+    const games = NFL_GAMES_BY_WEEK[week] || [];
+    return games.length > 0 && games.every(game => getGameResult(game, NFL_RESULTS_BY_WEEK[week]));
+}
+
+/**
  * Shape one category of calculateStatsForWeeks output for renderStandingsTable.
  * category is 'line', 'blazin', 'winner' or 'ou'.
  *
@@ -9353,7 +9363,8 @@ function standingsFromComputed(computed, category, prior = null) {
                 losses: n.losses + w.record.losses
             }), { wins: 0, losses: 0 }))
             : null;
-        const best = weekly.reduce((b, w) => (b === null || w.pct > b.pct ? w : b), null);
+        // Finished weeks only: one Thursday win is not a best week.
+        const best = weekly.filter(w => weekIsComplete(w.week)).reduce((b, w) => (b === null || w.pct > b.pct ? w : b), null);
 
         out[picker] = {
             name: picker,
@@ -12732,6 +12743,18 @@ function slideAsIsRows(tbody, before) {
  * lookalike that drifts from it - and passes its own category, since it is
  * always the Blazin' 5 one whatever the Standings tab happens to be showing.
  */
+/** W-L, with the pushes when there are any: the as-is table's Record on a phone. */
+function asIsRecordText(record) {
+    return `${record.wins || 0}-${record.losses || 0}${record.pushes ? `-${record.pushes}` : ''}`;
+}
+
+/** The win %, to two places on a desktop and one on a phone, where it has to fit. */
+function asIsPctHtml(percentage) {
+    if (typeof percentage !== 'number') return '-';
+    return `<span class="as-is-wide">${percentage.toFixed(2)}%</span>`
+        + `<span class="as-is-narrow">${percentage.toFixed(1)}%</span>`;
+}
+
 /**
  * The Group line: a table of its own under the as-is table, with no header,
  * holding the five pickers added together over the table's weeks
@@ -12745,8 +12768,6 @@ function renderAsIsGroupTable(record, showMove, inPlay = null) {
         tbody.innerHTML = '';
         return;
     }
-    const pct = typeof record.percentage === 'number'
-        ? record.percentage.toFixed(2) + '%' : '-';
     // The games in play, as they stand, in the same box the pickers' rows have.
     const tone = weekRecordTone(inPlay);
     const box = inPlay && weekRecordInPlay(inPlay) ? `
@@ -12757,11 +12778,13 @@ function renderAsIsGroupTable(record, showMove, inPlay = null) {
             <td class="picker-name"><div class="as-is-name-cell">
                 <span class="as-is-name">Group</span>${box}
             </div></td>
-            <td>${record.wins}</td>
-            <td>${record.losses}</td>
-            <td>${record.pushes}</td>
-            <td class="${pctCellClass(record.percentage)}">${pct}</td>
-            <td>${record.totalPicks}</td>
+            <td class="as-is-wide">${record.wins}</td>
+            <td class="as-is-wide">${record.losses}</td>
+            <td class="as-is-wide">${record.pushes}</td>
+            <td class="as-is-narrow"><div class="as-is-group-record">${asIsRecordText(record)}</div></td>
+            <td class="${pctCellClass(record.percentage)}">${asIsPctHtml(record.percentage)}</td>
+            <td></td>
+            <td class="as-is-wide">${record.totalPicks}</td>
             ${showMove ? '<td></td>' : ''}
         </tr>
     `;
@@ -12785,8 +12808,10 @@ function syncAsIsGroupColumns() {
     if (box?.clientWidth) box.style.setProperty('--as-is-view', `${box.clientWidth}px`);
     if (!main || !group || !cols) return;
     const widths = [...main.querySelectorAll('thead th')]
-        .map(th => th.getBoundingClientRect().width);
-    if (!widths.length || widths.every(w => w === 0)) return;
+        .map(th => th.getBoundingClientRect().width)
+        // A column hidden at this width is hidden in the Group table too.
+        .filter(w => w > 0);
+    if (!widths.length) return;
     cols.innerHTML = widths.map(w => `<col style="width:${w}px">`).join('');
     group.style.width = main.getBoundingClientRect().width + 'px';
 }
@@ -12867,11 +12892,13 @@ function renderStandingsTable(stats, {
         thead.innerHTML = `
             <tr>
                 <th>Picker</th>
-                <th>Win</th>
-                <th>Loss</th>
-                <th>Push</th>
+                <th class="as-is-wide">Win</th>
+                <th class="as-is-wide">Loss</th>
+                <th class="as-is-wide">Push</th>
+                <th class="as-is-narrow">Record</th>
                 <th>%</th>
-                <th>Total</th>
+                <th title="Games back">GB</th>
+                <th class="as-is-wide">Total</th>
                 ${showMove ? '<th title="Position change since the end of last week">Move</th>' : ''}
             </tr>
         `;
@@ -12881,8 +12908,6 @@ function renderStandingsTable(stats, {
         const before = asIsRowPositions(tbody, `${category}|${showMove}`);
 
         tbody.innerHTML = sorted.map((picker, index) => {
-            const pct = typeof picker.percentage === 'number'
-                ? picker.percentage.toFixed(2) + '%' : '-';
             const move = positionChange ? positionChange[picker.name] : null;
             const open = asIsExpanded.has(picker.name);
             // The games in play, as they stand, in a box beside the name. A div inside the
@@ -12903,16 +12928,18 @@ function renderStandingsTable(stats, {
                     <td class="picker-name"><div class="as-is-name-cell">
                         <span class="as-is-name">${picker.name}</span>${week}
                     </div></td>
-                    <td>${picker.wins || 0}</td>
-                    <td>${picker.losses || 0}</td>
-                    <td>${picker.pushes || 0}</td>
-                    <td class="${pctCellClass(picker.percentage)}">${pct}</td>
-                    <td>${picker.totalPicks || 0}</td>
+                    <td class="as-is-wide">${picker.wins || 0}</td>
+                    <td class="as-is-wide">${picker.losses || 0}</td>
+                    <td class="as-is-wide">${picker.pushes || 0}</td>
+                    <td class="as-is-narrow">${asIsRecordText(picker)}</td>
+                    <td class="${pctCellClass(picker.percentage)}">${asIsPctHtml(picker.percentage)}</td>
+                    <td class="games-back">${gamesBack(sorted[0], picker) ?? '-'}</td>
+                    <td class="as-is-wide">${picker.totalPicks || 0}</td>
                     ${showMove ? `<td class="position-move">${formatPositionMove(move)}</td>` : ''}
                 </tr>
                 ${open ? `
                 <tr class="team-details-row" data-picker-detail="${picker.name}">
-                    <td colspan="${showMove ? 7 : 6}">
+                    <td colspan="${showMove ? 9 : 8}">
                         <div class="team-details-container">${asIsPickDetail(picker.name)}</div>
                     </td>
                 </tr>` : ''}

@@ -315,7 +315,7 @@ Which rows are open lives in `asIsExpanded`, **outside the render**: the table i
 
 **Season to Date / This Week.** A toggle above the table (`liveScope`, `setLiveScope`, the same `.scope-toggle` as the Standings tab) switches it between the season to date and the current week alone, both with games in progress counted as they stand. This Week is the same engine over `currentWeek` only, and drops the Move column (`showMove: false`): Move is a place in the season table against last week's, which one week does not have. The scope is module state, so the 30s score refresh keeps it.
 
-**The as-is column set is the record plus a Move.** Last 3-Wk, Best Week and Year Chg describe the shape of a season, which says nothing about where an afternoon is heading. Move is the position now — live games counted as they stand — against the table as it finished **last week**, from `asIsPositionChange()`. Equal records share a place (`rankStandings`), or five pickers level on 0-0 get five arbitrary places and the season's first result reads as a four-place climb. A dash covers both "level" and "nothing to compare against", which is every row in week 1.
+**The as-is column set is the record, GB and a Move.** GB (December 2026, the owner's ask) is `gamesBack`, as on the phone Standings table, with games in progress counted as they stand; it is on both scopes, and blank on the Group line, which is behind nobody. On a phone the record is one column and Total is dropped (`.as-is-wide` / `.as-is-narrow` cells, CSS choosing), so GB and Move are on screen without a sideways scroll. Last 3-Wk, Best Week and Year Chg describe the shape of a season, which says nothing about where an afternoon is heading. Move is the position now — live games counted as they stand — against the table as it finished **last week**, from `asIsPositionChange()`. Equal records share a place (`rankStandings`), or five pickers level on 0-0 get five arbitrary places and the season's first result reads as a four-place climb. A dash covers both "level" and "nothing to compare against", which is every row in week 1.
 
 **The Group line** (November 2026, the owner's ask) is a table of its own under the as-is table, in its own box with no header (`#as-is-group-table`, `renderAsIsGroupTable`): the five pickers' records added together over the same weeks as the table (Season to Date or This Week), games in progress counted as they stand, **never Cowherd** (`asIsGroupRecord`, drawn by `asIsGroupRowHtml`). It has the same live W-L-P box as the pickers' rows, the five pickers' games in play added up (`sumGroupRecords` over `asIsWeekRecord`). Two tables cannot share columns, so `syncAsIsGroupColumns` copies the header's widths onto its `<colgroup>` (table-layout fixed) on every render and resize, and on a phone each box's sideways scroll is copied to the other (`wireAsIsGroupTable`).
 
@@ -464,6 +464,10 @@ Without it he scored 0-0 for last season and `yearChangeFor()` read that as "no
 comparison", so his was the one row with a permanently blank Year Chg while the
 data sat in the same archive file. An archive with no Cowherd block still leaves
 him blank, which is the honest answer rather than a fabricated 0%.
+
+### Best Week
+
+**Finished weeks only** (December 2026, the owner's ask): the current week joins once every game in it has a result (`weekIsComplete`). Before, a Thursday 1-0 was everybody's best week until Sunday. A week behind the current one always counts.
 
 ### Last 3-Wk
 

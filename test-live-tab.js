@@ -1069,7 +1069,18 @@ check('clicking it again closes it', () => {
 
 section('The as-is table carries a position change, and little else');
 
-check('the column set is the record and the move', () => {
+check('games back counts a game in progress as it stands', () => {
+    const games = [game(1, 'Rams', 'Seahawks', { status: 'STATUS_IN_PROGRESS', awayScore: 20, homeScore: 24 })];
+    const api = setup({
+        games, withDom: true,
+        picks: { Stephen: { rams_seahawks: b5('home') }, Sean: { rams_seahawks: b5('away') } }
+    });
+    api.renderAsIsStandings();
+    const sean = (api.__written['as-is-standings-body'] || '').split('as-is-name">Sean<')[1] || '';
+    assert.match(sean, /games-back">1</, 'a game behind Stephen while this score holds');
+});
+
+check('the column set is the record, games back and the move', () => {
     const games = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
     const api = setup({
         games, withDom: true,
@@ -1078,7 +1089,7 @@ check('the column set is the record and the move', () => {
     });
     api.renderAsIsStandings();
     const head = api.__written['#as-is-standings-table thead'] || '';
-    ['Picker', 'Win', 'Loss', 'Push', '%', 'Total', 'Move'].forEach(col =>
+    ['Picker', 'Win', 'Loss', 'Push', 'Record', '%', 'GB', 'Total', 'Move'].forEach(col =>
         assert.ok(head.includes(`>${col}<`), `${col} is a column`));
     ['Last 3-Wk', 'Best Week', 'Year Chg'].forEach(col =>
         assert.ok(!head.includes(col), `${col} is not`));

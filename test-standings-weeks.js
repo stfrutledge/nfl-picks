@@ -100,7 +100,7 @@ function makeAppEnv() {
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
         setStandingsPhoneScope, toggleStandingsPhoneDetail, gamesBack,
-        trendPhoneSeries, trendPhonePath, trendPhoneTap,
+        weekIsComplete, trendPhoneSeries, trendPhonePath, trendPhoneTap,
         __appReady: () => {
             initialLoadComplete = true;
             setActiveCategory = async c => { currentCategory = c; };
@@ -420,6 +420,21 @@ check('its dropdown picks the season, a week or a range', () => {
     assert.ok(api.__node('standings-phone-arrows').classList.contains('hidden'));
     api.setStandingsPhoneScope('season');
     assert.strictEqual(api.__scope(), 'season');
+});
+
+check('best week waits for the week to finish', () => {
+    const api = setup();
+    const week = 40;    // ahead of the current week, whatever the date
+    api.NFL_GAMES_BY_WEEK[week] = [finalGame(1, 'Rams', 'Seahawks', 20, 24), game(2, 'Bills', 'Chiefs')];
+    const record = (wins, losses) => ({ wins, losses, pushes: 0 });
+    const best = () => api.standingsFromComputed({
+        Stephen: { line: record(1, 0), byWeek: [{ week, line: record(1, 0) }] }
+    }, 'line').Stephen.bestWeek;
+    assert.strictEqual(api.weekIsComplete(week), false);
+    assert.strictEqual(best(), '', 'one game in is not a best week');
+    api.NFL_GAMES_BY_WEEK[week][1] = finalGame(2, 'Bills', 'Chiefs', 30, 20);
+    assert.strictEqual(best(), '40 (1-0)');
+    assert.strictEqual(api.weekIsComplete(41), false, 'nor is a week with no games loaded');
 });
 
 section('The season chart on a phone');
