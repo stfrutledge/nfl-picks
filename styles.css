@@ -888,17 +888,23 @@ header h1 {
     color: var(--text-primary);
 }
 
-.subtab-track .subtab.active,
 .scope-toggle:not(.guess-modes) .subtab.active {
     background: #000;
     color: #fff;
 }
 
 /* Black on a dark page would vanish: the chosen option turns white. */
-[data-theme="dark"] .subtab-track .subtab.active,
 [data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab.active {
     background: #f5f5f5;
     color: #000;
+}
+
+/* The record strip (Blazin' 5 / Line Picks / Straight Up): the chosen one
+   in the site's green, the Make Picks tab's (December 2026, the owner's ask). */
+.subtab-track .subtab.active,
+[data-theme="dark"] .subtab-track .subtab.active {
+    background: var(--accent-green);
+    color: #fff;
 }
 
 /* Leaderboard - Card Grid */
@@ -10134,9 +10140,10 @@ body.live-provisional #as-is-standings-table {
     }
 
     /* Black, like the header above it (December 2026, the owner's pick of
-       five styles): heavy uppercase labels, the chosen record cut out in
-       white. The Live tab's Season / This Week switch below is the same
-       black with green for the chosen one, so the two read as one set. */
+       five styles): heavy uppercase labels, the chosen record in the site's
+       green (the owner's ask, it was white). The Live tab's Season / This
+       Week switch below is the same black with green for the chosen one, so
+       the two read as one set. */
     .standings-subtabs .subtab-track {
         display: contents;
     }
@@ -10169,8 +10176,8 @@ body.live-provisional #as-is-standings-table {
 
     .standings-subtabs .subtab.active,
     [data-theme="dark"] .standings-subtabs .subtab.active {
-        background: #fff;
-        color: #000;
+        background: var(--accent-green);
+        color: #fff;
         box-shadow: none;
     }
 
