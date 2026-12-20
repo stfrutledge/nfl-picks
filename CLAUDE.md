@@ -465,7 +465,7 @@ him blank, which is the honest answer rather than a fabricated 0%.
 
 ### Best Week
 
-**Finished weeks only** (December 2026, the owner's ask): the current week joins once every game in it has a result (`weekIsComplete`). Before, a Thursday 1-0 was everybody's best week until Sunday. A week behind the current one always counts.
+**A week counts once the picker's picks in it are decided** (December 2026, the owner's ask): the current week joins a picker's Best Week in a category once every game they picked in that category has a result (`picksComplete`), so five finished Blazin' 5 games count on Sunday afternoon whatever else is still on. Before, a Thursday 1-0 was everybody's best week until Sunday; waiting for the whole week was tried for a day and was too late. A week behind the current one always counts.
 
 ### Last 3-Wk
 

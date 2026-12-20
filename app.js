@@ -9235,14 +9235,29 @@ function yearChangeFor(currentRecord, priorRecord) {
     return (delta > 0 ? '\u25b2' : '\u25bc') + size;
 }
 
+/** Whether a pick has a side in a category ('line', 'blazin', 'winner' or 'ou'). */
+const PICK_IN_CATEGORY = {
+    line: pick => Boolean(pick.line),
+    blazin: pick => Boolean(pick.line && pick.blazin),
+    winner: pick => Boolean(pick.winner),
+    ou: pick => Boolean(pick.overUnder)
+};
+
 /**
- * Whether every game of one of this season's weeks is over. A week behind the
- * current one always is, so a game never played cannot hold it open for ever.
+ * Whether every pick a picker made in a category in one of this season's
+ * weeks has a result: their five Blazin' 5 games, say, whatever else is still
+ * to play. A week behind the current one always is, so a game never played
+ * cannot hold it open for ever.
  */
-function weekIsComplete(week) {
+function picksComplete(week, picker, category) {
     if (week < CURRENT_NFL_WEEK) return true;
-    const games = NFL_GAMES_BY_WEEK[week] || [];
-    return games.length > 0 && games.every(game => getGameResult(game, NFL_RESULTS_BY_WEEK[week]));
+    const games = getGamesForWeekAndSeason(week, CURRENT_SEASON) || [];
+    const results = getResultsForWeekAndSeason(week, CURRENT_SEASON);
+    const picks = (getPicksForWeekAndSeason(week, CURRENT_SEASON) || {})[picker];
+    const cached = (weeklyPicksCache[week] || weeklyPicksCache[String(week)])?.picks?.[picker];
+    const inCategory = PICK_IN_CATEGORY[category] || (() => false);
+    return games.every(game =>
+        !inCategory(pickFromSources(game, picks, cached)) || getGameResult(game, results));
 }
 
 /**
@@ -9293,8 +9308,9 @@ function standingsFromComputed(computed, category, prior = null) {
                 losses: n.losses + w.record.losses
             }), { wins: 0, losses: 0 }))
             : null;
-        // Finished weeks only: one Thursday win is not a best week.
-        const best = weekly.filter(w => weekIsComplete(w.week)).reduce((b, w) => (b === null || w.pct > b.pct ? w : b), null);
+        // Only a week whose picks are all decided: one Thursday win is not a
+        // best week, but five Blazin' 5 games finished are, whatever else is on.
+        const best = weekly.filter(w => picksComplete(w.week, picker, category)).reduce((b, w) => (b === null || w.pct > b.pct ? w : b), null);
 
         out[picker] = {
             name: picker,

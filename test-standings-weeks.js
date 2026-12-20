@@ -100,7 +100,7 @@ function makeAppEnv() {
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
         setStandingsPhoneScope, toggleStandingsPhoneDetail, gamesBack,
-        weekIsComplete, trendPhoneSeries, trendPhonePath, trendPhoneTap,
+        picksComplete, trendPhoneSeries, trendPhonePath, trendPhoneTap,
         __appReady: () => {
             initialLoadComplete = true;
             setActiveCategory = async c => { currentCategory = c; };
@@ -422,19 +422,22 @@ check('its dropdown picks the season, a week or a range', () => {
     assert.strictEqual(api.__scope(), 'season');
 });
 
-check('best week waits for the week to finish', () => {
+check('best week waits for that picker\'s picks in that record to finish, not the week', () => {
     const api = setup();
     const week = 40;    // ahead of the current week, whatever the date
     api.NFL_GAMES_BY_WEEK[week] = [finalGame(1, 'Rams', 'Seahawks', 20, 24), game(2, 'Bills', 'Chiefs')];
+    api.__setState({ allPicks: { [week]: {
+        Stephen: { rams_seahawks: { line: 'home', blazin: true }, bills_chiefs: { line: 'home' } }
+    } } });
     const record = (wins, losses) => ({ wins, losses, pushes: 0 });
-    const best = () => api.standingsFromComputed({
-        Stephen: { line: record(1, 0), byWeek: [{ week, line: record(1, 0) }] }
-    }, 'line').Stephen.bestWeek;
-    assert.strictEqual(api.weekIsComplete(week), false);
-    assert.strictEqual(best(), '', 'one game in is not a best week');
+    const best = category => api.standingsFromComputed({
+        Stephen: { [category]: record(1, 0), byWeek: [{ week, [category]: record(1, 0) }] }
+    }, category).Stephen.bestWeek;
+    assert.strictEqual(best('blazin'), '40 (1-0)', 'his one Blazin’ 5 game is over');
+    assert.strictEqual(best('line'), '', 'his Bills-Chiefs line pick is still to play');
+    assert.strictEqual(api.picksComplete(week, 'Sean', 'line'), true, 'nothing picked is nothing to wait for');
     api.NFL_GAMES_BY_WEEK[week][1] = finalGame(2, 'Bills', 'Chiefs', 30, 20);
-    assert.strictEqual(best(), '40 (1-0)');
-    assert.strictEqual(api.weekIsComplete(41), false, 'nor is a week with no games loaded');
+    assert.strictEqual(best('line'), '40 (1-0)');
 });
 
 section('The season chart on a phone');
