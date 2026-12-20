@@ -8128,15 +8128,6 @@ body.live-provisional #as-is-standings-table {
     margin: 10px 0 0;
 }
 
-.standings-table .position-move {
-    text-align: center;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.move-up { color: var(--accent-green); }
-.move-down { color: var(--accent-red); }
-.move-none { color: var(--text-light); font-weight: 400; }
 
 .live-games-list {
     display: grid;
@@ -10600,7 +10591,7 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* The Live tab's table on a phone (December 2026): the record in one column
-   and no Total, so GB and Move are on screen without a sideways scroll. */
+   and no Total, so GB is on screen without a sideways scroll. */
 .as-is-narrow {
     display: none;
 }

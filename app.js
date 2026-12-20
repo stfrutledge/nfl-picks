@@ -6882,14 +6882,12 @@ function renderLiveTab() {
         btn.classList.toggle('active', btn.dataset.liveScope === liveScope);
     });
 
-    // What the table counts, for the sub-tab and the scope. This Week has no
-    // Move column, so its line says nothing about one.
+    // What the table counts, for the sub-tab and the scope.
     const note = document.getElementById('as-is-note');
     if (note) {
         note.textContent = liveScope === 'week'
             ? `This week’s ${view.picks} only${view.which || ''}, with games in progress counted as they stand.`
-            : `Season ${view.picks}${view.which || ''}, with games in progress counted as they stand. `
-                + 'Move is against the end of last week.';
+            : `Season ${view.picks}${view.which || ''}, with games in progress counted as they stand.`;
     }
 
     renderAsIsStandings(liveSubcategory);
@@ -8391,19 +8389,6 @@ function asIsPickDetail(picker, category = liveSubcategory) {
 }
 
 /**
- * A position change as a cell: up, down, or nothing to say.
- *
- * A dash for both "level" and "no last week to compare against" - the
- * difference between them is not worth a second symbol, and in week 1 every
- * row is the second case.
- */
-function formatPositionMove(move) {
-    if (!move) return '<span class="move-none">&ndash;</span>';
-    return `<span class="move-${move > 0 ? 'up' : 'down'}">`
-        + `${move > 0 ? '&#9650;' : '&#9660;'}${Math.abs(move)}</span>`;
-}
-
-/**
  * Places in a standings map, in the order the table draws them.
  *
  * Equal records share a place. Without that, five pickers level on 0-0 get
@@ -8426,50 +8411,6 @@ function rankStandings(rows) {
 }
 
 /**
- * How far each picker has moved since the end of last week.
- *
- * Now - live games counted as they stand - against the table as it finished
- * last week. Positive is a climb. Null where there is nothing to compare
- * against: week 1 has no last week, and a picker with nothing scored before
- * now has not moved, they have arrived.
- */
-function asIsPositionChange({ first, last } = regularSeasonWeekRange(), category = COWHERD_CATEGORY) {
-    if (last <= first) return {};
-    const moves = {};
-    Object.entries(standingsMoves({ first, last }, category, { includeLive: true }))
-        .forEach(([name, { move }]) => { moves[name] = move; });
-    return moves;
-}
-
-/**
- * Each picker's place in a category's season table through `last`, and how
- * far that is from their place through the week before: { name: { place,
- * move } }, move positive for a climb and null with nothing to compare
- * against. `includeLive` counts games in progress in the later table only -
- * the earlier one is a finished week.
- */
-function standingsMoves({ first, last }, category, { includeLive = false } = {}) {
-    const now = rankStandings(standingsFromComputed(
-        calculateStatsForWeeks(first, last, PICKERS_WITH_COWHERD, { includeLive }),
-        category));
-
-    const before = last > first
-        ? rankStandings(standingsFromComputed(
-            calculateStatsForWeeks(first, last - 1, PICKERS_WITH_COWHERD),
-            category))
-        : null;
-
-    const out = {};
-    Object.keys(now).forEach(name => {
-        out[name] = {
-            place: now[name],
-            move: before && before[name] ? before[name] - now[name] : null
-        };
-    });
-    return out;
-}
-
-/**
  * The "as is" table: the Blazin' 5 season standings with games in progress
  * counted at the score they are standing at.
  *
@@ -8479,9 +8420,7 @@ function standingsMoves({ first, last }, category, { includeLive = false } = {})
  * about where an afternoon is heading.
  */
 function renderAsIsStandings(category = liveSubcategory, scope = liveScope) {
-    // This Week is the same engine over the one week. It has no Move: that is
-    // a place in the season table against last week's, which a single week
-    // does not have.
+    // This Week is the same engine over the one week.
     const thisWeek = scope === 'week';
     const { first, last } = thisWeek
         ? { first: currentWeek, last: currentWeek }
@@ -8495,13 +8434,11 @@ function renderAsIsStandings(category = liveSubcategory, scope = liveScope) {
         category,
         setTitle: false,
         columns: 'as-is',
-        showMove: !thisWeek,
-        positionChange: thisWeek ? null : asIsPositionChange(undefined, category),
         // currentWeek, not `last`: it is the week the detail rows open onto,
         // and the box is the summary of what is behind them.
         weekRecord
     });
-    renderAsIsGroupTable(asIsGroupRecord({ first, last }, category), !thisWeek,
+    renderAsIsGroupTable(asIsGroupRecord({ first, last }, category),
         sumGroupRecords(weekRecord));
 }
 
@@ -12761,7 +12698,7 @@ function asIsPctHtml(percentage) {
  * (asIsGroupRecord). Its columns are set to the widths of the table above
  * (syncAsIsGroupColumns), and on a phone the two scroll sideways together.
  */
-function renderAsIsGroupTable(record, showMove, inPlay = null) {
+function renderAsIsGroupTable(record, inPlay = null) {
     const tbody = document.getElementById('as-is-group-body');
     if (!tbody) return;
     if (!record) {
@@ -12785,7 +12722,6 @@ function renderAsIsGroupTable(record, showMove, inPlay = null) {
             <td class="${pctCellClass(record.percentage)}">${asIsPctHtml(record.percentage)}</td>
             <td></td>
             <td class="as-is-wide">${record.totalPicks}</td>
-            ${showMove ? '<td></td>' : ''}
         </tr>
     `;
     wireAsIsGroupTable();
@@ -12839,10 +12775,8 @@ function renderStandingsTable(stats, {
     category = currentSubcategory,
     setTitle = true,
     columns = 'season',
-    positionChange = null,
     weekRecord = null,
-    week = null,
-    showMove = true
+    week = null
 } = {}) {
     const tbody = document.getElementById(tbodyId);
     const thead = document.querySelector(`#${tableId} thead`);
@@ -12885,8 +12819,7 @@ function renderStandingsTable(stats, {
         return;
     }
 
-    // The Live tab's table: the record, and how far it has moved since last
-    // week. No Last 3-Wk, Best Week or Year Chg - they describe the shape of a
+    // The Live tab's table: the record and games back. No Last 3-Wk, Best Week or Year Chg - they describe the shape of a
     // season, which is not what is being watched on a Sunday afternoon.
     if (columns === 'as-is') {
         thead.innerHTML = `
@@ -12899,16 +12832,14 @@ function renderStandingsTable(stats, {
                 <th>%</th>
                 <th title="Games back">GB</th>
                 <th class="as-is-wide">Total</th>
-                ${showMove ? '<th title="Position change since the end of last week">Move</th>' : ''}
             </tr>
         `;
 
         // Where each row is before the redraw, so a score that reorders the
         // table can slide the rows to their new places rather than jump.
-        const before = asIsRowPositions(tbody, `${category}|${showMove}`);
+        const before = asIsRowPositions(tbody, `${category}|${liveScope}`);
 
         tbody.innerHTML = sorted.map((picker, index) => {
-            const move = positionChange ? positionChange[picker.name] : null;
             const open = asIsExpanded.has(picker.name);
             // The games in play, as they stand, in a box beside the name. A div inside the
             // cell, not a flex cell: a td that stops being a table-cell
@@ -12935,11 +12866,10 @@ function renderStandingsTable(stats, {
                     <td class="${pctCellClass(picker.percentage)}">${asIsPctHtml(picker.percentage)}</td>
                     <td class="games-back">${gamesBack(sorted[0], picker) ?? '-'}</td>
                     <td class="as-is-wide">${picker.totalPicks || 0}</td>
-                    ${showMove ? `<td class="position-move">${formatPositionMove(move)}</td>` : ''}
                 </tr>
                 ${open ? `
                 <tr class="team-details-row" data-picker-detail="${picker.name}">
-                    <td colspan="${showMove ? 9 : 8}">
+                    <td colspan="8">
                         <div class="team-details-container">${asIsPickDetail(picker.name)}</div>
                     </td>
                 </tr>` : ''}

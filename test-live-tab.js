@@ -5,8 +5,8 @@
 // with games in progress counted at the score they are standing at - the same
 // engine, the same picks, one extra source of results. The things worth
 // guarding are that the provisional scores really are provisional (a scheduled
-// or finished game must never take one), that the move column compares against
-// the settled table, and that the game list only ever holds starred games.
+// or finished game must never take one), and that the game list only ever holds
+// starred games.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
@@ -106,7 +106,7 @@ function makeAppEnv({ withDom = false, now = TEST_NOW, fetch = null, timers = nu
         LIVE_REFRESH_PLAYING_MS, LIVE_REFRESH_WAITING_MS,
         pickLineDiffers, signedLineForPick, renderBlazinGameBoxes, renderBlazinGameBox,
         liveEntryFromEvent, liveCacheEntry,
-        rankStandings, asIsPositionChange, formatPositionMove,
+        rankStandings,
         renderAsIsStandings, CURRENT_NFL_WEEK,
         toggleAsIsDetail, asIsPickDetail, asIsExpanded,
         asIsWeekRecord, formatWeekRecord, weekRecordTone, weekRecordInPlay,
@@ -1080,7 +1080,7 @@ check('games back counts a game in progress as it stands', () => {
     assert.match(sean, /games-back">1</, 'a game behind Stephen while this score holds');
 });
 
-check('the column set is the record, games back and the move', () => {
+check('the column set is the record and games back, with no Move', () => {
     const games = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
     const api = setup({
         games, withDom: true,
@@ -1089,9 +1089,9 @@ check('the column set is the record, games back and the move', () => {
     });
     api.renderAsIsStandings();
     const head = api.__written['#as-is-standings-table thead'] || '';
-    ['Picker', 'Win', 'Loss', 'Push', 'Record', '%', 'GB', 'Total', 'Move'].forEach(col =>
+    ['Picker', 'Win', 'Loss', 'Push', 'Record', '%', 'GB', 'Total'].forEach(col =>
         assert.ok(head.includes(`>${col}<`), `${col} is a column`));
-    ['Last 3-Wk', 'Best Week', 'Year Chg'].forEach(col =>
+    ['Move', 'Last 3-Wk', 'Best Week', 'Year Chg'].forEach(col =>
         assert.ok(!head.includes(col), `${col} is not`));
 });
 
@@ -1114,80 +1114,6 @@ check('a picker with nothing scored does not rank above one who has lost', () =>
         B: { name: 'B', percentage: null }
     });
     assert.strictEqual(places.A, places.B, 'both read as nothing to show');
-});
-
-check('week 1 has no last week, so nothing moves', () => {
-    const games = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
-    const api = setup({
-        games,
-        picks: { Stephen: { rams_seahawks: b5('home') } },
-        results: { 1: { awayScore: 20, homeScore: 24, winner: 'home' } }
-    });
-    assert.deepStrictEqual(api.asIsPositionChange(), {},
-        'no week to compare against');
-});
-
-check('a later week moves against where last week finished', () => {
-    // Week 1: Sean covers, Stephen does not. Sean leads.
-    // Week 2: Stephen covers twice, Sean misses. Stephen goes past him.
-    const api = makeAppEnv();
-    api.NFL_GAMES_BY_WEEK[1] = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
-    api.NFL_GAMES_BY_WEEK[2] = [
-        finalGame(2, 'Bills', 'Chiefs', 30, 20),
-        finalGame(3, 'Jets', 'Dolphins', 28, 14)
-    ];
-    api.NFL_RESULTS_BY_WEEK[1] = { 1: { awayScore: 20, homeScore: 24, winner: 'home' } };
-    api.NFL_RESULTS_BY_WEEK[2] = {
-        2: { awayScore: 30, homeScore: 20, winner: 'away' },
-        3: { awayScore: 28, homeScore: 14, winner: 'away' }
-    };
-    api.__setState({
-        currentWeek: 2, currentPicker: 'Stephen',
-        allPicks: {
-            1: {
-                Sean: { rams_seahawks: b5('home') },        // covers
-                Stephen: { rams_seahawks: b5('away') }      // does not
-            },
-            2: {
-                Sean: { bills_chiefs: b5('home') },         // misses
-                Stephen: { bills_chiefs: b5('away'), jets_dolphins: b5('away') }
-            }
-        }
-    });
-
-    const after1 = api.rankStandings(api.standingsFromComputed(
-        api.calculateStatsForWeeks(1, 1, api.PICKERS_WITH_COWHERD), api.COWHERD_CATEGORY));
-    assert.strictEqual(after1.Sean, 1, 'Sean led after week 1');
-    assert.ok(after1.Stephen > 1, 'and Stephen did not');
-
-    const moves = api.asIsPositionChange({ first: 1, last: 2 });
-    assert.ok(moves.Stephen > 0, `Stephen climbed (got ${moves.Stephen})`);
-    assert.ok(moves.Sean < 0, `Sean dropped (got ${moves.Sean})`);
-});
-
-check('standing still is no move at all', () => {
-    const api = makeAppEnv();
-    api.NFL_GAMES_BY_WEEK[1] = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
-    api.NFL_GAMES_BY_WEEK[2] = [finalGame(2, 'Bills', 'Chiefs', 30, 20)];
-    api.NFL_RESULTS_BY_WEEK[1] = { 1: { awayScore: 20, homeScore: 24, winner: 'home' } };
-    api.NFL_RESULTS_BY_WEEK[2] = { 2: { awayScore: 30, homeScore: 20, winner: 'away' } };
-    api.__setState({
-        currentWeek: 2, currentPicker: 'Stephen',
-        allPicks: {
-            1: { Sean: { rams_seahawks: b5('home') } },
-            2: { Sean: { bills_chiefs: b5('away') } }     // covers again
-        }
-    });
-    const moves = api.asIsPositionChange({ first: 1, last: 2 });
-    assert.strictEqual(moves.Sean, 0, 'still top, so no move');
-});
-
-check('a move is drawn only when there is one', () => {
-    const api = makeAppEnv();
-    assert.ok(api.formatPositionMove(2).includes('move-up'), 'a climb');
-    assert.ok(api.formatPositionMove(-1).includes('move-down'), 'a drop');
-    assert.ok(api.formatPositionMove(0).includes('move-none'), 'level');
-    assert.ok(api.formatPositionMove(null).includes('move-none'), 'nothing to compare');
 });
 
 section('The Live tab is only up while the games are on');
@@ -1621,21 +1547,12 @@ check('Season to Date is the default, and counts both weeks', () => {
     const api = twoWeeks();
     api.renderLiveTab();
     assert.deepStrictEqual(cells(stephenRow(api)).slice(0, 3), ['1', '1', '0'], 'won week 1, losing week 2');
-    assert.ok((api.__written['#as-is-standings-table thead'] || '').includes('Move'), 'with its Move column');
 });
 
 check('This Week counts this week alone, with games in progress as they stand', () => {
     const api = twoWeeks();
     api.setLiveScope('week');
     assert.deepStrictEqual(cells(stephenRow(api)).slice(0, 3), ['0', '1', '0'], 'only the live week-2 loss');
-});
-
-check('This Week has no Move column', () => {
-    const api = twoWeeks();
-    api.setLiveScope('week');
-    const head = api.__written['#as-is-standings-table thead'] || '';
-    assert.ok(!head.includes('Move'), head);
-    assert.ok(!(api.__written['as-is-standings-body'] || '').includes('position-move'));
 });
 
 check('no title repeats the buttons: "As It Stands" carries the period pills', () => {
@@ -1655,17 +1572,17 @@ check('the line under the toggle is worded for the view', () => {
     const api = twoWeeks();
     api.renderLiveTab();
     assert.strictEqual(api.__written['as-is-note:text'],
-        'Season Blazin’ 5, with games in progress counted as they stand. Move is against the end of last week.');
+        'Season Blazin’ 5, with games in progress counted as they stand.');
     api.setLiveScope('week');
     assert.strictEqual(api.__written['as-is-note:text'],
-        'This week’s Blazin’ 5 only, with games in progress counted as they stand.', 'no Move to mention');
+        'This week’s Blazin’ 5 only, with games in progress counted as they stand.');
     api.setLiveSubcategory('line');
     assert.strictEqual(api.__written['as-is-note:text'],
         'This week’s line picks only, starred or not, with games in progress counted as they stand.');
     api.setLiveScope('season');
     api.setLiveSubcategory('winner');
     assert.strictEqual(api.__written['as-is-note:text'],
-        'Season straight-up picks, with games in progress counted as they stand. Move is against the end of last week.');
+        'Season straight-up picks, with games in progress counted as they stand.');
 });
 
 check('the title no longer says "(As it stands)"', () => {
@@ -1678,7 +1595,6 @@ check('the scope survives a score refresh and a sub-tab switch', () => {
     api.setLiveScope('week');
     api.renderLiveTab();                 // what every live poll does
     api.setLiveSubcategory('line');
-    assert.ok(!(api.__written['#as-is-standings-table thead'] || '').includes('Move'), 'still This Week');
     assert.strictEqual(api.__written['as-is-note:text'],
         'This week’s line picks only, starred or not, with games in progress counted as they stand.');
 });
@@ -1687,7 +1603,7 @@ check('an unknown scope is ignored', () => {
     const api = twoWeeks();
     api.setLiveScope('week');
     api.setLiveScope('fortnight');
-    assert.ok(!(api.__written['#as-is-standings-table thead'] || '').includes('Move'));
+    assert.deepStrictEqual(cells(stephenRow(api)).slice(0, 3), ['0', '1', '0'], 'still This Week');
 });
 
 section('One poll at a time');
