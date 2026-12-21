@@ -219,7 +219,7 @@ check("week-based Blazin' 5 records only count weeks with all five picks", () =>
 check('one team under two names ("Buccs", "Buccaneers") is one run', () => {
     const bucs = (week, name, side = 'home') => ({ ...row('Ann', 2024, week), game: { id: week * 1000, away: 'Jets', home: name } });
     const rows = [bucs(1, 'Buccs'), bucs(2, 'Buccaneers'), bucs(3, 'Buccs')];
-    const teams = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Teams').records;
+    const teams = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records;
     const covers = teams.find(r => r.title.startsWith('Covers')).ranked[0];
     assert.deepStrictEqual([covers.team, covers.value], ['Buccaneers', 3]);
 });
@@ -230,7 +230,7 @@ check('won and lost by half a point', () => {
         row('Ann', 2024, 2, { line: 'losses', side: 'home', favorite: 'home', spread: 3.5, score: [17, 20] }), // missed by 0.5
         row('Ann', 2024, 3, { line: 'losses', side: 'home', favorite: 'home', spread: 3.5, score: [17, 19] })  // missed by 1.5
     ];
-    const picks = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Single picks').records;
+    const picks = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records;
     assert.strictEqual(picks.find(r => r.title === 'Won by half a point').ranked[0].value, 1);
     assert.strictEqual(picks.find(r => r.title === 'Lost by half a point').ranked[0].value, 1);
 });
@@ -241,7 +241,7 @@ check("the biggest upset called: Blazin' 5 and ATS only (Straight Up showed the 
         row('Ann', 2024, 2, { line: 'wins', side: 'home', winner: 'home', favorite: 'home', spread: 14, score: [10, 30] }), // a favourite: not an upset
         row('Ann', 2024, 3, { line: 'losses', side: 'away', winner: 'away', favorite: 'home', spread: 16, score: [10, 30] }) // called, but lost
     ];
-    const up = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Single picks').records.find(r => r.title.startsWith('Biggest'));
+    const up = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records.find(r => r.title.startsWith('Biggest'));
     assert.deepStrictEqual(up.variants.map(v => v.key), ['b5', 'line']);
     assert.deepStrictEqual(up.variants.find(v => v.key === 'line').ranked.map(e => e.display), ['+7']);
 });
@@ -257,7 +257,7 @@ check("biggest upset on the line: an underdog taken that won outright; Blazin' 5
         // the +17 dog taken on the line but the favourite picked to win: not a call (Stephen, 2020 Jets)
         row('Ann', 2024, 4, { line: 'wins', side: 'away', winner: 'home', favorite: 'home', spread: 17, score: [23, 20] })
     ];
-    const up = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Single picks').records.find(r => r.title.startsWith('Biggest'));
+    const up = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records.find(r => r.title.startsWith('Biggest'));
     const v = key => up.variants.find(x => x.key === key).ranked.map(e => e.display);
     assert.deepStrictEqual(v('b5'), ['+7']);
     assert.deepStrictEqual(v('line'), ['+7']);
@@ -270,7 +270,7 @@ check("worst line pick: Blazin' 5 counts only starred picks", () => {
         row('Ann', 2024, 1, { line: 'losses', side: 'home', favorite: 'home', spread: 3, score: [40, 10] }),                 // missed by 33
         row('Ann', 2024, 2, { line: 'losses', side: 'home', favorite: 'home', spread: 3, score: [24, 20], blazin: true })    // missed by 7
     ];
-    const worst = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Single picks').records.find(r => r.title === 'Worst line pick');
+    const worst = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records.find(r => r.title === 'Worst line pick');
     assert.strictEqual(worst.variants.find(v => v.key === 'line').ranked[0].value, 33);
     assert.strictEqual(worst.variants.find(v => v.key === 'b5').ranked[0].value, 7);
 });

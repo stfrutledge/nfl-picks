@@ -3886,13 +3886,13 @@ function recordBookData(rows, pickers = PICKERS) {
                 { key: 'line', label: 'ATS', ...seasonPct('line', RECORD_BOOK_SEASON_MIN, true) }
             ] }, 'Regular season, win %', true)
         ] },
-        { key: 'picks', group: 'Single picks', records: [
+        // The team runs joined Picks in December 2026 (the owner's ask: four
+        // groups rather than five, so the switch's pills could be bigger).
+        { key: 'picks', group: 'Picks', records: [
             as(worstPick, 'Missed the number by the most points', true),
             as(upset, 'Biggest underdog picked to win, and did'),
             as(halfPoint('Won by half a point', 'wins'), 'Line picks that covered by half a point'),
-            as(halfPoint('Lost by half a point', 'losses'), 'Line picks lost by half a point', true)
-        ] },
-        { key: 'teams', group: 'Teams', records: [
+            as(halfPoint('Lost by half a point', 'losses'), 'Line picks lost by half a point', true),
             as(teamRun('Covers in a row with one team', 'wins'), 'Same team taken, covering every time'),
             as(teamRun('Losses in a row with one team', 'losses'), 'Same team taken, losing every time', true)
         ] }

@@ -12,6 +12,7 @@
         "History: Records & Analysis opens smaller, with Show all to see the full tables, and its picker starts on you rather than All. The Week Picks section is hidden for now.",
         "History: 13 old scores in the archives were wrong and are fixed. Three change results: Falcons at Jaguars (2021 week 12), Cowboys at Cardinals (2023 week 3) and Buccaneers at Lions (2024 week 2), so those seasons' records move slightly. The 2023 Giants at 49ers line had the favourite the wrong way round.",
         "History on a phone: the Record Book's switches are spaced out, each with a small label (Records, Ranking, Seasons), with Records first.",
+        "Record Book: the team records are now under Picks, so there are four groups and the switch's buttons are bigger on a phone.",
         "Behind the scenes: every archived game now carries its real kickoff time from ESPN, so streaks only count games in the order they were played.",
         "Behind the scenes: fixed the worker sharing unfinished work between visitors, which sent \"Picks database refusing\" alerts when a page closed at the wrong moment. Nothing was lost; picks went through the Google Sheet meanwhile."
       ]

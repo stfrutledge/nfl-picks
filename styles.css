@@ -7044,13 +7044,13 @@ body.live-provisional #as-is-standings-table {
         gap: 0;
     }
 
+    /* Four groups since Teams joined Picks, so the pills can be full size again. */
     .history-record-book .record-book-groups.scope-toggle .subtab {
         flex: 1 1 0;
         min-width: 0;
-        padding-left: 2px;
-        padding-right: 2px;
-        font-size: 0.6rem;
-        letter-spacing: 0.03em;
+        padding: 8px 4px;
+        font-size: 0.72rem;
+        letter-spacing: 0.05em;
         white-space: nowrap;
     }
 }
