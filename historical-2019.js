@@ -10,112 +10,128 @@ window.SEASON_2019_DATA = {
         "away": "Packers",
         "home": "Bears",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-06T00:20Z"
       },
       {
         "id": 2,
         "away": "Titans",
         "home": "Browns",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 3,
         "away": "Ravens",
         "home": "Dolphins",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 4,
         "away": "Falcons",
         "home": "Vikings",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 5,
         "away": "Bills",
         "home": "Jets",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 6,
         "away": "Commanders",
         "home": "Eagles",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 7,
         "away": "Rams",
         "home": "Panthers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 8,
         "away": "Chiefs",
         "home": "Jaguars",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-08T17:00Z"
       },
       {
         "id": 9,
         "away": "Colts",
         "home": "Chargers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T20:05Z"
       },
       {
         "id": 10,
         "away": "Bengals",
         "home": "Seahawks",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T20:05Z"
       },
       {
         "id": 11,
         "away": "Giants",
         "home": "Cowboys",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T20:25Z"
       },
       {
         "id": 12,
         "away": "Lions",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-08T20:25Z"
       },
       {
         "id": 13,
         "away": "49ers",
         "home": "Buccaneers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-08T20:25Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Patriots",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-09T00:20Z"
       },
       {
         "id": 15,
         "away": "Texans",
         "home": "Saints",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-09T23:10Z"
       },
       {
         "id": 16,
         "away": "Broncos",
         "home": "Raiders",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-10T02:20Z"
       }
     ],
     "2": [
@@ -124,112 +140,128 @@ window.SEASON_2019_DATA = {
         "away": "Buccaneers",
         "home": "Panthers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-13T00:20Z"
       },
       {
         "id": 2,
         "away": "49ers",
         "home": "Bengals",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 3,
         "away": "Chargers",
         "home": "Lions",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 4,
         "away": "Vikings",
         "home": "Packers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 5,
         "away": "Colts",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 6,
         "away": "Patriots",
         "home": "Dolphins",
         "spread": 18.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 7,
         "away": "Bills",
         "home": "Giants",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 8,
         "away": "Seahawks",
         "home": "Steelers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 9,
         "away": "Cowboys",
         "home": "Commanders",
         "spread": 5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 10,
         "away": "Cardinals",
         "home": "Ravens",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 11,
         "away": "Jaguars",
         "home": "Texans",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T17:00Z"
       },
       {
         "id": 12,
         "away": "Chiefs",
         "home": "Raiders",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T20:05Z"
       },
       {
         "id": 13,
         "away": "Bears",
         "home": "Broncos",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-15T20:25Z"
       },
       {
         "id": 14,
         "away": "Saints",
         "home": "Rams",
         "spread": 2,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-15T20:25Z"
       },
       {
         "id": 15,
         "away": "Eagles",
         "home": "Falcons",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-16T00:20Z"
       },
       {
         "id": 16,
         "away": "Browns",
         "home": "Jets",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-17T00:15Z"
       }
     ],
     "3": [
@@ -238,112 +270,128 @@ window.SEASON_2019_DATA = {
         "away": "Titans",
         "home": "Jaguars",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-20T00:20Z"
       },
       {
         "id": 2,
         "away": "Bengals",
         "home": "Bills",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 3,
         "away": "Dolphins",
         "home": "Cowboys",
         "spread": 21.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 4,
         "away": "Broncos",
         "home": "Packers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 5,
         "away": "Falcons",
         "home": "Colts",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 6,
         "away": "Ravens",
         "home": "Chiefs",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 7,
         "away": "Raiders",
         "home": "Vikings",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Patriots",
         "spread": 22.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 9,
         "away": "Lions",
         "home": "Eagles",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T17:00Z"
       },
       {
         "id": 10,
         "away": "Panthers",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T20:05Z"
       },
       {
         "id": 11,
         "away": "Giants",
         "home": "Buccaneers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T20:05Z"
       },
       {
         "id": 12,
         "away": "Texans",
         "home": "Chargers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T20:25Z"
       },
       {
         "id": 13,
         "away": "Steelers",
         "home": "49ers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T20:25Z"
       },
       {
         "id": 14,
         "away": "Saints",
         "home": "Seahawks",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-22T20:25Z"
       },
       {
         "id": 15,
         "away": "Rams",
         "home": "Browns",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-23T00:20Z"
       },
       {
         "id": 16,
         "away": "Bears",
         "home": "Commanders",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-24T00:15Z"
       }
     ],
     "4": [
@@ -352,105 +400,120 @@ window.SEASON_2019_DATA = {
         "away": "Eagles",
         "home": "Packers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-27T00:20Z"
       },
       {
         "id": 2,
         "away": "Titans",
         "home": "Falcons",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 3,
         "away": "Patriots",
         "home": "Bills",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 4,
         "away": "Chiefs",
         "home": "Lions",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 5,
         "away": "Raiders",
         "home": "Colts",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 6,
         "away": "Chargers",
         "home": "Dolphins",
         "spread": 14,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 7,
         "away": "Commanders",
         "home": "Giants",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 8,
         "away": "Browns",
         "home": "Ravens",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 9,
         "away": "Panthers",
         "home": "Texans",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T17:00Z"
       },
       {
         "id": 10,
         "away": "Buccaneers",
         "home": "Rams",
         "spread": 9,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T20:05Z"
       },
       {
         "id": 11,
         "away": "Seahawks",
         "home": "Cardinals",
         "spread": 5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-29T20:05Z"
       },
       {
         "id": 12,
         "away": "Vikings",
         "home": "Bears",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T20:25Z"
       },
       {
         "id": 13,
         "away": "Jaguars",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-09-29T20:25Z"
       },
       {
         "id": 14,
         "away": "Cowboys",
         "home": "Saints",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-09-30T00:20Z"
       },
       {
         "id": 15,
         "away": "Bengals",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-01T00:15Z"
       }
     ],
     "5": [
@@ -459,105 +522,120 @@ window.SEASON_2019_DATA = {
         "away": "Rams",
         "home": "Seahawks",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-04T00:20Z"
       },
       {
         "id": 2,
         "away": "Cardinals",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Titans",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Raiders",
         "spread": 5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 5,
         "away": "Buccaneers",
         "home": "Saints",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 6,
         "away": "Vikings",
         "home": "Giants",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Eagles",
         "spread": 14.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 8,
         "away": "Ravens",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 9,
         "away": "Patriots",
         "home": "Commanders",
         "spread": 16,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Panthers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 11,
         "away": "Falcons",
         "home": "Texans",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T17:00Z"
       },
       {
         "id": 12,
         "away": "Broncos",
         "home": "Chargers",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T20:05Z"
       },
       {
         "id": 13,
         "away": "Packers",
         "home": "Cowboys",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-06T20:25Z"
       },
       {
         "id": 14,
         "away": "Colts",
         "home": "Chiefs",
         "spread": 11,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-07T00:20Z"
       },
       {
         "id": 15,
         "away": "Browns",
         "home": "49ers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-08T00:15Z"
       }
     ],
     "6": [
@@ -566,98 +644,112 @@ window.SEASON_2019_DATA = {
         "away": "Giants",
         "home": "Patriots",
         "spread": 16.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-11T00:20Z"
       },
       {
         "id": 2,
         "away": "Panthers",
         "home": "Buccaneers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-13T13:30Z"
       },
       {
         "id": 3,
         "away": "Seahawks",
         "home": "Browns",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 4,
         "away": "Texans",
         "home": "Chiefs",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 5,
         "away": "Commanders",
         "home": "Dolphins",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 6,
         "away": "Eagles",
         "home": "Vikings",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 7,
         "away": "Saints",
         "home": "Jaguars",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 8,
         "away": "Bengals",
         "home": "Ravens",
         "spread": 12,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T17:00Z"
       },
       {
         "id": 9,
         "away": "49ers",
         "home": "Rams",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T20:05Z"
       },
       {
         "id": 10,
         "away": "Falcons",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-13T20:05Z"
       },
       {
         "id": 11,
         "away": "Titans",
         "home": "Broncos",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-13T20:25Z"
       },
       {
         "id": 12,
         "away": "Cowboys",
         "home": "Jets",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-13T20:25Z"
       },
       {
         "id": 13,
         "away": "Steelers",
         "home": "Chargers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-14T00:20Z"
       },
       {
         "id": 14,
         "away": "Lions",
         "home": "Packers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-15T00:15Z"
       }
     ],
     "7": [
@@ -666,98 +758,112 @@ window.SEASON_2019_DATA = {
         "away": "Chiefs",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-18T00:20Z"
       },
       {
         "id": 2,
         "away": "Rams",
         "home": "Falcons",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 3,
         "away": "Dolphins",
         "home": "Bills",
         "spread": 17.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 4,
         "away": "Jaguars",
         "home": "Bengals",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 5,
         "away": "Vikings",
         "home": "Lions",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 6,
         "away": "Raiders",
         "home": "Packers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 7,
         "away": "Texans",
         "home": "Colts",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 8,
         "away": "Cardinals",
         "home": "Giants",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 9,
         "away": "49ers",
         "home": "Commanders",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-20T17:00Z"
       },
       {
         "id": 10,
         "away": "Chargers",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T20:05Z"
       },
       {
         "id": 11,
         "away": "Saints",
         "home": "Bears",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T20:25Z"
       },
       {
         "id": 12,
         "away": "Ravens",
         "home": "Seahawks",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-20T20:25Z"
       },
       {
         "id": 13,
         "away": "Eagles",
         "home": "Cowboys",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-21T00:20Z"
       },
       {
         "id": 14,
         "away": "Patriots",
         "home": "Jets",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-22T00:15Z"
       }
     ],
     "8": [
@@ -766,105 +872,120 @@ window.SEASON_2019_DATA = {
         "away": "Commanders",
         "home": "Vikings",
         "spread": 17,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-25T00:20Z"
       },
       {
         "id": 2,
         "away": "Seahawks",
         "home": "Falcons",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 3,
         "away": "Eagles",
         "home": "Bills",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 4,
         "away": "Chargers",
         "home": "Bears",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 5,
         "away": "Giants",
         "home": "Lions",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 6,
         "away": "Buccaneers",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 7,
         "away": "Broncos",
         "home": "Colts",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 8,
         "away": "Bengals",
         "home": "Rams",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 9,
         "away": "Cardinals",
         "home": "Saints",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 10,
         "away": "Jets",
         "home": "Jaguars",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T17:00Z"
       },
       {
         "id": 11,
         "away": "Panthers",
         "home": "49ers",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T20:05Z"
       },
       {
         "id": 12,
         "away": "Browns",
         "home": "Patriots",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T20:25Z"
       },
       {
         "id": 13,
         "away": "Raiders",
         "home": "Texans",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-27T20:25Z"
       },
       {
         "id": 14,
         "away": "Packers",
         "home": "Chiefs",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-10-28T00:20Z"
       },
       {
         "id": 15,
         "away": "Dolphins",
         "home": "Steelers",
         "spread": 14,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-10-29T00:15Z"
       }
     ],
     "9": [
@@ -873,98 +994,112 @@ window.SEASON_2019_DATA = {
         "away": "49ers",
         "home": "Cardinals",
         "spread": 10.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-01T00:20Z"
       },
       {
         "id": 2,
         "away": "Texans",
         "home": "Jaguars",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-03T14:30Z"
       },
       {
         "id": 3,
         "away": "Commanders",
         "home": "Bills",
         "spread": 11,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 4,
         "away": "Vikings",
         "home": "Chiefs",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 5,
         "away": "Jets",
         "home": "Dolphins",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 6,
         "away": "Bears",
         "home": "Eagles",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 7,
         "away": "Colts",
         "home": "Steelers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 8,
         "away": "Titans",
         "home": "Panthers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T18:00Z"
       },
       {
         "id": 9,
         "away": "Lions",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T21:05Z"
       },
       {
         "id": 10,
         "away": "Buccaneers",
         "home": "Seahawks",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-03T21:05Z"
       },
       {
         "id": 11,
         "away": "Browns",
         "home": "Broncos",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-03T21:25Z"
       },
       {
         "id": 12,
         "away": "Packers",
         "home": "Chargers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-03T21:25Z"
       },
       {
         "id": 13,
         "away": "Patriots",
         "home": "Ravens",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-04T01:20Z"
       },
       {
         "id": 14,
         "away": "Cowboys",
         "home": "Giants",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-05T01:15Z"
       }
     ],
     "10": [
@@ -973,91 +1108,104 @@ window.SEASON_2019_DATA = {
         "away": "Chargers",
         "home": "Raiders",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-08T01:20Z"
       },
       {
         "id": 2,
         "away": "Lions",
         "home": "Bears",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 3,
         "away": "Ravens",
         "home": "Bengals",
         "spread": 10.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 4,
         "away": "Bills",
         "home": "Browns",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 5,
         "away": "Chiefs",
         "home": "Titans",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 6,
         "away": "Falcons",
         "home": "Saints",
         "spread": 13.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 7,
         "away": "Giants",
         "home": "Jets",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 8,
         "away": "Cardinals",
         "home": "Buccaneers",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T18:00Z"
       },
       {
         "id": 9,
         "away": "Dolphins",
         "home": "Colts",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T21:05Z"
       },
       {
         "id": 10,
         "away": "Panthers",
         "home": "Packers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-10T21:25Z"
       },
       {
         "id": 11,
         "away": "Rams",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-10T21:25Z"
       },
       {
         "id": 12,
         "away": "Vikings",
         "home": "Cowboys",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-11T01:20Z"
       },
       {
         "id": 13,
         "away": "Seahawks",
         "home": "49ers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-12T01:15Z"
       }
     ],
     "11": [
@@ -1066,98 +1214,112 @@ window.SEASON_2019_DATA = {
         "away": "Steelers",
         "home": "Browns",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-15T01:20Z"
       },
       {
         "id": 2,
         "away": "Cowboys",
         "home": "Lions",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 3,
         "away": "Jaguars",
         "home": "Colts",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 4,
         "away": "Bills",
         "home": "Dolphins",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 5,
         "away": "Broncos",
         "home": "Vikings",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 6,
         "away": "Saints",
         "home": "Buccaneers",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Commanders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 8,
         "away": "Falcons",
         "home": "Panthers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 9,
         "away": "Texans",
         "home": "Ravens",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T18:00Z"
       },
       {
         "id": 10,
         "away": "Cardinals",
         "home": "49ers",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T21:05Z"
       },
       {
         "id": 11,
         "away": "Bengals",
         "home": "Raiders",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-17T21:25Z"
       },
       {
         "id": 12,
         "away": "Patriots",
         "home": "Eagles",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-17T21:25Z"
       },
       {
         "id": 13,
         "away": "Bears",
         "home": "Rams",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-18T01:20Z"
       },
       {
         "id": 14,
         "away": "Chiefs",
         "home": "Chargers",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-19T01:15Z"
       }
     ],
     "12": [
@@ -1166,98 +1328,112 @@ window.SEASON_2019_DATA = {
         "away": "Colts",
         "home": "Texans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-22T01:20Z"
       },
       {
         "id": 2,
         "away": "Buccaneers",
         "home": "Falcons",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 3,
         "away": "Broncos",
         "home": "Bills",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 4,
         "away": "Giants",
         "home": "Bears",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 5,
         "away": "Steelers",
         "home": "Bengals",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 6,
         "away": "Dolphins",
         "home": "Browns",
         "spread": 11,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 7,
         "away": "Panthers",
         "home": "Saints",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 8,
         "away": "Raiders",
         "home": "Jets",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 9,
         "away": "Seahawks",
         "home": "Eagles",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 10,
         "away": "Lions",
         "home": "Commanders",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-24T18:00Z"
       },
       {
         "id": 11,
         "away": "Jaguars",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T21:05Z"
       },
       {
         "id": 12,
         "away": "Cowboys",
         "home": "Patriots",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-24T21:25Z"
       },
       {
         "id": 13,
         "away": "Packers",
         "home": "49ers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-25T01:20Z"
       },
       {
         "id": 14,
         "away": "Ravens",
         "home": "Rams",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-26T01:15Z"
       }
     ],
     "13": [
@@ -1266,112 +1442,128 @@ window.SEASON_2019_DATA = {
         "away": "Bears",
         "home": "Lions",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-28T17:30Z"
       },
       {
         "id": 2,
         "away": "Bills",
         "home": "Cowboys",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-11-28T21:30Z"
       },
       {
         "id": 3,
         "away": "Saints",
         "home": "Falcons",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-11-29T01:20Z"
       },
       {
         "id": 4,
         "away": "Jets",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 5,
         "away": "Titans",
         "home": "Colts",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 6,
         "away": "Eagles",
         "home": "Dolphins",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 7,
         "away": "Packers",
         "home": "Giants",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 8,
         "away": "Browns",
         "home": "Steelers",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 9,
         "away": "Commanders",
         "home": "Panthers",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 10,
         "away": "Buccaneers",
         "home": "Jaguars",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 11,
         "away": "49ers",
         "home": "Ravens",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-01T18:00Z"
       },
       {
         "id": 12,
         "away": "Rams",
         "home": "Cardinals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T21:05Z"
       },
       {
         "id": 13,
         "away": "Chargers",
         "home": "Broncos",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-01T21:25Z"
       },
       {
         "id": 14,
         "away": "Raiders",
         "home": "Chiefs",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-01T21:25Z"
       },
       {
         "id": 15,
         "away": "Patriots",
         "home": "Texans",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-02T01:20Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Seahawks",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-03T01:15Z"
       }
     ],
     "14": [
@@ -1380,112 +1572,128 @@ window.SEASON_2019_DATA = {
         "away": "Cowboys",
         "home": "Bears",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-06T01:20Z"
       },
       {
         "id": 2,
         "away": "Panthers",
         "home": "Falcons",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 3,
         "away": "Ravens",
         "home": "Bills",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 4,
         "away": "Bengals",
         "home": "Browns",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 5,
         "away": "Commanders",
         "home": "Packers",
         "spread": 13,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 6,
         "away": "Lions",
         "home": "Vikings",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 7,
         "away": "49ers",
         "home": "Saints",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 8,
         "away": "Dolphins",
         "home": "Jets",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 9,
         "away": "Colts",
         "home": "Buccaneers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 10,
         "away": "Broncos",
         "home": "Texans",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T18:00Z"
       },
       {
         "id": 11,
         "away": "Chargers",
         "home": "Jaguars",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-08T21:05Z"
       },
       {
         "id": 12,
         "away": "Titans",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-08T21:25Z"
       },
       {
         "id": 13,
         "away": "Chiefs",
         "home": "Patriots",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-08T21:25Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Cardinals",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-08T21:25Z"
       },
       {
         "id": 15,
         "away": "Seahawks",
         "home": "Rams",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-09T01:20Z"
       },
       {
         "id": 16,
         "away": "Giants",
         "home": "Eagles",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-10T01:15Z"
       }
     ],
     "15": [
@@ -1494,112 +1702,128 @@ window.SEASON_2019_DATA = {
         "away": "Jets",
         "home": "Ravens",
         "spread": 16.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-13T01:20Z"
       },
       {
         "id": 2,
         "away": "Patriots",
         "home": "Bengals",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 3,
         "away": "Buccaneers",
         "home": "Lions",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Packers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 5,
         "away": "Texans",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 6,
         "away": "Broncos",
         "home": "Chiefs",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 7,
         "away": "Dolphins",
         "home": "Giants",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 8,
         "away": "Eagles",
         "home": "Commanders",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 9,
         "away": "Seahawks",
         "home": "Panthers",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T18:00Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Raiders",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T21:05Z"
       },
       {
         "id": 11,
         "away": "Browns",
         "home": "Cardinals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T21:05Z"
       },
       {
         "id": 12,
         "away": "Vikings",
         "home": "Chargers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T21:05Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Cowboys",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-15T21:25Z"
       },
       {
         "id": 14,
         "away": "Falcons",
         "home": "49ers",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-15T21:25Z"
       },
       {
         "id": 15,
         "away": "Bills",
         "home": "Steelers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-16T01:20Z"
       },
       {
         "id": 16,
         "away": "Colts",
         "home": "Saints",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-17T01:15Z"
       }
     ],
     "16": [
@@ -1608,112 +1832,128 @@ window.SEASON_2019_DATA = {
         "away": "Texans",
         "home": "Buccaneers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-21T18:00Z"
       },
       {
         "id": 2,
         "away": "Bills",
         "home": "Patriots",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-21T21:30Z"
       },
       {
         "id": 3,
         "away": "Rams",
         "home": "49ers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T01:15Z"
       },
       {
         "id": 4,
         "away": "Jaguars",
         "home": "Falcons",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 5,
         "away": "Ravens",
         "home": "Browns",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 6,
         "away": "Saints",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 7,
         "away": "Panthers",
         "home": "Colts",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 8,
         "away": "Bengals",
         "home": "Dolphins",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 9,
         "away": "Steelers",
         "home": "Jets",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 10,
         "away": "Giants",
         "home": "Commanders",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T18:00Z"
       },
       {
         "id": 11,
         "away": "Lions",
         "home": "Broncos",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T21:05Z"
       },
       {
         "id": 12,
         "away": "Raiders",
         "home": "Chargers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T21:05Z"
       },
       {
         "id": 13,
         "away": "Cowboys",
         "home": "Eagles",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-22T21:25Z"
       },
       {
         "id": 14,
         "away": "Cardinals",
         "home": "Seahawks",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-22T21:25Z"
       },
       {
         "id": 15,
         "away": "Chiefs",
         "home": "Bears",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-23T01:20Z"
       },
       {
         "id": 16,
         "away": "Packers",
         "home": "Vikings",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-24T01:15Z"
       }
     ],
     "17": [
@@ -1722,112 +1962,128 @@ window.SEASON_2019_DATA = {
         "away": "Jets",
         "home": "Bills",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 2,
         "away": "Browns",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 3,
         "away": "Packers",
         "home": "Lions",
         "spread": 12.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 4,
         "away": "Chargers",
         "home": "Chiefs",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 5,
         "away": "Bears",
         "home": "Vikings",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 6,
         "away": "Dolphins",
         "home": "Patriots",
         "spread": 16.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 7,
         "away": "Falcons",
         "home": "Buccaneers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 8,
         "away": "Saints",
         "home": "Panthers",
         "spread": 13.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T18:00Z"
       },
       {
         "id": 9,
         "away": "Commanders",
         "home": "Cowboys",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 10,
         "away": "Raiders",
         "home": "Broncos",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 11,
         "away": "Cardinals",
         "home": "Rams",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 12,
         "away": "Eagles",
         "home": "Giants",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 13,
         "away": "Colts",
         "home": "Jaguars",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Ravens",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Texans",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-29T21:25Z"
       },
       {
         "id": 16,
         "away": "49ers",
         "home": "Seahawks",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2019-12-30T01:20Z"
       }
     ]
   },

@@ -11,112 +11,128 @@ window.SEASON_2016_DATA = {
         "away": "Vikings",
         "home": "Lions",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-24T17:30Z"
       },
       {
         "id": 2,
         "away": "Commanders",
         "home": "Cowboys",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-24T21:30Z"
       },
       {
         "id": 3,
         "away": "Steelers",
         "home": "Colts",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-25T01:30Z"
       },
       {
         "id": 4,
         "away": "Cardinals",
         "home": "Falcons",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 5,
         "away": "Jaguars",
         "home": "Bills",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 6,
         "away": "Titans",
         "home": "Bears",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 7,
         "away": "Giants",
         "home": "Browns",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 8,
         "away": "49ers",
         "home": "Dolphins",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 9,
         "away": "Rams",
         "home": "Saints",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 10,
         "away": "Bengals",
         "home": "Ravens",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 11,
         "away": "Chargers",
         "home": "Texans",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T18:00Z"
       },
       {
         "id": 12,
         "away": "Seahawks",
         "home": "Buccaneers",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T21:05Z"
       },
       {
         "id": 13,
         "away": "Panthers",
         "home": "Raiders",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T21:25Z"
       },
       {
         "id": 14,
         "away": "Patriots",
         "home": "Jets",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-27T21:25Z"
       },
       {
         "id": 15,
         "away": "Chiefs",
         "home": "Broncos",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-28T01:30Z"
       },
       {
         "id": 16,
         "away": "Packers",
         "home": "Eagles",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-11-29T01:30Z"
       }
     ],
     "13": [
@@ -125,105 +141,120 @@ window.SEASON_2016_DATA = {
         "away": "Cowboys",
         "home": "Vikings",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-02T01:25Z"
       },
       {
         "id": 2,
         "away": "Chiefs",
         "home": "Falcons",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 3,
         "away": "49ers",
         "home": "Bears",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 4,
         "away": "Eagles",
         "home": "Bengals",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 5,
         "away": "Texans",
         "home": "Packers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 6,
         "away": "Rams",
         "home": "Patriots",
         "spread": 13.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 7,
         "away": "Lions",
         "home": "Saints",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 8,
         "away": "Broncos",
         "home": "Jaguars",
         "spread": 5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 9,
         "away": "Dolphins",
         "home": "Ravens",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T18:00Z"
       },
       {
         "id": 10,
         "away": "Bills",
         "home": "Raiders",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T21:05Z"
       },
       {
         "id": 11,
         "away": "Commanders",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T21:25Z"
       },
       {
         "id": 12,
         "away": "Giants",
         "home": "Steelers",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T21:25Z"
       },
       {
         "id": 13,
         "away": "Buccaneers",
         "home": "Chargers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-04T21:25Z"
       },
       {
         "id": 14,
         "away": "Panthers",
         "home": "Seahawks",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-05T01:30Z"
       },
       {
         "id": 15,
         "away": "Colts",
         "home": "Jets",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-06T01:30Z"
       }
     ],
     "14": [
@@ -232,112 +263,128 @@ window.SEASON_2016_DATA = {
         "away": "Raiders",
         "home": "Chiefs",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-09T01:25Z"
       },
       {
         "id": 2,
         "away": "Steelers",
         "home": "Bills",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 3,
         "away": "Bengals",
         "home": "Browns",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Lions",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 5,
         "away": "Broncos",
         "home": "Titans",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Colts",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 7,
         "away": "Cardinals",
         "home": "Dolphins",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 8,
         "away": "Commanders",
         "home": "Eagles",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 9,
         "away": "Chargers",
         "home": "Panthers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 10,
         "away": "Vikings",
         "home": "Jaguars",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-11T18:00Z"
       },
       {
         "id": 11,
         "away": "Jets",
         "home": "49ers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T21:05Z"
       },
       {
         "id": 12,
         "away": "Seahawks",
         "home": "Packers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-11T21:25Z"
       },
       {
         "id": 13,
         "away": "Falcons",
         "home": "Rams",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-11T21:25Z"
       },
       {
         "id": 14,
         "away": "Saints",
         "home": "Buccaneers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-11T21:25Z"
       },
       {
         "id": 15,
         "away": "Cowboys",
         "home": "Giants",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-12T01:30Z"
       },
       {
         "id": 16,
         "away": "Ravens",
         "home": "Patriots",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-13T01:30Z"
       }
     ],
     "15": [
@@ -346,112 +393,128 @@ window.SEASON_2016_DATA = {
         "away": "Rams",
         "home": "Seahawks",
         "spread": 16,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-16T01:25Z"
       },
       {
         "id": 2,
         "away": "Dolphins",
         "home": "Jets",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-18T01:25Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Bills",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 4,
         "away": "Packers",
         "home": "Bears",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 5,
         "away": "Steelers",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 6,
         "away": "Titans",
         "home": "Chiefs",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 7,
         "away": "Colts",
         "home": "Vikings",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 8,
         "away": "Lions",
         "home": "Giants",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 9,
         "away": "Eagles",
         "home": "Ravens",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Texans",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T18:00Z"
       },
       {
         "id": 11,
         "away": "49ers",
         "home": "Falcons",
         "spread": 14,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T21:05Z"
       },
       {
         "id": 12,
         "away": "Saints",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-18T21:05Z"
       },
       {
         "id": 13,
         "away": "Patriots",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-18T21:25Z"
       },
       {
         "id": 14,
         "away": "Raiders",
         "home": "Chargers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-18T21:25Z"
       },
       {
         "id": 15,
         "away": "Buccaneers",
         "home": "Cowboys",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-19T01:30Z"
       },
       {
         "id": 16,
         "away": "Panthers",
         "home": "Commanders",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-20T01:30Z"
       }
     ],
     "16": [
@@ -460,112 +523,128 @@ window.SEASON_2016_DATA = {
         "away": "Giants",
         "home": "Eagles",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-23T01:25Z"
       },
       {
         "id": 2,
         "away": "Dolphins",
         "home": "Bills",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 3,
         "away": "Commanders",
         "home": "Bears",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 4,
         "away": "Chargers",
         "home": "Browns",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 5,
         "away": "Vikings",
         "home": "Packers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 6,
         "away": "Jets",
         "home": "Patriots",
         "spread": 16.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 7,
         "away": "Falcons",
         "home": "Panthers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 8,
         "away": "Titans",
         "home": "Jaguars",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2016-12-24T18:00Z"
       },
       {
         "id": 9,
         "away": "Colts",
         "home": "Raiders",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T21:05Z"
       },
       {
         "id": 10,
         "away": "49ers",
         "home": "Rams",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T21:25Z"
       },
       {
         "id": 11,
         "away": "Buccaneers",
         "home": "Saints",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T21:25Z"
       },
       {
         "id": 12,
         "away": "Cardinals",
         "home": "Seahawks",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-24T21:25Z"
       },
       {
         "id": 13,
         "away": "Bengals",
         "home": "Texans",
         "spread": 0,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-25T01:25Z"
       },
       {
         "id": 14,
         "away": "Ravens",
         "home": "Steelers",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-25T21:30Z"
       },
       {
         "id": 15,
         "away": "Broncos",
         "home": "Chiefs",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-26T01:30Z"
       },
       {
         "id": 16,
         "away": "Lions",
         "home": "Cowboys",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2016-12-27T01:30Z"
       }
     ],
     "17": [
@@ -574,112 +653,128 @@ window.SEASON_2016_DATA = {
         "away": "Ravens",
         "home": "Bengals",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 2,
         "away": "Texans",
         "home": "Titans",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 3,
         "away": "Jaguars",
         "home": "Colts",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 4,
         "away": "Patriots",
         "home": "Dolphins",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 5,
         "away": "Bears",
         "home": "Vikings",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 6,
         "away": "Bills",
         "home": "Jets",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 7,
         "away": "Cowboys",
         "home": "Eagles",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 8,
         "away": "Browns",
         "home": "Steelers",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 9,
         "away": "Panthers",
         "home": "Buccaneers",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T18:00Z"
       },
       {
         "id": 10,
         "away": "Saints",
         "home": "Falcons",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 11,
         "away": "Raiders",
         "home": "Broncos",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 12,
         "away": "Cardinals",
         "home": "Rams",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 13,
         "away": "Chiefs",
         "home": "Chargers",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 14,
         "away": "Seahawks",
         "home": "49ers",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 15,
         "away": "Giants",
         "home": "Commanders",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2017-01-01T21:25Z"
       },
       {
         "id": 16,
         "away": "Packers",
         "home": "Lions",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2017-01-02T01:30Z"
       }
     ]
   },

@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=a67a678f">
+    <link rel="stylesheet" href="styles.css?v=741efeb5">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -866,7 +866,7 @@
 
                 <!-- Records & Analysis: the tables below for Blazin' 5, every
                      line pick, or straight-up picks (historyRecordsCategory). -->
-                <section class="history-blazin-section" id="history-blazin-section">
+                <section class="history-blazin-section collapsed" id="history-blazin-section">
                     <div class="consolidated-header">
                         <h2 class="consolidated-title"><span id="history-records-title">Blazin' 5</span> Records & Analysis</h2>
                         <div class="scope-toggle" role="group" aria-label="Category">
@@ -932,8 +932,17 @@
                             </div>
                         </div>
                     </div>
+                    <!-- The tables open at their first few rows (December 2026, the
+                         owner's ask: the section was very big); this shows them whole. -->
+                    <button type="button" class="records-expand" id="history-records-expand"
+                        aria-expanded="false" onclick="toggleHistoryRecordsExpanded()">Show all</button>
                 </section>
 
+                <!-- A week's picks, one picker at a time. Hidden (December 2026,
+                     the owner's ask: it took too much room) until there is a
+                     better way to find a week's picks; remove "hidden" to bring
+                     it back - the code that fills it still runs. -->
+                <div class="hidden" id="history-week-picks">
                 <!-- Week/Picker Selection Row (below standings) -->
                 <div class="picks-header">
                     <h2><span id="history-week-display">Week 1</span> Picks</h2>
@@ -971,6 +980,37 @@
                 <div class="games-list" id="history-content">
                     <!-- Historical data rendered here -->
                 </div>
+                </div>
+
+                <!-- Record Book: the group's all-time records, every season,
+                     whichever season is chosen above (renderRecordBook). -->
+                <section class="history-record-book" id="history-record-book">
+                    <div class="consolidated-header">
+                        <div>
+                            <h2 class="consolidated-title">Record Book</h2>
+                        </div>
+                        <div class="record-book-controls">
+                            <!-- Each picker's own best (default), or the top performances whoever had them. -->
+                            <div class="scope-toggle record-book-scope" role="group" aria-label="Ranking">
+                                <button type="button" class="subtab active" data-record-scope="best" onclick="setRecordBookScope('best')">Best each</button>
+                                <button type="button" class="subtab" data-record-scope="all" onclick="setRecordBookScope('all')">All-time</button>
+                            </div>
+                            <!-- Every season, or 2023 on (Daniel and Jason's first season). -->
+                            <div class="scope-toggle record-book-span" role="group" aria-label="Seasons">
+                                <button type="button" class="subtab active" data-record-span="all" onclick="setRecordBookSeasons('all')">All Seasons</button>
+                                <button type="button" class="subtab" data-record-span="expansion" onclick="setRecordBookSeasons('expansion')"><span class="record-span-long">Since Expansion (2023)</span><span class="record-span-short">Since Expansion</span></button>
+                            </div>
+                            <div class="scope-toggle record-book-groups" role="group" aria-label="Records">
+                                <button type="button" class="subtab active" data-record-group="streaks" onclick="setRecordBookGroup('streaks')">Streaks</button>
+                                <button type="button" class="subtab" data-record-group="weeks" onclick="setRecordBookGroup('weeks')">Weeks</button>
+                                <button type="button" class="subtab" data-record-group="seasons" onclick="setRecordBookGroup('seasons')">Seasons</button>
+                                <button type="button" class="subtab" data-record-group="picks" onclick="setRecordBookGroup('picks')">Picks</button>
+                                <button type="button" class="subtab" data-record-group="teams" onclick="setRecordBookGroup('teams')">Teams</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="history-record-book-body"></div>
+                </section>
             </section>
 
         </main>
@@ -1054,6 +1094,6 @@
     <script src="charts.js?v=dce22849"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=7984174f"></script>
+    <script src="app.js?v=f78db726"></script>
 </body>
 </html>

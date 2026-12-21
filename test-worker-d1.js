@@ -18,7 +18,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, 'cloudflare-worker', 'nfl-picks-proxy.js'), 'utf8');
 const tmp = path.join(os.tmpdir(), `nfl-picks-d1-${process.pid}.mjs`);
-fs.writeFileSync(tmp, SOURCE + '\nexport { readSeasonPicks, runPicksDbMaintenance, comparePicks, importPicksFromSheet };\n');
+fs.writeFileSync(tmp, SOURCE + '\nexport { readSeasonPicks, runPicksDbMaintenance, comparePicks, importPicksFromSheet, d1Session };\n');
 
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/test/exec';
 const SECRET = 'admin-secret';
@@ -606,6 +606,22 @@ async function check(name, fn) {
         assert.strictEqual(games.jets_bills, undefined);
         const bad = await worker.fetch(new Request('https://w.test/picked-at?season=2026&week=8'), env(), ctx);
         assert.strictEqual(bad.status, 400, 'a picker is required');
+    });
+
+    await check('creating the tables shares only "done", never a promise another request could be left waiting on', async () => {
+        // 21 December 2026: the first request kept its creation promise where every
+        // request could await it; a page closed before it settled left the others
+        // failing with "This promise was created by a request that has since ended",
+        // reported as "Picks database refusing". Workers cannot be imitated here, so
+        // the shape is checked: no promise kept, a failure retried, success remembered.
+        assert.ok(!/tablesReady\.set\(/.test(SOURCE), 'tablesReady must not hold a promise');
+        let batches = 0, fail = true;
+        const db = { prepare: sql => ({ sql }), batch: async () => { batches++; if (fail) { fail = false; throw new Error('cut off'); } return []; } };
+        const e = { PICKS_DB: db };
+        await assert.rejects(mod.d1Session(e).ready(), /cut off/);
+        await mod.d1Session(e).ready();
+        await mod.d1Session(e).ready();
+        assert.strictEqual(batches, 2, 'tried again after the failure, then remembered');
     });
 
     await check('no PICKS_DB: the worker behaves exactly as before', async () => {

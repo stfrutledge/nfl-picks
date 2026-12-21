@@ -7,7 +7,12 @@
         "Guess the Lines (solo): the results bar now shows Exact picks (guesses that hit the line) and Favorites incorrect (guesses that made the wrong team the favourite). On a phone they sit on one line under the other numbers.",
         "Guess the Lines on a phone: that line under the numbers is now in the same capitals as the rest of the bar.",
         "Guess the Lines: the week at the top showed \"Week 1\" when it was Week 16, because the last digit was cut off. It now shows in full.",
-        "Live: opening a picker's row no longer leaves an empty white strip down the right of the table on a computer."
+        "Live: opening a picker's row no longer leaves an empty white strip down the right of the table on a computer.",
+        "History: a new Record Book at the bottom - streaks, best and worst weeks and seasons, worst picks, biggest upsets and team runs since 2016, each with who holds it and where everyone else stands. Switch between each picker's best and the all-time top five, and between every season and since 2023.",
+        "History: Records & Analysis opens smaller, with Show all to see the full tables, and its picker starts on you rather than All. The Week Picks section is hidden for now.",
+        "History: 13 old scores in the archives were wrong and are fixed. Three change results: Falcons at Jaguars (2021 week 12), Cowboys at Cardinals (2023 week 3) and Buccaneers at Lions (2024 week 2), so those seasons' records move slightly. The 2023 Giants at 49ers line had the favourite the wrong way round.",
+        "Behind the scenes: every archived game now carries its real kickoff time from ESPN, so streaks only count games in the order they were played.",
+        "Behind the scenes: fixed the worker sharing unfinished work between visitors, which sent \"Picks database refusing\" alerts when a page closed at the wrong moment. Nothing was lost; picks went through the Google Sheet meanwhile."
       ]
     },
     {

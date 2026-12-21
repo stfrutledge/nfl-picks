@@ -3492,6 +3492,668 @@ function updateHistoryWeekDisplay(week) {
     }
 }
 
+// --- Record Book ---------------------------------------------------------------
+//
+// The bottom of the History tab (December 2026, the owner's ask): the group's
+// all-time records - streaks, weeks, seasons, single picks, teams - every
+// season on hand, the same whichever season is chosen above. Each record
+// shows its holder, then every other picker's own best below it, so a
+// record reads against where the rest stand ("how many winning seasons does
+// the second-placed person have").
+//
+// Everything is graded by gradedPicks, the standings' own loop, so a record
+// cannot disagree with a table. Cowherd is left out: before 2026 his picks
+// are not archived, only his weekly record.
+//
+// **A streak only counts what is certain** (the owner's rule): games that
+// kick off at the same moment cannot be put in order, so a kickoff window
+// with a pick of the other kind in it ends a streak and adds nothing to the
+// next one. Stephen's 2022 Blazin' 5 slide is 12 this way; in schedule order
+// it read 14, because a win and a loss shared the 1 PM window at each end.
+// The archives carry every game's kickoff from ESPN for that (2016-2025,
+// added December 2026); a game with none is its own moment, in schedule
+// order. Pushes neither extend nor end a streak.
+
+const RECORD_BOOK_SEASON_MIN = 100;      // decided line picks for a season to count
+const RECORD_BOOK_B5_SEASON_MIN = 40;    // decided Blazin' 5 picks for a season to count
+
+/** When a graded pick's game kicked off, in ms: games at one kickoff share it. */
+function recordBookMoment(game, season, week) {
+    const t = Date.parse(game?.kickoff);
+    if (Number.isFinite(t)) return t;
+    return Date.UTC(Number(season), 8, 1) + week * 7 * 864e5 + (Number(game?.id) || 0) * 60e3;
+}
+
+/** Every graded pick of the five pickers, every season on hand, oldest first. */
+function recordBookRows() {
+    const rows = [];
+    for (const season of [...AVAILABLE_SEASONS].sort((a, b) => a - b)) {
+        if (season !== CURRENT_SEASON && !getSeasonData(season)) continue;
+        for (const row of gradedPicks(1, LAST_PLAYOFF_WEEK, { pickers: PICKERS, season })) {
+            if (!row.lineOutcome && !row.straightUp) continue;
+            rows.push({ ...row, season, moment: recordBookMoment(row.game, season, row.week) });
+        }
+    }
+    return rows.sort((a, b) => a.moment - b.moment || (Number(a.game.id) || 0) - (Number(b.game.id) || 0));
+}
+
+/**
+ * Every run of `want` in items ({ moment, outcome, row }, oldest first),
+ * counting a kickoff window only when every decided pick in it is `want`
+ * (see above): [{ value, first, last, active }], oldest first. `active` is
+ * the run still going at the end.
+ */
+function certainRuns(items, want) {
+    const runs = [];
+    let run = [];
+    const close = () => {
+        if (run.length) runs.push({ value: run.length, first: run[0].row, last: run[run.length - 1].row, active: false });
+        run = [];
+    };
+    for (let i = 0; i < items.length;) {
+        let j = i;
+        while (j < items.length && items[j].moment === items[i].moment) j++;
+        const window = items.slice(i, j).filter(x => x.outcome && x.outcome !== 'pushes');
+        if (window.length) {
+            if (window.every(x => x.outcome === want)) run = run.concat(window);
+            else close();
+        }
+        i = j;
+    }
+    const going = run.length > 0;
+    close();
+    if (going) runs[runs.length - 1].active = true;
+    return runs;
+}
+
+/**
+ * The longest of certainRuns. Two runs of the same length: the later one is
+ * shown, so a run still going that equals a picker's best says so (the
+ * owner's catch, December 2026: Stephen's 2023-2025 Blazin' 5 seasons were
+ * hidden behind his 2019-2021). The week and season runs in recordBookData
+ * follow the same rule.
+ */
+function certainStreak(items, want) {
+    const runs = certainRuns(items, want);
+    const best = runs.reduce((b, r) => (!b || r.value >= b.value ? r : b), null);
+    return best || { value: 0, first: null, last: null, active: false };
+}
+
+/** A week as the Insights cards write it: "Wk 9", or a playoff round's name. */
+function recordBookWeekName(week) {
+    return isPlayoffWeek(week) ? historyWeekName(week) : `Wk ${week}`;
+}
+
+/** "2023 Wk 9", "2025 Divisional Round". */
+function recordBookWeek(season, week) {
+    return `${season} ${recordBookWeekName(week)}`;
+}
+
+/** A streak's span: "2023 Wk 9 to Wk 10", "2017 Wk 3 to 2018 Wk 9", "2023 Wk 1". */
+function recordBookSpan(first, last) {
+    if (!first) return '';
+    if (first.season === last.season && first.week === last.week) return recordBookWeek(first.season, first.week);
+    if (first.season === last.season) return `${recordBookWeek(first.season, first.week)} to ${recordBookWeekName(last.week)}`;
+    return `${recordBookWeek(first.season, first.week)} to ${recordBookWeek(last.season, last.week)}`;
+}
+
+/** Points a line pick beat the number by: positive covered, negative missed. */
+function recordBookCoverMargin(row) {
+    const spread = Number(row.line?.spread);
+    const homeLine = row.line?.favorite === 'home' ? -spread : spread;
+    const homeCover = (row.result.homeScore - row.result.awayScore) + homeLine;
+    return row.pick.line === 'home' ? homeCover : -homeCover;
+}
+
+/** The team a pick took on the line, with its number: "Titans -1.5", "Bills +3", "Jets PK". */
+function recordBookLinePick(row) {
+    const team = row.pick.line === 'home' ? row.game.home : row.game.away;
+    const spread = Number(row.line?.spread);
+    if (!spread) return `${team} PK`;
+    return `${team} ${row.pick.line === row.line.favorite ? '-' : '+'}${spread}`;
+}
+
+/** "Texans 57, Titans 14": the winner first. */
+function recordBookScore(row) {
+    const { awayScore: a, homeScore: h } = row.result;
+    const away = `${row.game.away} ${a}`, home = `${row.game.home} ${h}`;
+    return h >= a ? `${home}, ${away}` : `${away}, ${home}`;
+}
+
+// How many places the All-time view lists on each card.
+const RECORD_BOOK_TOP = 5;
+
+/**
+ * Entries -> ranked, best first, ties sharing a place. Equal values fall to
+ * `tiebreak` (lower first), then the more recent first (`recency`), which is
+ * what puts a run still going ahead of an equal one from years ago.
+ */
+function recordBookRank(entries, lowerIsBetter = false) {
+    const live = entries.filter(e => e && e.value !== null && e.value !== undefined);
+    const sign = lowerIsBetter ? 1 : -1;
+    live.sort((a, b) => sign * (a.value - b.value) || (a.tiebreak ?? 0) - (b.tiebreak ?? 0) || (b.recency ?? 0) - (a.recency ?? 0));
+    return live.map(e => ({ ...e, place: 1 + live.filter(o => sign * (o.value - e.value) < 0).length }));
+}
+
+/**
+ * A record's two rankings from every performance it counts (December 2026,
+ * the owner's ask): `ranked`, each picker's own best (the default, "Best
+ * each"), and `top`, the best RECORD_BOOK_TOP performances whoever had them,
+ * so one picker can hold several places ("All-time"). One sort serves both,
+ * so they cannot disagree about who is ahead.
+ */
+function recordBookBoth(entries, lowerIsBetter = false) {
+    const all = recordBookRank(entries, lowerIsBetter);
+    const seen = new Set();
+    const best = all.filter(e => !seen.has(e.picker) && seen.add(e.picker));
+    return { ranked: recordBookRank(best, lowerIsBetter), top: recordBookRank(all.slice(0, RECORD_BOOK_TOP), lowerIsBetter) };
+}
+
+/**
+ * Every record, from recordBookRows(): [{ key, group, records: [{ title,
+ * sub, bad, ranked, top } or { id, title, sub, bad, variants: [{ key,
+ * label, ranked, top }] }] }]. `ranked` and `top` are lists of { picker,
+ * value, display, detail, active, place }.
+ */
+function recordBookData(rows, pickers = PICKERS) {
+    const byPicker = Object.fromEntries(pickers.map(p => [p, rows.filter(r => r.picker === p)]));
+    const items = (list, key, filter = () => true) => list.filter(filter).map(r => ({ moment: r.moment, outcome: r[key], row: r }));
+    const isB5 = r => r.pick.blazin && r.lineOutcome;
+    // Runs over a list in order: `test` keeps a run going, `follows` (when
+    // given) says two neighbours are back to back. The last is marked
+    // active when it reaches the end of the list.
+    const runsOf = (list, test, follows = () => true) => {
+        const runs = [];
+        let run = [];
+        for (const x of list) {
+            if (test(x) && (!run.length || follows(run[run.length - 1], x))) run.push(x);
+            else { if (run.length) runs.push({ items: run, active: false }); run = test(x) ? [x] : []; }
+        }
+        if (run.length) runs.push({ items: run, active: run[run.length - 1] === list[list.length - 1] });
+        return runs;
+    };
+
+    const streak = (title, key, want, filter) => ({
+        title, unit: 'picks',
+        ...recordBookBoth(pickers.flatMap(picker => certainRuns(items(byPicker[picker], key, filter), want).map(run => ({
+            picker, value: run.value, display: String(run.value), detail: recordBookSpan(run.first, run.last),
+            active: run.active, recency: run.last.moment
+        }))))
+    });
+
+    // Weeks: line, straight-up and Blazin' 5 records per picker per week.
+    const weeks = {};
+    for (const r of rows) {
+        const w = weeks[`${r.picker}|${r.season}|${r.week}`] ||= { picker: r.picker, season: r.season, week: r.week,
+            line: { wins: 0, losses: 0, pushes: 0 }, su: { wins: 0, losses: 0, pushes: 0 }, b5: { wins: 0, losses: 0, pushes: 0 } };
+        if (r.lineOutcome) w.line[r.lineOutcome]++;
+        if (r.straightUp) w.su[r.straightUp]++;
+        if (isB5(r)) w.b5[r.lineOutcome]++;
+    }
+    const weekList = Object.values(weeks).sort((a, b) => a.season - b.season || a.week - b.week);
+    const weekWhen = w => w.season * 100 + w.week;
+    const rec = x => `${x.wins}-${x.losses}${x.pushes ? '-' + x.pushes : ''}`;
+    const bestWeek = (title, key, worst = false) => ({
+        title, unit: 'record',
+        ...recordBookBoth(weekList.filter(w => w[key].wins + w[key].losses > 0).map(w => ({
+            picker: w.picker, value: w[key].wins - w[key].losses, tiebreak: worst ? -w[key].losses : -w[key].wins,
+            recency: weekWhen(w), display: rec(w[key]), detail: recordBookWeek(w.season, w.week)
+        })), worst)
+    });
+    // Only weeks with all five Blazin' 5 picks graded: the archive is short of
+    // stars in a few weeks (Dylan's 2022 weeks 6, 7 and 10 hold 1, 4 and 0),
+    // and a partial week neither makes nor breaks a run of weeks.
+    const b5Weeks = picker => weekList.filter(w => w.picker === picker && w.b5.wins + w.b5.losses + w.b5.pushes === 5);
+    // A count a picker: there is nothing to rank twice, so All-time shows the same list.
+    const perPicker = entries => { const ranked = recordBookRank(entries); return { ranked, top: ranked }; };
+    const b5Count = (title, test) => ({
+        title, unit: 'weeks',
+        ...perPicker(pickers.map(picker => {
+            const hits = b5Weeks(picker).filter(w => test(w.b5));
+            const last = hits[hits.length - 1];
+            return { picker, value: hits.length, display: String(hits.length), recency: last ? weekWhen(last) : 0,
+                detail: last ? `Last: ${recordBookWeek(last.season, last.week)}` : '' };
+        }))
+    });
+    const weekRun = (title, test) => ({
+        title, unit: 'weeks',
+        ...recordBookBoth(pickers.flatMap(picker => runsOf(b5Weeks(picker), w => test(w.b5)).map(run => {
+            const first = run.items[0], last = run.items[run.items.length - 1];
+            return { picker, value: run.items.length, display: String(run.items.length), active: run.active,
+                recency: weekWhen(last), detail: recordBookSpan(first, last) };
+        })))
+    });
+
+    // Seasons: regular season only, finished seasons only.
+    const seasons = {};
+    for (const r of rows) {
+        if (r.week > 18 || r.season >= CURRENT_SEASON) continue;
+        const s = seasons[`${r.picker}|${r.season}`] ||= { picker: r.picker, season: r.season,
+            line: { wins: 0, losses: 0, pushes: 0 }, b5: { wins: 0, losses: 0, pushes: 0 } };
+        if (r.lineOutcome) s.line[r.lineOutcome]++;
+        if (isB5(r)) s.b5[r.lineOutcome]++;
+    }
+    const seasonList = Object.values(seasons).sort((a, b) => a.season - b.season);
+    const pctOf = x => x.wins / (x.wins + x.losses);
+    const pctText = x => `${(pctOf(x) * 100).toFixed(1)}%`;
+    // Ranked on the percentage to two decimals: two seasons equal at two
+    // decimals share a place, and any that read the same at one decimal show
+    // two, so the order can be seen (the owner's rule, December 2026: Daniel's
+    // 2024 57.52% over Stephen's 2017 57.50%, both "57.5%").
+    const twoDecimalsWhereNeeded = list => {
+        const clashes = list.filter(e => list.some(o => o !== e && o.display === e.display));
+        return list.map(e => (clashes.includes(e) ? { ...e, display: `${(e.value * 100).toFixed(2)}%` } : e));
+    };
+    const seasonPct = (key, min, worst = false) => {
+        const both = recordBookBoth(seasonList.filter(s => s[key].wins + s[key].losses >= min).map(s => ({
+            picker: s.picker, value: Math.round(pctOf(s[key]) * 10000) / 10000, recency: s.season,
+            display: pctText(s[key]), detail: `${s.season} · ${rec(s[key])}`
+        })), worst);
+        return { ranked: twoDecimalsWhereNeeded(both.ranked), top: twoDecimalsWhereNeeded(both.top) };
+    };
+    // Seasons over .500 back to back, on Blazin' 5 or every line pick (the
+    // owner's switch; straight up is left out, as nearly every season is
+    // over .500 picking winners). A run reaching the last finished season is
+    // still going.
+    const seasonRun = (key, min) => recordBookBoth(pickers.flatMap(picker => {
+        const mine = seasonList.filter(s => s.picker === picker && s[key].wins + s[key].losses >= min);
+        return runsOf(mine, s => pctOf(s[key]) > 0.5, (a, b) => b.season === a.season + 1).map(run => {
+            const first = run.items[0], last = run.items[run.items.length - 1];
+            return { picker, value: run.items.length, display: String(run.items.length), recency: last.season,
+                active: run.active && last.season === CURRENT_SEASON - 1,
+                detail: run.items.length === 1 ? `${first.season}` : `${first.season} to ${last.season}` };
+        });
+    }));
+    const winningSeasons = {
+        id: 'winning-seasons', title: 'Winning seasons in a row', unit: 'seasons',
+        variants: [
+            { key: 'b5', label: 'Blazin\u2019 5', ...seasonRun('b5', RECORD_BOOK_B5_SEASON_MIN) },
+            { key: 'line', label: 'ATS', ...seasonRun('line', RECORD_BOOK_SEASON_MIN) }
+        ]
+    };
+
+    // Single picks.
+    const linePicks = list => list.filter(r => r.lineOutcome && hasUsableLine(r.line?.spread));
+    // A single pick's game, for the card's scoreboard and rows: the side
+    // taken, how it reads ("Titans -1.5", "Bengals to win"), the score.
+    const pickGame = (r, side, text) => ({
+        side, text, blazin: !!r.pick.blazin, team: side === 'home' ? r.game.home : r.game.away,
+        away: r.game.away, home: r.game.home, awayScore: r.result.awayScore, homeScore: r.result.homeScore,
+        when: recordBookWeek(r.season, r.week), key: `${r.season}|${r.week}|${r.game.away}|${r.game.home}`
+    });
+    // Worst line pick, on Blazin' 5 or every line pick (the owner's switch).
+    const worstOf = filter => recordBookBoth(pickers.flatMap(picker => linePicks(byPicker[picker])
+        .filter(r => r.lineOutcome === 'losses' && filter(r)).map(r => ({
+            picker, value: -recordBookCoverMargin(r), display: String(-recordBookCoverMargin(r)), recency: r.moment,
+            detail: `${recordBookLinePick(r)}${r.pick.blazin ? ' (Blazin\u2019 5)' : ''} · ${recordBookScore(r)} · ${recordBookWeek(r.season, r.week)}`,
+            game: pickGame(r, r.pick.line, recordBookLinePick(r))
+        }))));
+    const worstPick = {
+        id: 'worst-pick', kind: 'pick', title: 'Worst line pick', unit: 'points missed by',
+        variants: [
+            { key: 'b5', label: 'Blazin\u2019 5', ...worstOf(r => r.pick.blazin) },
+            { key: 'line', label: 'ATS', ...worstOf(() => true) }
+        ]
+    };
+    // Line picks decided by half a point, won (covered by 0.5) or lost (missed by 0.5).
+    const halfPoint = (title, outcome) => ({
+        title, unit: 'picks',
+        ...perPicker(pickers.map(picker => {
+            const n = linePicks(byPicker[picker]).filter(r => r.lineOutcome === outcome
+                && recordBookCoverMargin(r) === (outcome === 'wins' ? 0.5 : -0.5)).length;
+            return { picker, value: n, display: String(n), detail: '' };
+        }))
+    });
+    // Biggest upset called (the owner's switch): an underdog taken on the
+    // line and picked to win - starred (Blazin' 5) or any (ATS) - that won the
+    // game outright. The number is the spread. A Straight Up pill was there
+    // briefly and dropped (December 2026, the owner's call): picking a dog to
+    // win and taking it on the line went together in every case, so it
+    // showed the same list as ATS.
+    const winnerSide = r => (r.result.homeScore > r.result.awayScore ? 'home' : r.result.awayScore > r.result.homeScore ? 'away' : null);
+    const dogText = (r, side) => `${side === 'home' ? r.game.home : r.game.away} +${r.line.spread}`;
+    const upsetOf = (test, sideOf, textOf) => recordBookBoth(pickers.flatMap(picker => byPicker[picker]
+        .filter(r => Number(r.line?.spread) > 0 && test(r))
+        .map(r => ({
+            picker, value: Number(r.line.spread), display: `+${r.line.spread}`, recency: r.moment,
+            detail: `${textOf(r)} · ${recordBookScore(r)} · ${recordBookWeek(r.season, r.week)}`,
+            game: pickGame(r, sideOf(r), textOf(r))
+        }))));
+    // The dog taken on the line AND picked to win: taking the points alone is
+    // not calling the upset (the owner's catch: Stephen's 2020 Jets +17, with
+    // the Rams picked to win, was listed as his upset).
+    const lineDogWon = r => r.lineOutcome && r.pick.line && r.pick.line !== r.line.favorite
+        && r.pick.winner === r.pick.line && winnerSide(r) === r.pick.line;
+    const upset = {
+        id: 'upset', kind: 'pick', title: 'Biggest upset called', unit: 'point underdog',
+        variants: [
+            { key: 'b5', label: 'Blazin\u2019 5', ...upsetOf(r => r.pick.blazin && lineDogWon(r), r => r.pick.line, r => dogText(r, r.pick.line)) },
+            { key: 'line', label: 'ATS', ...upsetOf(lineDogWon, r => r.pick.line, r => dogText(r, r.pick.line)) }
+        ]
+    };
+
+    // Teams: the same team taken on the line, covering (or not) time after time.
+    // Names are normalised first: the archives call the Buccaneers "Buccs" in
+    // some seasons, which split their picks into two teams and cut runs short.
+    const teamRun = (title, want) => ({
+        id: `team-${want}`, kind: 'team', title, unit: 'picks',
+        ...recordBookBoth(pickers.flatMap(picker => {
+            const byTeam = {};
+            for (const r of linePicks(byPicker[picker])) {
+                const name = r.pick.line === 'home' ? r.game.home : r.game.away;
+                (byTeam[TEAM_NAME_MAP[name] || name] ||= []).push(r);
+            }
+            return Object.entries(byTeam).flatMap(([team, picks]) =>
+                certainRuns(picks.map(r => ({ moment: r.moment, outcome: r.lineOutcome, row: r })), want).map(run => ({
+                    picker, value: run.value, display: String(run.value), active: run.active, recency: run.last.moment,
+                    team, span: recordBookSpan(run.first, run.last),
+                    detail: `The ${team} · ${recordBookSpan(run.first, run.last)}`
+                })));
+        }))
+    });
+
+    // `sub` is the card's subtitle; `bad` marks a record nobody wants, whose
+    // holder is red rather than green (as the 0-5 card's is).
+    const as = (record, sub, bad = false) => ({ ...record, sub, bad });
+    return [
+        { key: 'streaks', group: 'Streaks', records: [
+            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick, all seasons'),
+            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick, all seasons', true),
+            as(streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5), 'Starred picks, all seasons'),
+            as(streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5), 'Starred picks, all seasons', true),
+            as(streak('Straight-up picks won in a row', 'straightUp', 'wins'), 'Winners picked, all seasons'),
+            as(streak('Straight-up picks lost in a row', 'straightUp', 'losses'), 'Winners picked, all seasons', true)
+        ] },
+        { key: 'weeks', group: 'Weeks', records: [
+            as(bestWeek('Best line-pick week', 'line'), 'Most wins over losses in one week'),
+            as(bestWeek('Worst line-pick week', 'line', true), 'Most losses over wins in one week', true),
+            as(bestWeek('Best straight-up week', 'su'), 'Most winners picked in one week'),
+            as(b5Count('5-0 Blazin\u2019 5 weeks', x => x.wins === 5 && !x.losses && !x.pushes), 'All seasons, with the last one'),
+            as(b5Count('0-5 Blazin\u2019 5 weeks', x => x.losses === 5 && !x.wins && !x.pushes), 'All seasons, with the last one', true),
+            as(weekRun('Winning Blazin\u2019 5 weeks in a row', x => x.wins > x.losses), 'More wins than losses, week after week'),
+            as(weekRun('Losing Blazin\u2019 5 weeks in a row', x => x.losses > x.wins), 'More losses than wins, week after week', true)
+        ] },
+        { key: 'seasons', group: 'Seasons', records: [
+            as(winningSeasons, 'Over .500 for the season, back to back'),
+            // Best and worst season: one card each with the Blazin' 5 / ATS switch,
+            // as Winning seasons has (the owner's ask: three cards, not five).
+            as({ id: 'best-season', title: 'Best season', unit: '%', variants: [
+                { key: 'b5', label: 'Blazin\u2019 5', ...seasonPct('b5', RECORD_BOOK_B5_SEASON_MIN) },
+                { key: 'line', label: 'ATS', ...seasonPct('line', RECORD_BOOK_SEASON_MIN) }
+            ] }, 'Regular season, win %'),
+            as({ id: 'worst-season', title: 'Worst season', unit: '%', variants: [
+                { key: 'b5', label: 'Blazin\u2019 5', ...seasonPct('b5', RECORD_BOOK_B5_SEASON_MIN, true) },
+                { key: 'line', label: 'ATS', ...seasonPct('line', RECORD_BOOK_SEASON_MIN, true) }
+            ] }, 'Regular season, win %', true)
+        ] },
+        { key: 'picks', group: 'Single picks', records: [
+            as(worstPick, 'Missed the number by the most points', true),
+            as(upset, 'Biggest underdog picked to win, and did'),
+            as(halfPoint('Won by half a point', 'wins'), 'Line picks that covered by half a point'),
+            as(halfPoint('Lost by half a point', 'losses'), 'Line picks lost by half a point', true)
+        ] },
+        { key: 'teams', group: 'Teams', records: [
+            as(teamRun('Covers in a row with one team', 'wins'), 'Same team taken, covering every time'),
+            as(teamRun('Losses in a row with one team', 'losses'), 'Same team taken, losing every time', true)
+        ] }
+    ];
+}
+
+/**
+ * One record as a card (the owner's pick of four rounds of mockups, "G+",
+ * December 2026): the title and a line on what it counts, then the holder on
+ * a black strip - a small "Record" kicker, the name and when, the record in
+ * large green (red on a record nobody wants), "Still going" when it is, the
+ * navy underline of the game cards; a tie gives each holder a line of their
+ * own. Everyone else follows one line each: place, name, when, number. The
+ * black is kept to the strip on purpose - the owner judged full black
+ * headers too much next to the rest of the site.
+ */
+function recordBookCardHtml(record) {
+    // A record with variants (Winning seasons: Blazin' 5 or ATS) carries its
+    // own small switch, and shows the variant chosen.
+    const variant = record.variants
+        ? record.variants.find(v => v.key === recordBookVariant[record.id]) || record.variants[0]
+        : null;
+    // Best each (each picker's own best) or All-time (the top performances, a picker as often as they earned it).
+    const source = variant || record;
+    const ranked = recordBookScope === 'all' ? source.top : source.ranked;
+    if (!ranked.length) return '';
+    const toggle = variant ? `
+                <div class="scope-toggle record-card-toggle" role="group" aria-label="${record.title}">${record.variants.map(v => `
+                    <button type="button" class="subtab${v === variant ? ' active' : ''}"
+                        onclick="setRecordBookVariant('${record.id}', '${v.key}')">${v.label}</button>`).join('')}
+                </div>` : '';
+    const going = '<span class="record-going">Still going</span>';
+    const holders = ranked.filter(e => e.place === 1).map(e => `
+                <div class="record-holder">
+                    <span class="record-holder-who">
+                        <span class="record-holder-name">${e.picker}</span>${e.active ? going : ''}
+                        ${e.detail ? `<span class="record-holder-when">${e.detail}</span>` : ''}
+                    </span>
+                    <span class="record-holder-value${String(e.display).length > 3 ? ' long' : ''}">${e.display}</span>
+                </div>`).join('');
+    const rows = ranked.filter(e => e.place !== 1).map(e => `
+            <div class="record-line"${e.detail ? ` title="${e.detail.replace(/"/g, '&quot;')}"` : ''}>
+                <span class="record-line-place">${e.place}</span>
+                <span class="record-line-name">${e.picker}${e.active ? '<span class="record-line-going" title="Still going"></span>' : ''}</span>
+                <span class="record-line-when">${e.detail || ''}</span>
+                <span class="record-line-value">${e.display}</span>
+            </div>`).join('');
+    if (record.kind === 'pick') return recordBookPickCardHtml(record, ranked, toggle);
+    if (record.kind === 'team') return recordBookTeamCardHtml(record, ranked, toggle);
+    return `
+        <div class="insight-card record-card${record.bad ? ' bad' : ''}">
+            <div class="insight-header record-card-header">
+                <div>
+                    <span class="insight-title">${record.title}</span>
+                    <p class="insight-subtitle">${record.sub}</p>
+                </div>${toggle}
+            </div>
+            <div class="record-strip">
+                <div class="record-kicker">Record</div>${holders}
+            </div>
+            ${rows ? `<div class="record-lines">${rows}</div>` : ''}
+        </div>`;
+}
+
+/**
+ * A single-pick record (Worst line pick, Biggest upset called), the owner's
+ * mix of two mockups, December 2026: the holder's game as a small scoreboard
+ * on the black strip - both teams with their logos and scores, the side taken
+ * marked, the pick as a chip with its week - then everyone else on two lines
+ * each: the team taken (logo, a gold star for a Blazin' 5), then the final
+ * and the week. A tie on one game shares one board; on different games each
+ * gets its own.
+ */
+function recordBookPickCardHtml(record, ranked, toggle) {
+    const star = g => (g.blazin ? ' <span class="record-star" title="Blazin\u2019 5">\u2605</span>' : '');
+    const finalScore = g => (g.homeScore >= g.awayScore
+        ? `${g.home} ${g.homeScore}, ${g.away} ${g.awayScore}` : `${g.away} ${g.awayScore}, ${g.home} ${g.homeScore}`);
+    const team = (g, side) => {
+        const name = side === 'home' ? g.home : g.away;
+        const taken = g.side === side;
+        return `<div class="record-board-team${taken ? ' taken' : ''}">
+                        <img class="record-board-logo" src="${getTeamLogoOnDark(name)}" alt="" onerror="handleDarkLogoError(this, '${name}')">
+                        <span class="record-board-name">${name}${taken ? '<span class="record-board-mark">\u25C0</span>' : ''}</span>
+                        <span class="record-board-score">${side === 'home' ? g.homeScore : g.awayScore}</span>
+                    </div>`;
+    };
+    const top = ranked.filter(e => e.place === 1 && e.game);
+    const boards = [...new Map(top.map(e => [e.game.key, e.game])).values()].map(g => `
+            <div class="record-strip record-board">
+                <div class="record-kicker">Record \u00b7 ${top.filter(e => e.game.key === g.key).map(e => e.picker).join(', ')}</div>
+                <div class="record-board-main">
+                    <div class="record-board-teams">${team(g, 'away')}${team(g, 'home')}</div>
+                    <span class="record-holder-value${String(top[0].display).length > 3 ? ' long' : ''}">${top[0].display}</span>
+                </div>
+                <div class="record-board-foot"><span class="record-chip">${g.text}${star(g)}</span><span class="record-holder-when">${g.when}</span></div>
+            </div>`).join('');
+    const rows = ranked.filter(e => e.place !== 1 && e.game).map(e => `
+            <div class="record-pickline">
+                <span class="record-line-place">${e.place}</span>
+                <span class="record-pickline-main">
+                    <span class="record-line-name">${e.picker}</span>
+                    <span class="record-pickline-pick"><img class="record-pickline-logo" src="${getTeamLogo(e.game.team)}" alt="" onerror="this.remove()"><b>${e.game.text}</b>${star(e.game)}</span>
+                    <span class="record-pickline-game">${finalScore(e.game)} \u00b7 <span class="record-nowrap">${e.game.when}</span></span>
+                </span>
+                <span class="record-line-value">${e.display}</span>
+            </div>`).join('');
+    return `
+        <div class="insight-card record-card${record.bad ? ' bad' : ''}">
+            <div class="insight-header record-card-header">
+                <div>
+                    <span class="insight-title">${record.title}</span>
+                    <p class="insight-subtitle">${record.sub}</p>
+                </div>${toggle}
+            </div>
+            ${boards}
+            ${rows ? `<div class="record-lines">${rows}</div>` : ''}
+        </div>`;
+}
+
+/**
+ * A one-team run (Covers / Losses in a row with one team), built like the
+ * single-pick card (the owner's ask, December 2026): on the black strip the
+ * holder's team, its logo and name large, the run's span, the number; then
+ * everyone else on two lines - the name, then the team (logo and name) and
+ * the span. A tie gives each holder a block of their own.
+ */
+function recordBookTeamCardHtml(record, ranked, toggle) {
+    const going = '<span class="record-going">Still going</span>';
+    const holders = ranked.filter(e => e.place === 1).map(e => `
+            <div class="record-strip record-board">
+                <div class="record-kicker">Record \u00b7 ${e.picker}</div>
+                <div class="record-board-main">
+                    <div class="record-team">
+                        <img class="record-team-logo" src="${getTeamLogoOnDark(e.team)}" alt="" onerror="handleDarkLogoError(this, '${e.team}')">
+                        <span class="record-team-text">
+                            <span class="record-team-name">${e.team}</span>${e.active ? going : ''}
+                            <span class="record-holder-when">${e.span.split(' to ').map(p => `<span class="record-nowrap">${p}</span>`).join(' to ')}</span>
+                        </span>
+                    </div>
+                    <span class="record-holder-value">${e.display}</span>
+                </div>
+            </div>`).join('');
+    const rows = ranked.filter(e => e.place !== 1).map(e => `
+            <div class="record-pickline">
+                <span class="record-line-place">${e.place}</span>
+                <span class="record-pickline-main">
+                    <span class="record-line-name">${e.picker}${e.active ? '<span class="record-line-going" title="Still going"></span>' : ''}</span>
+                    <span class="record-pickline-pick"><img class="record-pickline-logo" src="${getTeamLogo(e.team)}" alt="" onerror="this.remove()"><b>${e.team}</b></span>
+                    <span class="record-pickline-game">${e.span}</span>
+                </span>
+                <span class="record-line-value">${e.display}</span>
+            </div>`).join('');
+    return `
+        <div class="insight-card record-card${record.bad ? ' bad' : ''}">
+            <div class="insight-header record-card-header">
+                <div>
+                    <span class="insight-title">${record.title}</span>
+                    <p class="insight-subtitle">${record.sub}</p>
+                </div>${toggle}
+            </div>
+            ${holders}
+            ${rows ? `<div class="record-lines">${rows}</div>` : ''}
+        </div>`;
+}
+
+/** The chosen group's cards: one group at a time, picked with the switch in the header. */
+function recordBookHtml(groups, key = recordBookGroup) {
+    const group = groups.find(g => g.key === key) || groups[0];
+    return `<div class="insights-grid record-grid">${group.records.map(recordBookCardHtml).join('')}</div>`;
+}
+
+let recordBookDrawn = '';
+let recordBookArchivesAsked = false;
+let recordBookArchivesDone = false;
+// Which group the switch shows (the owner's ask: a pill switch between
+// Streaks, Weeks, Seasons, Picks and Teams). Module state, so the History
+// tab's redraws as data lands keep it.
+let recordBookGroup = 'streaks';
+
+/**
+ * Records & Analysis on History opens with its tables cut to their first few
+ * rows (December 2026, the owner's ask: the section was very big); the
+ * button under them shows them whole and back. The state is the section's own
+ * class: the section is never redrawn, only its tables' bodies.
+ */
+function toggleHistoryRecordsExpanded() {
+    const section = document.getElementById('history-blazin-section');
+    const button = document.getElementById('history-records-expand');
+    if (!section || !button) return;
+    const collapsed = section.classList.toggle('collapsed');
+    button.textContent = collapsed ? 'Show all' : 'Show less';
+    button.setAttribute('aria-expanded', String(!collapsed));
+}
+
+/** The switch in the Record Book's header. */
+function setRecordBookGroup(key) {
+    recordBookGroup = key;
+    renderRecordBook();
+}
+
+// The Record Book's view (December 2026, the owner's ask): 'best', each
+// picker's own best - the default - or 'all', the top performances whoever
+// had them, one picker as many times as they earned it.
+let recordBookScope = 'best';
+
+function setRecordBookScope(scope) {
+    recordBookScope = scope;
+    renderRecordBook();
+}
+
+// Which seasons count (December 2026, the owner's ask): 'all', or
+// 'expansion' - 2023 on, when Daniel and Jason joined, so all five have had
+// the same seasons. A run going into 2023 is counted from 2023 only. Same
+// labels as the Lifetime table's switch.
+let recordBookSeasons = 'all';
+
+function setRecordBookSeasons(span) {
+    recordBookSeasons = span;
+    renderRecordBook();
+}
+
+// A card's own switch, by record id -> variant key (Winning seasons: 'b5' or 'line').
+const recordBookVariant = {};
+
+function setRecordBookVariant(id, key) {
+    recordBookVariant[id] = key;
+    renderRecordBook();
+}
+
+/**
+ * Draw the Record Book. The archives load on first sight, as the 5-0 card's
+ * do; until then it says so, and a redraw that would change nothing is
+ * skipped (the History tab redraws whenever data lands).
+ */
+function renderRecordBook() {
+    const body = document.getElementById('history-record-book-body');
+    if (!body) return;
+    document.querySelectorAll('[data-record-group]').forEach(b =>
+        b.classList.toggle('active', b.dataset.recordGroup === recordBookGroup));
+    document.querySelectorAll('[data-record-scope]').forEach(b =>
+        b.classList.toggle('active', b.dataset.recordScope === recordBookScope));
+    document.querySelectorAll('[data-record-span]').forEach(b =>
+        b.classList.toggle('active', b.dataset.recordSpan === recordBookSeasons));
+    const missing = AVAILABLE_SEASONS.filter(s => s !== CURRENT_SEASON && !getSeasonData(s));
+    if (missing.length && !recordBookArchivesAsked) {
+        recordBookArchivesAsked = true;
+        ensureArchivesLoaded().then(() => { recordBookArchivesDone = true; renderRecordBook(); });
+    }
+    let html;
+    if (missing.length && !recordBookArchivesDone) {
+        html = '<p class="record-book-note">Loading every season&hellip;</p>';
+    } else {
+        const rows = recordBookRows().filter(r => recordBookSeasons === 'all' || r.season >= EXPANSION_SEASON);
+        html = recordBookHtml(recordBookData(rows))
+            + (missing.length ? `<p class="record-book-note">${missing.length} season${missing.length === 1 ? '' : 's'} could not be loaded, so ${missing.length === 1 ? 'it is' : 'they are'} not counted.</p>` : '');
+    }
+    if (html === recordBookDrawn) return;
+    body.innerHTML = html;
+    recordBookDrawn = html;
+}
+
 /**
  * Load and display a historical season
  */
@@ -3561,16 +4223,13 @@ async function loadHistorySeason(season) {
     // Update Blazin' 5 records picker dropdown
     const blazinPickerDropdown = document.getElementById('history-blazin-picker');
     if (blazinPickerDropdown) {
-        const currentSelection = blazinPickerDropdown.value;
+        const wanted = historyRecordsPickerFor(blazinPickerDropdown.value, seasonPickers);
         // Include "All" option at the beginning (excludes Cowherd in calculations)
-        const allOption = `<option value="All"${currentSelection === 'All' ? ' selected' : ''}>All</option>`;
+        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All</option>`;
         blazinPickerDropdown.innerHTML = allOption + seasonPickers.map(p =>
-            `<option value="${p}"${p === currentSelection ? ' selected' : ''}>${p}</option>`
+            `<option value="${p}"${p === wanted ? ' selected' : ''}>${p}</option>`
         ).join('');
-        // If current selection is not available, select "All"
-        if (currentSelection !== 'All' && !seasonPickers.includes(currentSelection)) {
-            blazinPickerDropdown.value = 'All';
-        }
+        blazinPickerDropdown.value = wanted;
     }
 
     // Render first week by default and update display
@@ -3587,6 +4246,7 @@ async function loadHistorySeason(season) {
     // Render Blazin' 5 records tables
     renderHistoryBlazinTeamRecords();
     renderHistoryBlazinSpreadRecords();
+    renderRecordBook();
 }
 
 // The seasons Lifetime spans. Null is an open end - the first or the latest
@@ -3692,14 +4352,12 @@ async function loadLifetimeHistory() {
     // Update Blazin' 5 records picker dropdown
     const blazinPickerDropdown = document.getElementById('history-blazin-picker');
     if (blazinPickerDropdown) {
-        const currentSelection = blazinPickerDropdown.value;
-        const allOption = `<option value="All"${currentSelection === 'All' ? ' selected' : ''}>All</option>`;
+        const wanted = historyRecordsPickerFor(blazinPickerDropdown.value, sortedPickers);
+        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All</option>`;
         blazinPickerDropdown.innerHTML = allOption + sortedPickers.map(p =>
-            `<option value="${p}"${p === currentSelection ? ' selected' : ''}>${p}</option>`
+            `<option value="${p}"${p === wanted ? ' selected' : ''}>${p}</option>`
         ).join('');
-        if (currentSelection !== 'All' && !sortedPickers.includes(currentSelection)) {
-            blazinPickerDropdown.value = 'All';
-        }
+        blazinPickerDropdown.value = wanted;
     }
 
     // Render lifetime standings table
@@ -3708,6 +4366,7 @@ async function loadLifetimeHistory() {
     // Render Blazin' 5 records tables (they will detect lifetime mode from dropdown)
     renderHistoryBlazinTeamRecords();
     renderHistoryBlazinSpreadRecords();
+    renderRecordBook();
 }
 
 /**
@@ -4964,15 +5623,30 @@ async function loadAllPlayoffSchedules() {
 
 /**
  * Every other picker dropdown that follows the Make Picks selection.
- * history-blazin-picker is deliberately left out: it keeps its own
- * group-wide "All" default.
+ * history-blazin-picker joined them in December 2026 (the owner's ask: it
+ * opened on "All" and should open on the site's picker); "All" is still
+ * there to choose.
  */
 const LINKED_PICKER_DROPDOWNS = [
     'team-records-picker',
     'blazin-records-picker',
     'patterns-picker-filter',
-    'history-picker-dropdown'
+    'history-picker-dropdown',
+    'history-blazin-picker'
 ];
+
+/**
+ * History's Records & Analysis picker as its options are rebuilt for a
+ * season: what the reader chose there, if they have and it is in the season;
+ * otherwise the site's picker when they are in it; otherwise "All".
+ */
+let historyRecordsPickerChosen = false;
+function historyRecordsPickerFor(current, pickers) {
+    const valid = p => p === 'All' || pickers.includes(p);
+    if (historyRecordsPickerChosen && valid(current)) return current;
+    if (currentPicker && pickers.includes(currentPicker)) return currentPicker;
+    return valid(current) ? current : 'All';
+}
 
 /**
  * Point the Records & Analysis / History picker dropdowns at whoever is
@@ -6421,6 +7095,8 @@ let historyRefreshInFlight = false;
  */
 async function refreshLiveHistoryView() {
     if (currentCategory !== 'history' || historyRefreshInFlight) return;
+    // The Record Book counts the season in progress whichever season is shown.
+    renderRecordBook();
 
     const seasonDropdown = document.getElementById('history-season-dropdown');
     // Lifetime's archives are already in; the season in progress is read live,
@@ -11605,6 +12281,9 @@ function setupHistoryBlazinRecords() {
     const dropdown = document.getElementById('history-blazin-picker');
     if (dropdown) {
         dropdown.addEventListener('change', (e) => {
+            // A reader's own choice sticks across seasons; the site's picker
+            // following through syncPickerDropdowns is not one.
+            if (e.isTrusted) historyRecordsPickerChosen = true;
             const picker = e.target.value;
             renderHistoryBlazinTeamRecords(picker);
             renderHistoryBlazinSpreadRecords(picker);

@@ -10,112 +10,128 @@ const SEASON_2022_DATA = {
         "away": "Bills",
         "home": "Rams",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-09T00:20Z"
       },
       {
         "id": 2,
         "away": "Colts",
         "home": "Texans",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 3,
         "away": "Eagles",
         "home": "Lions",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 4,
         "away": "Steelers",
         "home": "Bengals",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 5,
         "away": "Ravens",
         "home": "Jets",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 6,
         "away": "Browns",
         "home": "Panthers",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 7,
         "away": "Jaguars",
         "home": "Commanders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 8,
         "away": "Patriots",
         "home": "Dolphins",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 9,
         "away": "Saints",
         "home": "Falcons",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 10,
         "away": "49ers",
         "home": "Bears",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T17:00Z"
       },
       {
         "id": 11,
         "away": "Raiders",
         "home": "Chargers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T20:25Z"
       },
       {
         "id": 12,
         "away": "Packers",
         "home": "Vikings",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T20:25Z"
       },
       {
         "id": 13,
         "away": "Chiefs",
         "home": "Cardinals",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-11T20:25Z"
       },
       {
         "id": 14,
         "away": "Giants",
         "home": "Titans",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-11T20:25Z"
       },
       {
         "id": 15,
         "away": "Buccaneers",
         "home": "Cowboys",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-12T00:20Z"
       },
       {
         "id": 16,
         "away": "Broncos",
         "home": "Seahawks",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-13T00:15Z"
       }
     ],
     "2": [
@@ -124,112 +140,128 @@ const SEASON_2022_DATA = {
         "away": "Chargers",
         "home": "Chiefs",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-16T00:15Z"
       },
       {
         "id": 2,
         "away": "Commanders",
         "home": "Lions",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 3,
         "away": "Panthers",
         "home": "Giants",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 4,
         "away": "Colts",
         "home": "Jaguars",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 5,
         "away": "Dolphins",
         "home": "Ravens",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 6,
         "away": "Patriots",
         "home": "Steelers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Browns",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 8,
         "away": "Buccaneers",
         "home": "Saints",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-18T17:00Z"
       },
       {
         "id": 9,
         "away": "Falcons",
         "home": "Rams",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T20:05Z"
       },
       {
         "id": 10,
         "away": "Seahawks",
         "home": "49ers",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T20:05Z"
       },
       {
         "id": 11,
         "away": "Cardinals",
         "home": "Raiders",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T20:25Z"
       },
       {
         "id": 12,
         "away": "Bengals",
         "home": "Cowboys",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-18T20:25Z"
       },
       {
         "id": 13,
         "away": "Texans",
         "home": "Broncos",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-18T20:25Z"
       },
       {
         "id": 14,
         "away": "Bears",
         "home": "Packers",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-19T00:20Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Bills",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-19T23:15Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Eagles",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-20T00:30Z"
       }
     ],
     "3": [
@@ -238,112 +270,128 @@ const SEASON_2022_DATA = {
         "away": "Steelers",
         "home": "Browns",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-23T00:15Z"
       },
       {
         "id": 2,
         "away": "Ravens",
         "home": "Patriots",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Dolphins",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 4,
         "away": "Bengals",
         "home": "Jets",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 5,
         "away": "Lions",
         "home": "Vikings",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Bears",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 7,
         "away": "Chiefs",
         "home": "Colts",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 8,
         "away": "Raiders",
         "home": "Titans",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 9,
         "away": "Saints",
         "home": "Panthers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 10,
         "away": "Eagles",
         "home": "Commanders",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T17:00Z"
       },
       {
         "id": 11,
         "away": "Jaguars",
         "home": "Chargers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-25T20:05Z"
       },
       {
         "id": 12,
         "away": "Falcons",
         "home": "Seahawks",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T20:25Z"
       },
       {
         "id": 13,
         "away": "Packers",
         "home": "Buccaneers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-25T20:25Z"
       },
       {
         "id": 14,
         "away": "Rams",
         "home": "Cardinals",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-25T20:25Z"
       },
       {
         "id": 15,
         "away": "49ers",
         "home": "Broncos",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-09-26T00:20Z"
       },
       {
         "id": 16,
         "away": "Cowboys",
         "home": "Giants",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-27T00:15Z"
       }
     ],
     "4": [
@@ -352,112 +400,128 @@ const SEASON_2022_DATA = {
         "away": "Dolphins",
         "home": "Bengals",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-09-30T00:15Z"
       },
       {
         "id": 2,
         "away": "Vikings",
         "home": "Saints",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-02T13:30Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Ravens",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Giants",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 5,
         "away": "Browns",
         "home": "Falcons",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 6,
         "away": "Jaguars",
         "home": "Eagles",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 7,
         "away": "Chargers",
         "home": "Texans",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 9,
         "away": "Titans",
         "home": "Colts",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 10,
         "away": "Seahawks",
         "home": "Lions",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 11,
         "away": "Commanders",
         "home": "Cowboys",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T17:00Z"
       },
       {
         "id": 12,
         "away": "Cardinals",
         "home": "Panthers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T20:05Z"
       },
       {
         "id": 13,
         "away": "Broncos",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T20:25Z"
       },
       {
         "id": 14,
         "away": "Patriots",
         "home": "Packers",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-02T20:25Z"
       },
       {
         "id": 15,
         "away": "Chiefs",
         "home": "Buccaneers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-03T00:20Z"
       },
       {
         "id": 16,
         "away": "Rams",
         "home": "49ers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-04T00:15Z"
       }
     ],
     "5": [
@@ -466,112 +530,128 @@ const SEASON_2022_DATA = {
         "away": "Colts",
         "home": "Broncos",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-07T00:15Z"
       },
       {
         "id": 2,
         "away": "Giants",
         "home": "Packers",
         "spread": 8,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T13:30Z"
       },
       {
         "id": 3,
         "away": "Falcons",
         "home": "Buccaneers",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Vikings",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 5,
         "away": "Lions",
         "home": "Patriots",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Jaguars",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 7,
         "away": "Chargers",
         "home": "Browns",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 8,
         "away": "Dolphins",
         "home": "Jets",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 9,
         "away": "Steelers",
         "home": "Bills",
         "spread": 14,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 10,
         "away": "Seahawks",
         "home": "Saints",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 11,
         "away": "Titans",
         "home": "Commanders",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-09T17:00Z"
       },
       {
         "id": 12,
         "away": "49ers",
         "home": "Panthers",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-09T20:05Z"
       },
       {
         "id": 13,
         "away": "Cowboys",
         "home": "Rams",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-09T20:25Z"
       },
       {
         "id": 14,
         "away": "Eagles",
         "home": "Cardinals",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-09T20:25Z"
       },
       {
         "id": 15,
         "away": "Bengals",
         "home": "Ravens",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-10T00:20Z"
       },
       {
         "id": 16,
         "away": "Raiders",
         "home": "Chiefs",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-11T00:15Z"
       }
     ],
     "6": [
@@ -580,98 +660,112 @@ const SEASON_2022_DATA = {
         "away": "Commanders",
         "home": "Bears",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-14T00:15Z"
       },
       {
         "id": 2,
         "away": "Ravens",
         "home": "Giants",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 3,
         "away": "Bengals",
         "home": "Saints",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 4,
         "away": "Jaguars",
         "home": "Colts",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 5,
         "away": "Vikings",
         "home": "Dolphins",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 6,
         "away": "Patriots",
         "home": "Browns",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Packers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 8,
         "away": "49ers",
         "home": "Falcons",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 9,
         "away": "Buccaneers",
         "home": "Steelers",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T17:00Z"
       },
       {
         "id": 10,
         "away": "Cardinals",
         "home": "Seahawks",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T20:05Z"
       },
       {
         "id": 11,
         "away": "Panthers",
         "home": "Rams",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-16T20:05Z"
       },
       {
         "id": 12,
         "away": "Bills",
         "home": "Chiefs",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-16T20:25Z"
       },
       {
         "id": 13,
         "away": "Cowboys",
         "home": "Eagles",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-17T00:20Z"
       },
       {
         "id": 14,
         "away": "Broncos",
         "home": "Chargers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-18T00:15Z"
       }
     ],
     "7": [
@@ -680,98 +774,112 @@ const SEASON_2022_DATA = {
         "away": "Saints",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-21T00:15Z"
       },
       {
         "id": 2,
         "away": "Falcons",
         "home": "Bengals",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Ravens",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 4,
         "away": "Lions",
         "home": "Cowboys",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 5,
         "away": "Packers",
         "home": "Commanders",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 6,
         "away": "Colts",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 7,
         "away": "Giants",
         "home": "Jaguars",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 8,
         "away": "Buccaneers",
         "home": "Panthers",
         "spread": 13.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-23T17:00Z"
       },
       {
         "id": 9,
         "away": "Texans",
         "home": "Raiders",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T20:05Z"
       },
       {
         "id": 10,
         "away": "Jets",
         "home": "Broncos",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-23T20:05Z"
       },
       {
         "id": 11,
         "away": "Chiefs",
         "home": "49ers",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-23T20:25Z"
       },
       {
         "id": 12,
         "away": "Seahawks",
         "home": "Chargers",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-23T20:25Z"
       },
       {
         "id": 13,
         "away": "Steelers",
         "home": "Dolphins",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-24T00:20Z"
       },
       {
         "id": 14,
         "away": "Bears",
         "home": "Patriots",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-25T00:15Z"
       }
     ],
     "8": [
@@ -780,105 +888,120 @@ const SEASON_2022_DATA = {
         "away": "Ravens",
         "home": "Buccaneers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-28T00:15Z"
       },
       {
         "id": 2,
         "away": "Broncos",
         "home": "Jaguars",
         "spread": 2,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T13:30Z"
       },
       {
         "id": 3,
         "away": "Cardinals",
         "home": "Vikings",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 4,
         "away": "Panthers",
         "home": "Falcons",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 5,
         "away": "Bears",
         "home": "Cowboys",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 6,
         "away": "Raiders",
         "home": "Saints",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 7,
         "away": "Dolphins",
         "home": "Lions",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 8,
         "away": "Patriots",
         "home": "Jets",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 9,
         "away": "Steelers",
         "home": "Eagles",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T17:00Z"
       },
       {
         "id": 10,
         "away": "Titans",
         "home": "Texans",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T20:05Z"
       },
       {
         "id": 11,
         "away": "Giants",
         "home": "Seahawks",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T20:25Z"
       },
       {
         "id": 12,
         "away": "49ers",
         "home": "Rams",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-10-30T20:25Z"
       },
       {
         "id": 13,
         "away": "Commanders",
         "home": "Colts",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-30T20:25Z"
       },
       {
         "id": 14,
         "away": "Packers",
         "home": "Bills",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-10-31T00:20Z"
       },
       {
         "id": 15,
         "away": "Bengals",
         "home": "Browns",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-01T00:15Z"
       }
     ],
     "9": [
@@ -887,91 +1010,104 @@ const SEASON_2022_DATA = {
         "away": "Eagles",
         "home": "Texans",
         "spread": 14,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-04T00:15Z"
       },
       {
         "id": 2,
         "away": "Bills",
         "home": "Jets",
         "spread": 10.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 3,
         "away": "Panthers",
         "home": "Bengals",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 4,
         "away": "Packers",
         "home": "Lions",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 5,
         "away": "Colts",
         "home": "Patriots",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 6,
         "away": "Raiders",
         "home": "Jaguars",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 7,
         "away": "Chargers",
         "home": "Falcons",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 8,
         "away": "Dolphins",
         "home": "Bears",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 9,
         "away": "Vikings",
         "home": "Commanders",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-06T18:00Z"
       },
       {
         "id": 10,
         "away": "Seahawks",
         "home": "Cardinals",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-06T21:05Z"
       },
       {
         "id": 11,
         "away": "Titans",
         "home": "Chiefs",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-07T01:20Z"
       },
       {
         "id": 12,
         "away": "Rams",
         "home": "Buccaneers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-06T21:25Z"
       },
       {
         "id": 13,
         "away": "Ravens",
         "home": "Saints",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-08T01:15Z"
       }
     ],
     "10": [
@@ -980,98 +1116,112 @@ const SEASON_2022_DATA = {
         "away": "Panthers",
         "home": "Falcons",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-11T01:15Z"
       },
       {
         "id": 2,
         "away": "Seahawks",
         "home": "Buccaneers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T14:30Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Dolphins",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 4,
         "away": "Broncos",
         "home": "Titans",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 5,
         "away": "Lions",
         "home": "Bears",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Giants",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 7,
         "away": "Jaguars",
         "home": "Chiefs",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 8,
         "away": "Vikings",
         "home": "Bills",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 9,
         "away": "Saints",
         "home": "Steelers",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-13T18:00Z"
       },
       {
         "id": 10,
         "away": "Colts",
         "home": "Raiders",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T21:05Z"
       },
       {
         "id": 11,
         "away": "Cardinals",
         "home": "Rams",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-13T21:25Z"
       },
       {
         "id": 12,
         "away": "Cowboys",
         "home": "Packers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-13T21:25Z"
       },
       {
         "id": 13,
         "away": "Chargers",
         "home": "49ers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-14T01:20Z"
       },
       {
         "id": 14,
         "away": "Commanders",
         "home": "Eagles",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-15T01:15Z"
       }
     ],
     "11": [
@@ -1080,98 +1230,112 @@ const SEASON_2022_DATA = {
         "away": "Titans",
         "home": "Packers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-18T01:15Z"
       },
       {
         "id": 2,
         "away": "Panthers",
         "home": "Ravens",
         "spread": 13,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 3,
         "away": "Bears",
         "home": "Falcons",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 4,
         "away": "Lions",
         "home": "Giants",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 5,
         "away": "Rams",
         "home": "Saints",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 6,
         "away": "Jets",
         "home": "Patriots",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 7,
         "away": "Eagles",
         "home": "Colts",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 8,
         "away": "Commanders",
         "home": "Texans",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 9,
         "away": "Browns",
         "home": "Bills",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T18:00Z"
       },
       {
         "id": 10,
         "away": "Raiders",
         "home": "Broncos",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-20T21:05Z"
       },
       {
         "id": 11,
         "away": "Bengals",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-20T21:25Z"
       },
       {
         "id": 12,
         "away": "Cowboys",
         "home": "Vikings",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-20T21:25Z"
       },
       {
         "id": 13,
         "away": "Chiefs",
         "home": "Chargers",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-21T01:20Z"
       },
       {
         "id": 14,
         "away": "49ers",
         "home": "Cardinals",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-22T01:15Z"
       }
     ],
     "12": [
@@ -1180,112 +1344,128 @@ const SEASON_2022_DATA = {
         "away": "Bills",
         "home": "Lions",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-24T17:30Z"
       },
       {
         "id": 2,
         "away": "Giants",
         "home": "Cowboys",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-24T21:30Z"
       },
       {
         "id": 3,
         "away": "Patriots",
         "home": "Vikings",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-25T01:20Z"
       },
       {
         "id": 4,
         "away": "Falcons",
         "home": "Commanders",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 5,
         "away": "Ravens",
         "home": "Jaguars",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 6,
         "away": "Bears",
         "home": "Jets",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 7,
         "away": "Bengals",
         "home": "Titans",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 8,
         "away": "Broncos",
         "home": "Panthers",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 9,
         "away": "Texans",
         "home": "Dolphins",
         "spread": 14,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 10,
         "away": "Buccaneers",
         "home": "Browns",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-27T18:00Z"
       },
       {
         "id": 11,
         "away": "Raiders",
         "home": "Seahawks",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T21:05Z"
       },
       {
         "id": 12,
         "away": "Chargers",
         "home": "Cardinals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-11-27T21:05Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Chiefs",
         "spread": 15.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T21:25Z"
       },
       {
         "id": 14,
         "away": "Saints",
         "home": "49ers",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-27T21:25Z"
       },
       {
         "id": 15,
         "away": "Packers",
         "home": "Eagles",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-28T01:20Z"
       },
       {
         "id": 16,
         "away": "Steelers",
         "home": "Colts",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-11-29T01:15Z"
       }
     ],
     "13": [
@@ -1294,105 +1474,120 @@ const SEASON_2022_DATA = {
         "away": "Bills",
         "home": "Patriots",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-02T01:15Z"
       },
       {
         "id": 2,
         "away": "Browns",
         "home": "Texans",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 3,
         "away": "Broncos",
         "home": "Ravens",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 4,
         "away": "Packers",
         "home": "Bears",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 5,
         "away": "Jaguars",
         "home": "Lions",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 6,
         "away": "Jets",
         "home": "Vikings",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 7,
         "away": "Steelers",
         "home": "Falcons",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 8,
         "away": "Titans",
         "home": "Eagles",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 9,
         "away": "Commanders",
         "home": "Giants",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T18:00Z"
       },
       {
         "id": 10,
         "away": "Dolphins",
         "home": "49ers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T21:05Z"
       },
       {
         "id": 11,
         "away": "Seahawks",
         "home": "Rams",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T21:05Z"
       },
       {
         "id": 12,
         "away": "Chiefs",
         "home": "Bengals",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-04T21:25Z"
       },
       {
         "id": 13,
         "away": "Chargers",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-04T21:25Z"
       },
       {
         "id": 14,
         "away": "Colts",
         "home": "Cowboys",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-05T01:20Z"
       },
       {
         "id": 15,
         "away": "Saints",
         "home": "Buccaneers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-06T01:15Z"
       }
     ],
     "14": [
@@ -1401,91 +1596,104 @@ const SEASON_2022_DATA = {
         "away": "Raiders",
         "home": "Rams",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-09T01:15Z"
       },
       {
         "id": 2,
         "away": "Ravens",
         "home": "Steelers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Bengals",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 4,
         "away": "Texans",
         "home": "Cowboys",
         "spread": 17.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 5,
         "away": "Jaguars",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 6,
         "away": "Vikings",
         "home": "Lions",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Bills",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 8,
         "away": "Eagles",
         "home": "Giants",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-11T18:00Z"
       },
       {
         "id": 9,
         "away": "Chiefs",
         "home": "Broncos",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-11T21:05Z"
       },
       {
         "id": 10,
         "away": "Panthers",
         "home": "Seahawks",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T21:25Z"
       },
       {
         "id": 11,
         "away": "Buccaneers",
         "home": "49ers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-11T21:25Z"
       },
       {
         "id": 12,
         "away": "Dolphins",
         "home": "Chargers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-12T01:20Z"
       },
       {
         "id": 13,
         "away": "Patriots",
         "home": "Cardinals",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-13T01:15Z"
       }
     ],
     "15": [
@@ -1494,112 +1702,128 @@ const SEASON_2022_DATA = {
         "away": "49ers",
         "home": "Seahawks",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-16T01:15Z"
       },
       {
         "id": 2,
         "away": "Colts",
         "home": "Vikings",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-17T18:00Z"
       },
       {
         "id": 3,
         "away": "Ravens",
         "home": "Browns",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-17T21:40Z"
       },
       {
         "id": 4,
         "away": "Dolphins",
         "home": "Bills",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T01:15Z"
       },
       {
         "id": 5,
         "away": "Falcons",
         "home": "Saints",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 6,
         "away": "Cowboys",
         "home": "Jaguars",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 7,
         "away": "Lions",
         "home": "Jets",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 8,
         "away": "Chiefs",
         "home": "Texans",
         "spread": 14.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 9,
         "away": "Eagles",
         "home": "Bears",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 10,
         "away": "Steelers",
         "home": "Panthers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T18:00Z"
       },
       {
         "id": 11,
         "away": "Cardinals",
         "home": "Broncos",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T21:05Z"
       },
       {
         "id": 12,
         "away": "Patriots",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T21:05Z"
       },
       {
         "id": 13,
         "away": "Bengals",
         "home": "Buccaneers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-18T21:25Z"
       },
       {
         "id": 14,
         "away": "Titans",
         "home": "Chargers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-18T21:25Z"
       },
       {
         "id": 15,
         "away": "Giants",
         "home": "Commanders",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-19T01:20Z"
       },
       {
         "id": 16,
         "away": "Rams",
         "home": "Packers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-20T01:15Z"
       }
     ],
     "16": [
@@ -1608,112 +1832,128 @@ const SEASON_2022_DATA = {
         "away": "Jaguars",
         "home": "Jets",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-23T01:15Z"
       },
       {
         "id": 2,
         "away": "Falcons",
         "home": "Ravens",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Bears",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 4,
         "away": "Bengals",
         "home": "Patriots",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 5,
         "away": "Lions",
         "home": "Panthers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T19:00Z"
       },
       {
         "id": 7,
         "away": "Saints",
         "home": "Browns",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 8,
         "away": "Giants",
         "home": "Vikings",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 9,
         "away": "Seahawks",
         "home": "Chiefs",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T18:00Z"
       },
       {
         "id": 10,
         "away": "Commanders",
         "home": "49ers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T21:05Z"
       },
       {
         "id": 11,
         "away": "Eagles",
         "home": "Cowboys",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-24T21:25Z"
       },
       {
         "id": 12,
         "away": "Raiders",
         "home": "Steelers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-25T01:15Z"
       },
       {
         "id": 13,
         "away": "Packers",
         "home": "Dolphins",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2022-12-25T18:00Z"
       },
       {
         "id": 14,
         "away": "Broncos",
         "home": "Rams",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-25T21:30Z"
       },
       {
         "id": 15,
         "away": "Buccaneers",
         "home": "Cardinals",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-26T01:20Z"
       },
       {
         "id": 16,
         "away": "Chargers",
         "home": "Colts",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-27T01:15Z"
       }
     ],
     "17": [
@@ -1722,112 +1962,128 @@ const SEASON_2022_DATA = {
         "away": "Cowboys",
         "home": "Titans",
         "spread": 12.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2022-12-30T01:15Z"
       },
       {
         "id": 2,
         "away": "Cardinals",
         "home": "Falcons",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 3,
         "away": "Panthers",
         "home": "Buccaneers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 4,
         "away": "Bears",
         "home": "Lions",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 5,
         "away": "Browns",
         "home": "Commanders",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 6,
         "away": "Broncos",
         "home": "Chiefs",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 7,
         "away": "Colts",
         "home": "Giants",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 8,
         "away": "Jaguars",
         "home": "Texans",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 9,
         "away": "Dolphins",
         "home": "Patriots",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 10,
         "away": "Saints",
         "home": "Eagles",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T18:00Z"
       },
       {
         "id": 11,
         "away": "Jets",
         "home": "Seahawks",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-01T21:05Z"
       },
       {
         "id": 12,
         "away": "49ers",
         "home": "Raiders",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-01T21:05Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Chargers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T21:25Z"
       },
       {
         "id": 14,
         "away": "Vikings",
         "home": "Packers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-01T21:25Z"
       },
       {
         "id": 15,
         "away": "Steelers",
         "home": "Ravens",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-02T01:20Z"
       },
       {
         "id": 16,
         "away": "Bills",
         "home": "Bengals",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-03T01:30Z"
       }
     ],
     "18": [
@@ -1836,112 +2092,128 @@ const SEASON_2022_DATA = {
         "away": "Chiefs",
         "home": "Raiders",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-07T21:30Z"
       },
       {
         "id": 2,
         "away": "Titans",
         "home": "Jaguars",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T01:15Z"
       },
       {
         "id": 3,
         "away": "Ravens",
         "home": "Bengals",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 4,
         "away": "Panthers",
         "home": "Saints",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 5,
         "away": "Browns",
         "home": "Steelers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 6,
         "away": "Texans",
         "home": "Colts",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 7,
         "away": "Vikings",
         "home": "Bears",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 8,
         "away": "Patriots",
         "home": "Bills",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 9,
         "away": "Jets",
         "home": "Dolphins",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 10,
         "away": "Buccaneers",
         "home": "Falcons",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T18:00Z"
       },
       {
         "id": 11,
         "away": "Cardinals",
         "home": "49ers",
         "spread": 14.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T21:25Z"
       },
       {
         "id": 12,
         "away": "Cowboys",
         "home": "Commanders",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2023-01-08T21:25Z"
       },
       {
         "id": 13,
         "away": "Chargers",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T21:25Z"
       },
       {
         "id": 14,
         "away": "Rams",
         "home": "Seahawks",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T21:25Z"
       },
       {
         "id": 15,
         "away": "Giants",
         "home": "Eagles",
         "spread": 16.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-08T21:25Z"
       },
       {
         "id": 16,
         "away": "Lions",
         "home": "Packers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2023-01-09T01:20Z"
       }
     ]
   },
@@ -1994,7 +2266,7 @@ const SEASON_2022_DATA = {
       },
       "10": {
         "awayScore": 10,
-        "homeScore": 49,
+        "homeScore": 19,
         "winner": "home"
       },
       "11": {

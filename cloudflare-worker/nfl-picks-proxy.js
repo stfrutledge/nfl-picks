@@ -2740,7 +2740,14 @@ const PICK_INSERT = `INSERT OR IGNORE INTO pick_rows
    line_pick, winner_pick, blazin, over_under, total_line, frozen_at)
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)`;
 
-const tablesReady = new WeakMap();
+// The databases whose tables this isolate has seen created. Only the fact is
+// kept, never the promise: a promise made in one request cannot be awaited by
+// another once the first has ended (Workers: "This promise was created by a
+// request that has since ended"), and a page closed mid-creation left every
+// later request failing with it - reported as "Picks database refusing",
+// 21 December 2026. Two requests that arrive together each run the
+// CREATE ... IF NOT EXISTS batch, which is harmless.
+const tablesReady = new WeakSet();
 
 function picksDb(env) {
   return env?.PICKS_DB || null;
@@ -2779,11 +2786,9 @@ function d1Session(env, now = Date.now()) {
   return {
     usage,
     async ready() {
-      if (!tablesReady.has(db)) {
-        tablesReady.set(db, db.batch(PICK_SCHEMA.map(sql => db.prepare(sql)))
-          .catch(error => { tablesReady.delete(db); throw error; }));
-      }
-      await tablesReady.get(db);
+      if (tablesReady.has(db)) return;
+      await db.batch(PICK_SCHEMA.map(sql => db.prepare(sql)));
+      tablesReady.add(db);
     },
     async all(sql, ...args) {
       return (tally(await db.prepare(sql).bind(...args).all())?.results) || [];

@@ -6905,6 +6905,525 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* ===== HISTORY BLAZIN' 5 RECORDS SECTION ===== */
+/* Record Book (History tab, December 2026): a card per record, grouped,
+   the holder large and everyone else ranked under it. */
+.history-record-book {
+    margin: 0 0 24px;
+    background: var(--bg-primary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    padding: 16px;
+}
+
+[data-theme="dark"] .history-record-book {
+    background: var(--bg-card);
+}
+
+/* The title on the left, the group switch on the right, as on Records & Analysis. */
+.history-record-book .consolidated-header {
+    padding: 0 0 4px 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.history-record-book .record-grid {
+    margin-top: 16px;
+}
+
+/* The three switches on a row of their own under the title, spread across
+   the box: Best each / All-time at the left edge, the seasons in the middle,
+   the groups at the right edge (the owner's ask, December 2026). */
+.record-book-controls {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+/* A phone: one switch a row, each across the box, the pills sharing it. */
+@media (max-width: 600px) {
+    .record-book-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .history-record-book .record-book-controls .scope-toggle.scope-toggle .subtab {
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    .record-span-long {
+        display: none;
+    }
+}
+
+/* "Since Expansion (2023)" in full on a computer, without the year on a phone. */
+@media (min-width: 601px) {
+    .record-span-short {
+        display: none;
+    }
+}
+
+/* Both Record Book switches (the groups, and a card's own) are the Live
+   tab's phone switch at every width (the owner's ask): a black track, the
+   chosen pill in the site's green. Doubled up to outrank the site-wide "G"
+   style further down. */
+.history-record-book .scope-toggle.scope-toggle {
+    gap: 0;
+    border: 0;
+    padding: 3px;
+    border-radius: 999px;
+    background: #000;
+}
+
+[data-theme="dark"] .history-record-book .scope-toggle.scope-toggle {
+    border: 1px solid #2a2a2a;
+}
+
+.history-record-book .scope-toggle.scope-toggle .subtab {
+    padding: 6px 12px;
+    min-height: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.history-record-book .scope-toggle.scope-toggle .subtab:hover:not(.active) {
+    color: #fff;
+}
+
+.history-record-book .scope-toggle.scope-toggle .subtab.active {
+    background: var(--accent-green);
+    color: #fff;
+}
+
+/* On a phone the five pills share one row across the box rather than wrapping. */
+@media (max-width: 600px) {
+    /* Doubled up to outrank the site-wide switch style further down. */
+    .history-record-book .record-book-groups.scope-toggle {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+    .history-record-book .record-book-groups.scope-toggle .subtab {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-left: 2px;
+        padding-right: 2px;
+        font-size: 0.6rem;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+}
+
+.record-book-sub,
+.record-book-note {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+/* The cards are the Insights cards (the owner's ask): grey on the white
+   panel, as inside the Standings tab's sections, a row a picker. */
+.record-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.history-record-book .insight-card {
+    background: var(--bg-secondary);
+    border-color: transparent;
+}
+
+.record-card-header {
+    margin-bottom: 14px;
+}
+
+/* A card's own switch (Winning seasons: Blazin' 5 / ATS): a row of its own
+   under the title, which beside it was squeezed to a word a line. */
+.record-card-header:has(.record-card-toggle) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+}
+
+.record-card-header:has(.record-card-toggle) > div:first-child {
+    flex-basis: 100%;
+}
+
+/* Only as wide as its pills (the owner's catch: a full-width white track). */
+.record-card-toggle {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+}
+
+/* The holder on a black strip (the owner's pick, "G+", December 2026): a
+   small "Record" kicker, the name and when, the record large in green (red
+   on a record nobody wants), the game cards' navy underline. */
+.record-card {
+    --record-tone: var(--accent-green);
+    --record-bright: #34d399;
+}
+
+.record-card.bad {
+    --record-tone: var(--accent-red);
+    --record-bright: #f87171;
+}
+
+.record-strip {
+    margin: 0 0 8px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #0b0b0d;
+    color: #fff;
+    border-bottom: 3px solid var(--nfl-blue);
+}
+
+[data-theme="dark"] .record-strip {
+    background: #000;
+    box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+
+.record-kicker {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--record-bright);
+}
+
+.record-holder {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+/* A tie: each holder on a line of their own. */
+.record-holder + .record-holder {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.record-holder-who {
+    min-width: 0;
+}
+
+.record-holder-name {
+    font-size: 1.05rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.record-holder-when {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A percentage or a record ("65.5%", "14-2") a size down, so the when beside it keeps its line. */
+.record-holder-value.long {
+    font-size: 1.8rem;
+}
+
+/* Still going, in the one-line rows: a green dot after the name. */
+.record-line-going {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--record-tone);
+    vertical-align: 1px;
+}
+
+.record-holder-value {
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 0.9;
+    color: var(--record-bright);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.record-going {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--record-tone);
+    color: #fff;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 2px;
+}
+
+/* Everyone else: one line each - place, name, when, number. */
+.record-line {
+    display: grid;
+    grid-template-columns: 18px auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.record-line:last-child {
+    border-bottom: none;
+}
+
+.record-line-place {
+    font-size: 0.7rem;
+    color: var(--text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.record-line-name {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.record-line-when {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.record-line-value {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Single-pick records: the holder's game as a scoreboard on the strip.
+   A long number ("+13.5") a size down, so the team names keep their room. */
+.record-board .record-holder-value.long {
+    font-size: 1.55rem;
+}
+
+.record-board + .record-board {
+    margin-top: 8px;
+}
+
+.record-board-main {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.record-board-teams {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.record-board-team {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.record-board-logo {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.record-board-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.record-board-score {
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.record-board-team.taken {
+    color: var(--record-bright);
+}
+
+.record-board-mark {
+    margin-left: 5px;
+    font-size: 0.7rem;
+}
+
+.record-board-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 10px;
+}
+
+.record-board-foot .record-holder-when {
+    margin: 0;
+}
+
+.record-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.record-star {
+    color: #f5b700;
+}
+
+/* One-team runs: the holder's team, logo and name large, on the strip. */
+.record-team {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.record-team-logo {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.record-team-text {
+    min-width: 0;
+}
+
+/* The run's span wraps rather than being cut: it is the whole story here. */
+.record-team .record-holder-when {
+    white-space: normal;
+}
+
+.record-team-name {
+    font-size: 1.1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+/* Single-pick records: everyone else on two lines - the team taken, then the final and the week. */
+.record-pickline {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.record-pickline:last-child {
+    border-bottom: none;
+}
+
+.record-pickline .record-line-place {
+    padding-top: 2px;
+}
+
+.record-pickline-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.record-pickline-pick {
+    font-size: 0.8rem;
+}
+
+.record-pickline-pick b {
+    font-weight: 700;
+}
+
+.record-pickline-logo {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: -3px;
+    margin-right: 5px;
+}
+
+.record-pickline-game {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.record-nowrap {
+    white-space: nowrap;
+}
+
+/* The Record Book's header: the title takes its own share, so the switches
+   do not move when the line under it changes length (the owner's catch:
+   Best each / All-time made the whole row jump). */
+.history-record-book .consolidated-header > div:first-child {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+/* Records & Analysis, collapsed: each table cut to its first few rows and
+   faded out, with a button under them to show the rest. Each table rather
+   than the grid, so on a phone, where the two stack, both still show. */
+.history-blazin-section.collapsed .team-records-table-container {
+    max-height: 300px;
+    overflow-y: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+
+.records-expand {
+    display: block;
+    margin: 14px auto 0;
+    padding: 8px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.records-expand:hover {
+    background: var(--bg-secondary);
+}
+
 .history-blazin-section {
     margin: 0 0 24px;
     background: var(--bg-primary);

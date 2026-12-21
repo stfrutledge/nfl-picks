@@ -10,112 +10,128 @@ const SEASON_2020_DATA = {
         "away": "Bears",
         "home": "Lions",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 2,
         "away": "Browns",
         "home": "Ravens",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 3,
         "away": "Buccaneers",
         "home": "Saints",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T20:25Z"
       },
       {
         "id": 4,
         "away": "Cardinals",
         "home": "49ers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T20:25Z"
       },
       {
         "id": 5,
         "away": "Chargers",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-13T20:05Z"
       },
       {
         "id": 6,
         "away": "Colts",
         "home": "Jaguars",
         "spread": 8,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 7,
         "away": "Cowboys",
         "home": "Rams",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-14T00:20Z"
       },
       {
         "id": 8,
         "away": "Dolphins",
         "home": "Patriots",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 9,
         "away": "Eagles",
         "home": "Commanders",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 10,
         "away": "Jets",
         "home": "Bills",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 11,
         "away": "Packers",
         "home": "Vikings",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 12,
         "away": "Raiders",
         "home": "Panthers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 13,
         "away": "Seahawks",
         "home": "Falcons",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-13T17:00Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Giants",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-14T23:15Z"
       },
       {
         "id": 15,
         "away": "Texans",
         "home": "Chiefs",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-11T00:20Z"
       },
       {
         "id": 16,
         "away": "Titans",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-15T02:10Z"
       }
     ],
     "2": [
@@ -124,112 +140,128 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Jets",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 2,
         "away": "Bengals",
         "home": "Browns",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-18T00:20Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Dolphins",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 4,
         "away": "Broncos",
         "home": "Steelers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 5,
         "away": "Chiefs",
         "home": "Chargers",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-20T20:25Z"
       },
       {
         "id": 6,
         "away": "Commanders",
         "home": "Cardinals",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T20:05Z"
       },
       {
         "id": 7,
         "away": "Falcons",
         "home": "Cowboys",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 8,
         "away": "Giants",
         "home": "Bears",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 9,
         "away": "Jaguars",
         "home": "Titans",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 10,
         "away": "Lions",
         "home": "Packers",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 11,
         "away": "Panthers",
         "home": "Buccaneers",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 12,
         "away": "Patriots",
         "home": "Seahawks",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-21T00:20Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Eagles",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       },
       {
         "id": 14,
         "away": "Ravens",
         "home": "Texans",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-20T20:25Z"
       },
       {
         "id": 15,
         "away": "Saints",
         "home": "Raiders",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-22T00:15Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Colts",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-20T17:00Z"
       }
     ],
     "3": [
@@ -238,105 +270,120 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Giants",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 2,
         "away": "Bears",
         "home": "Falcons",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 3,
         "away": "Bengals",
         "home": "Eagles",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 4,
         "away": "Buccaneers",
         "home": "Broncos",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-27T20:25Z"
       },
       {
         "id": 5,
         "away": "Chiefs",
         "home": "Ravens",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-29T00:15Z"
       },
       {
         "id": 6,
         "away": "Commanders",
         "home": "Browns",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 7,
         "away": "Cowboys",
         "home": "Seahawks",
         "spread": 5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T20:25Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Colts",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T20:05Z"
       },
       {
         "id": 9,
         "away": "Lions",
         "home": "Cardinals",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T20:25Z"
       },
       {
         "id": 10,
         "away": "Packers",
         "home": "Saints",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-28T00:20Z"
       },
       {
         "id": 11,
         "away": "Panthers",
         "home": "Chargers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T20:05Z"
       },
       {
         "id": 12,
         "away": "Raiders",
         "home": "Patriots",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Bills",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 14,
         "away": "Texans",
         "home": "Steelers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-09-27T17:00Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Vikings",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-09-27T17:00Z"
       }
     ],
     "4": [
@@ -345,105 +392,120 @@ const SEASON_2020_DATA = {
         "away": "Bills",
         "home": "Raiders",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T20:25Z"
       },
       {
         "id": 2,
         "away": "Broncos",
         "home": "Jets",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-02T00:20Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Cowboys",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 4,
         "away": "Cardinals",
         "home": "Panthers",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 5,
         "away": "Chargers",
         "home": "Buccaneers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 6,
         "away": "Colts",
         "home": "Bears",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T20:25Z"
       },
       {
         "id": 7,
         "away": "Eagles",
         "home": "49ers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-05T00:20Z"
       },
       {
         "id": 8,
         "away": "Falcons",
         "home": "Packers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-06T01:00Z"
       },
       {
         "id": 9,
         "away": "Giants",
         "home": "Rams",
         "spread": 13.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-04T20:05Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Bengals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 11,
         "away": "Patriots",
         "home": "Chiefs",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-05T23:05Z"
       },
       {
         "id": 12,
         "away": "Ravens",
         "home": "Commanders",
         "spread": 14,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 13,
         "away": "Saints",
         "home": "Lions",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 14,
         "away": "Seahawks",
         "home": "Dolphins",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-04T17:00Z"
       },
       {
         "id": 15,
         "away": "Vikings",
         "home": "Texans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-04T17:00Z"
       }
     ],
     "5": [
@@ -452,98 +514,112 @@ const SEASON_2020_DATA = {
         "away": "Bengals",
         "home": "Ravens",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 2,
         "away": "Bills",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-13T23:00Z"
       },
       {
         "id": 3,
         "away": "Buccaneers",
         "home": "Bears",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-09T00:20Z"
       },
       {
         "id": 4,
         "away": "Cardinals",
         "home": "Jets",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 5,
         "away": "Chargers",
         "home": "Saints",
         "spread": 8,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-13T00:15Z"
       },
       {
         "id": 6,
         "away": "Colts",
         "home": "Browns",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T20:25Z"
       },
       {
         "id": 7,
         "away": "Dolphins",
         "home": "49ers",
         "spread": 8,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T20:05Z"
       },
       {
         "id": 8,
         "away": "Eagles",
         "home": "Steelers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 9,
         "away": "Giants",
         "home": "Cowboys",
         "spread": 8.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T20:25Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Texans",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 11,
         "away": "Panthers",
         "home": "Falcons",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 12,
         "away": "Raiders",
         "home": "Chiefs",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 13,
         "away": "Rams",
         "home": "Commanders",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-11T17:00Z"
       },
       {
         "id": 14,
         "away": "Vikings",
         "home": "Seahawks",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-12T00:20Z"
       }
     ],
     "6": [
@@ -552,98 +628,112 @@ const SEASON_2020_DATA = {
         "away": "Bears",
         "home": "Panthers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 2,
         "away": "Bengals",
         "home": "Colts",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 3,
         "away": "Broncos",
         "home": "Patriots",
         "spread": 8,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 4,
         "away": "Browns",
         "home": "Steelers",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 5,
         "away": "Cardinals",
         "home": "Cowboys",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-20T00:15Z"
       },
       {
         "id": 6,
         "away": "Chiefs",
         "home": "Bills",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-19T21:00Z"
       },
       {
         "id": 7,
         "away": "Commanders",
         "home": "Giants",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 8,
         "away": "Falcons",
         "home": "Vikings",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 9,
         "away": "Jets",
         "home": "Dolphins",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T20:05Z"
       },
       {
         "id": 10,
         "away": "Lions",
         "home": "Jaguars",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 11,
         "away": "Packers",
         "home": "Buccaneers",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-18T20:25Z"
       },
       {
         "id": 12,
         "away": "Rams",
         "home": "49ers",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-19T00:20Z"
       },
       {
         "id": 13,
         "away": "Ravens",
         "home": "Eagles",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-18T17:00Z"
       },
       {
         "id": 14,
         "away": "Texans",
         "home": "Titans",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-18T17:00Z"
       }
     ],
     "7": [
@@ -652,98 +742,112 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Patriots",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-25T20:25Z"
       },
       {
         "id": 2,
         "away": "Bears",
         "home": "Rams",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-27T00:15Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Jets",
         "spread": 10.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 4,
         "away": "Browns",
         "home": "Bengals",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 5,
         "away": "Buccaneers",
         "home": "Raiders",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T20:05Z"
       },
       {
         "id": 6,
         "away": "Chiefs",
         "home": "Broncos",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T20:25Z"
       },
       {
         "id": 7,
         "away": "Cowboys",
         "home": "Commanders",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 8,
         "away": "Giants",
         "home": "Eagles",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-23T00:20Z"
       },
       {
         "id": 9,
         "away": "Jaguars",
         "home": "Chargers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-25T20:25Z"
       },
       {
         "id": 10,
         "away": "Lions",
         "home": "Falcons",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 11,
         "away": "Packers",
         "home": "Texans",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 12,
         "away": "Panthers",
         "home": "Saints",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-25T17:00Z"
       },
       {
         "id": 13,
         "away": "Seahawks",
         "home": "Cardinals",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-10-26T00:20Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Titans",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-25T17:00Z"
       }
     ],
     "8": [
@@ -752,98 +856,112 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Seahawks",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T21:25Z"
       },
       {
         "id": 2,
         "away": "Buccaneers",
         "home": "Giants",
         "spread": 12.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-03T01:15Z"
       },
       {
         "id": 3,
         "away": "Chargers",
         "home": "Broncos",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-01T21:05Z"
       },
       {
         "id": 4,
         "away": "Colts",
         "home": "Lions",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 5,
         "away": "Cowboys",
         "home": "Eagles",
         "spread": 11.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-02T01:20Z"
       },
       {
         "id": 6,
         "away": "Falcons",
         "home": "Panthers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-10-30T00:20Z"
       },
       {
         "id": 7,
         "away": "Jets",
         "home": "Chiefs",
         "spread": 19.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 8,
         "away": "Patriots",
         "home": "Bills",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 9,
         "away": "Raiders",
         "home": "Browns",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 10,
         "away": "Rams",
         "home": "Dolphins",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 11,
         "away": "Saints",
         "home": "Bears",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-01T21:25Z"
       },
       {
         "id": 12,
         "away": "Steelers",
         "home": "Ravens",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 13,
         "away": "Titans",
         "home": "Bengals",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-01T18:00Z"
       },
       {
         "id": 14,
         "away": "Vikings",
         "home": "Packers",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-01T18:00Z"
       }
     ],
     "9": [
@@ -852,98 +970,112 @@ const SEASON_2020_DATA = {
         "away": "Bears",
         "home": "Titans",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 2,
         "away": "Broncos",
         "home": "Falcons",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 3,
         "away": "Dolphins",
         "home": "Cardinals",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T21:25Z"
       },
       {
         "id": 4,
         "away": "Giants",
         "home": "Commanders",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 5,
         "away": "Lions",
         "home": "Vikings",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 6,
         "away": "Packers",
         "home": "49ers",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-06T01:20Z"
       },
       {
         "id": 7,
         "away": "Panthers",
         "home": "Chiefs",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 8,
         "away": "Patriots",
         "home": "Jets",
         "spread": 9.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-10T01:15Z"
       },
       {
         "id": 9,
         "away": "Raiders",
         "home": "Chargers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-08T21:05Z"
       },
       {
         "id": 10,
         "away": "Ravens",
         "home": "Colts",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 11,
         "away": "Saints",
         "home": "Buccaneers",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-09T01:20Z"
       },
       {
         "id": 12,
         "away": "Seahawks",
         "home": "Bills",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-08T18:00Z"
       },
       {
         "id": 13,
         "away": "Steelers",
         "home": "Cowboys",
         "spread": 14.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-08T21:25Z"
       },
       {
         "id": 14,
         "away": "Texans",
         "home": "Jaguars",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-08T18:00Z"
       }
     ],
     "10": [
@@ -952,98 +1084,112 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Saints",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:25Z"
       },
       {
         "id": 2,
         "away": "Bengals",
         "home": "Steelers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:25Z"
       },
       {
         "id": 3,
         "away": "Bills",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:05Z"
       },
       {
         "id": 4,
         "away": "Broncos",
         "home": "Raiders",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:05Z"
       },
       {
         "id": 5,
         "away": "Buccaneers",
         "home": "Panthers",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-15T18:00Z"
       },
       {
         "id": 6,
         "away": "Chargers",
         "home": "Dolphins",
         "spread": 2,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:05Z"
       },
       {
         "id": 7,
         "away": "Colts",
         "home": "Titans",
         "spread": 1,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-13T01:20Z"
       },
       {
         "id": 8,
         "away": "Commanders",
         "home": "Lions",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T18:00Z"
       },
       {
         "id": 9,
         "away": "Eagles",
         "home": "Giants",
         "spread": 5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-15T18:00Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Packers",
         "spread": 13.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T18:00Z"
       },
       {
         "id": 11,
         "away": "Ravens",
         "home": "Patriots",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-16T01:20Z"
       },
       {
         "id": 12,
         "away": "Seahawks",
         "home": "Rams",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T21:25Z"
       },
       {
         "id": 13,
         "away": "Texans",
         "home": "Browns",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-15T18:00Z"
       },
       {
         "id": 14,
         "away": "Vikings",
         "home": "Bears",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-17T01:15Z"
       }
     ],
     "11": [
@@ -1052,98 +1198,112 @@ const SEASON_2020_DATA = {
         "away": "Bengals",
         "home": "Commanders",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 2,
         "away": "Cardinals",
         "home": "Seahawks",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-20T01:20Z"
       },
       {
         "id": 3,
         "away": "Chiefs",
         "home": "Raiders",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-23T01:20Z"
       },
       {
         "id": 4,
         "away": "Cowboys",
         "home": "Vikings",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T21:25Z"
       },
       {
         "id": 5,
         "away": "Dolphins",
         "home": "Broncos",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-22T21:05Z"
       },
       {
         "id": 6,
         "away": "Eagles",
         "home": "Browns",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 7,
         "away": "Falcons",
         "home": "Saints",
         "spread": 3.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Chargers",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T21:05Z"
       },
       {
         "id": 9,
         "away": "Lions",
         "home": "Panthers",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 10,
         "away": "Packers",
         "home": "Colts",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T21:25Z"
       },
       {
         "id": 11,
         "away": "Patriots",
         "home": "Texans",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 12,
         "away": "Steelers",
         "home": "Jaguars",
         "spread": 10.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 13,
         "away": "Titans",
         "home": "Ravens",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-22T18:00Z"
       },
       {
         "id": 14,
         "away": "Rams",
         "home": "Buccaneers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-24T01:15Z"
       }
     ],
     "12": [
@@ -1152,112 +1312,128 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Rams",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-29T21:05Z"
       },
       {
         "id": 2,
         "away": "Bears",
         "home": "Packers",
         "spread": 9,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-30T01:20Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Jaguars",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 4,
         "away": "Cardinals",
         "home": "Patriots",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 5,
         "away": "Chargers",
         "home": "Bills",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 6,
         "away": "Chiefs",
         "home": "Buccaneers",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T21:25Z"
       },
       {
         "id": 7,
         "away": "Commanders",
         "home": "Cowboys",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-26T21:30Z"
       },
       {
         "id": 8,
         "away": "Dolphins",
         "home": "Jets",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 9,
         "away": "Giants",
         "home": "Bengals",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 10,
         "away": "Panthers",
         "home": "Vikings",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 11,
         "away": "Raiders",
         "home": "Falcons",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 12,
         "away": "Saints",
         "home": "Broncos",
         "spread": 15,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-29T21:05Z"
       },
       {
         "id": 13,
         "away": "Seahawks",
         "home": "Eagles",
         "spread": 5.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-01T01:15Z"
       },
       {
         "id": 14,
         "away": "Texans",
         "home": "Lions",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-11-26T17:30Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Colts",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-11-29T18:00Z"
       },
       {
         "id": 16,
         "away": "Ravens",
         "home": "Steelers",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-02T20:40Z"
       }
     ],
     "13": [
@@ -1266,105 +1442,120 @@ const SEASON_2020_DATA = {
         "away": "Bengals",
         "home": "Dolphins",
         "spread": 10,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 2,
         "away": "Bills",
         "home": "49ers",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-08T01:15Z"
       },
       {
         "id": 3,
         "away": "Broncos",
         "home": "Chiefs",
         "spread": 13.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-07T01:20Z"
       },
       {
         "id": 4,
         "away": "Browns",
         "home": "Titans",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 5,
         "away": "Colts",
         "home": "Texans",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 6,
         "away": "Commanders",
         "home": "Steelers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-07T22:00Z"
       },
       {
         "id": 7,
         "away": "Cowboys",
         "home": "Ravens",
         "spread": 8,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-09T01:05Z"
       },
       {
         "id": 8,
         "away": "Eagles",
         "home": "Packers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T21:25Z"
       },
       {
         "id": 9,
         "away": "Giants",
         "home": "Seahawks",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T21:05Z"
       },
       {
         "id": 10,
         "away": "Jaguars",
         "home": "Vikings",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 11,
         "away": "Lions",
         "home": "Bears",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 12,
         "away": "Patriots",
         "home": "Chargers",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-06T21:25Z"
       },
       {
         "id": 13,
         "away": "Raiders",
         "home": "Jets",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-06T18:00Z"
       },
       {
         "id": 14,
         "away": "Rams",
         "home": "Cardinals",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-06T21:05Z"
       },
       {
         "id": 15,
         "away": "Saints",
         "home": "Falcons",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-06T18:00Z"
       }
     ],
     "14": [
@@ -1373,112 +1564,128 @@ const SEASON_2020_DATA = {
         "away": "Broncos",
         "home": "Panthers",
         "spread": 4,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 2,
         "away": "Cardinals",
         "home": "Giants",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 3,
         "away": "Chiefs",
         "home": "Dolphins",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 4,
         "away": "Colts",
         "home": "Raiders",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T21:05Z"
       },
       {
         "id": 5,
         "away": "Commanders",
         "home": "49ers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-13T21:25Z"
       },
       {
         "id": 6,
         "away": "Cowboys",
         "home": "Bengals",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 7,
         "away": "Falcons",
         "home": "Chargers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-13T21:25Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Seahawks",
         "spread": 14.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-13T21:05Z"
       },
       {
         "id": 9,
         "away": "Packers",
         "home": "Lions",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T21:25Z"
       },
       {
         "id": 10,
         "away": "Patriots",
         "home": "Rams",
         "spread": 4.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-11T01:20Z"
       },
       {
         "id": 11,
         "away": "Ravens",
         "home": "Browns",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-15T01:15Z"
       },
       {
         "id": 12,
         "away": "Saints",
         "home": "Eagles",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T21:25Z"
       },
       {
         "id": 13,
         "away": "Steelers",
         "home": "Bills",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-14T01:20Z"
       },
       {
         "id": 14,
         "away": "Texans",
         "home": "Bears",
         "spread": 1.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Jaguars",
         "spread": 7.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-13T18:00Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Buccaneers",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-13T18:00Z"
       }
     ],
     "15": [
@@ -1487,112 +1694,128 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Cowboys",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 2,
         "away": "Bears",
         "home": "Vikings",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 3,
         "away": "Browns",
         "home": "Giants",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-21T01:20Z"
       },
       {
         "id": 4,
         "away": "Buccaneers",
         "home": "Falcons",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 5,
         "away": "Chargers",
         "home": "Raiders",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-18T01:20Z"
       },
       {
         "id": 6,
         "away": "Chiefs",
         "home": "Saints",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-20T21:25Z"
       },
       {
         "id": 7,
         "away": "Eagles",
         "home": "Cardinals",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T21:05Z"
       },
       {
         "id": 8,
         "away": "Jaguars",
         "home": "Ravens",
         "spread": 12.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 9,
         "away": "Jets",
         "home": "Rams",
         "spread": 17,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T21:05Z"
       },
       {
         "id": 10,
         "away": "Lions",
         "home": "Titans",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 11,
         "away": "Mayo",
         "home": "Dublin",
         "spread": 6,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-19T17:30Z"
       },
       {
         "id": 12,
         "away": "Panthers",
         "home": "Packers",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T01:15Z"
       },
       {
         "id": 13,
         "away": "Patriots",
         "home": "Dolphins",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 14,
         "away": "Seahawks",
         "home": "Commanders",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-20T18:00Z"
       },
       {
         "id": 15,
         "away": "Steelers",
         "home": "Bengals",
         "spread": 14,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-22T01:15Z"
       },
       {
         "id": 16,
         "away": "Texans",
         "home": "Colts",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-20T18:00Z"
       }
     ],
     "16": [
@@ -1601,112 +1824,128 @@ const SEASON_2020_DATA = {
         "away": "49ers",
         "home": "Cardinals",
         "spread": 5.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-26T21:30Z"
       },
       {
         "id": 2,
         "away": "Bears",
         "home": "Jaguars",
         "spread": 8.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 3,
         "away": "Bengals",
         "home": "Texans",
         "spread": 7.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 4,
         "away": "Bills",
         "home": "Patriots",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-29T01:15Z"
       },
       {
         "id": 5,
         "away": "Broncos",
         "home": "Chargers",
         "spread": 2.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T21:05Z"
       },
       {
         "id": 6,
         "away": "Browns",
         "home": "Jets",
         "spread": 6.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 7,
         "away": "Buccaneers",
         "home": "Lions",
         "spread": 10,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-26T18:00Z"
       },
       {
         "id": 8,
         "away": "Colts",
         "home": "Steelers",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 9,
         "away": "Dolphins",
         "home": "Raiders",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-27T01:15Z"
       },
       {
         "id": 10,
         "away": "Eagles",
         "home": "Cowboys",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2020-12-27T21:25Z"
       },
       {
         "id": 11,
         "away": "Falcons",
         "home": "Chiefs",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 12,
         "away": "Giants",
         "home": "Ravens",
         "spread": 10.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T18:00Z"
       },
       {
         "id": 13,
         "away": "Panthers",
         "home": "Commanders",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T21:05Z"
       },
       {
         "id": 14,
         "away": "Rams",
         "home": "Seahawks",
         "spread": 1,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-27T21:25Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Packers",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-28T01:20Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Saints",
         "spread": 6.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2020-12-25T21:30Z"
       }
     ],
     "17": [
@@ -1715,112 +1954,128 @@ const SEASON_2020_DATA = {
         "away": "Cardinals",
         "home": "Rams",
         "spread": 3,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 2,
         "away": "Chargers",
         "home": "Chiefs",
         "spread": 4.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 3,
         "away": "Commanders",
         "home": "Eagles",
         "spread": 3.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-04T01:20Z"
       },
       {
         "id": 4,
         "away": "Cowboys",
         "home": "Giants",
         "spread": 2,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 5,
         "away": "Dolphins",
         "home": "Bills",
         "spread": 1.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 6,
         "away": "Falcons",
         "home": "Buccaneers",
         "spread": 7,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 7,
         "away": "Jaguars",
         "home": "Colts",
         "spread": 14,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 8,
         "away": "Jets",
         "home": "Patriots",
         "spread": 3,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 9,
         "away": "Packers",
         "home": "Bears",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 10,
         "away": "Raiders",
         "home": "Broncos",
         "spread": 2.5,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 11,
         "away": "Ravens",
         "home": "Bengals",
         "spread": 14,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 12,
         "away": "Saints",
         "home": "Panthers",
         "spread": 6,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 13,
         "away": "Seahawks",
         "home": "49ers",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 14,
         "away": "Steelers",
         "home": "Browns",
         "spread": 9.5,
-        "favorite": "home"
+        "favorite": "home",
+        "kickoff": "2021-01-03T18:00Z"
       },
       {
         "id": 15,
         "away": "Titans",
         "home": "Texans",
         "spread": 7,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T21:25Z"
       },
       {
         "id": 16,
         "away": "Vikings",
         "home": "Lions",
         "spread": 4,
-        "favorite": "away"
+        "favorite": "away",
+        "kickoff": "2021-01-03T18:00Z"
       }
     ]
   },
@@ -2195,8 +2450,8 @@ const SEASON_2020_DATA = {
         "winner": "home"
       },
       "11": {
-        "awayScore": 20,
-        "homeScore": 13,
+        "awayScore": 23,
+        "homeScore": 16,
         "winner": "away"
       },
       "12": {
@@ -2242,8 +2497,8 @@ const SEASON_2020_DATA = {
         "winner": "away"
       },
       "6": {
-        "awayScore": 27,
-        "homeScore": 16,
+        "awayScore": 26,
+        "homeScore": 17,
         "winner": "away"
       },
       "7": {
@@ -2577,7 +2832,7 @@ const SEASON_2020_DATA = {
     },
     "11": {
       "1": {
-        "awayScore": 7,
+        "awayScore": 9,
         "homeScore": 20,
         "winner": "home"
       },
@@ -2848,8 +3103,8 @@ const SEASON_2020_DATA = {
         "winner": "home"
       },
       "9": {
-        "awayScore": 24,
-        "homeScore": 17,
+        "awayScore": 31,
+        "homeScore": 24,
         "winner": "away"
       },
       "10": {
@@ -2901,7 +3156,7 @@ const SEASON_2020_DATA = {
       },
       "3": {
         "awayScore": 20,
-        "homeScore": 3,
+        "homeScore": 6,
         "winner": "away"
       },
       "4": {
