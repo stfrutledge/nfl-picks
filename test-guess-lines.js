@@ -235,9 +235,12 @@ let mod;
 
     const site = loadSiteScoring();
 
-    await check('solo: points off over the submitted games', () => {
+    await check('solo: points off, exact picks and wrong favourites over the submitted games', () => {
         assert.deepStrictEqual(site.soloWeekScore({
-            a_b: { guess: -3, line: -2.5 }, c_d: { guess: 2, line: -1 }, e_f: { guess: 0, line: 0 } }), { off: 3.5, games: 3 });
+            a_b: { guess: -3, line: -2.5 }, c_d: { guess: 2, line: -1 }, e_f: { guess: 0, line: 0 } }), { off: 3.5, games: 3, exact: 1, wrongFavorite: 1 });
+        assert.deepStrictEqual(site.soloWeekScore({
+            a_b: { guess: 0, line: -3 }, c_d: { guess: 1.5, line: 0 }, e_f: { guess: -7, line: -7 } }), { off: 4.5, games: 3, exact: 1, wrongFavorite: 0 },
+            "a pick'em on either side is not a wrong favourite");
     });
 
     await check('podcast: the closest to the line read out takes the point', () => {
@@ -455,10 +458,13 @@ let mod;
         site.guessState.weeks[40] = { solo: { a: { guess: -3, line: -4 }, b: { guess: 2, line: 1 } } };
         const html = site.soloSummaryHtml(40, true, 16);
         assert.ok(/Submitted[\s\S]*2<small> \/ 16<\/small>/.test(html), "submitted of the week's games");
+        assert.ok(/Exact picks<\/div><div class="guess-banner-num">0</.test(html), 'no exact picks');
+        assert.ok(/Favorites incorrect<\/div><div class="guess-banner-num">0</.test(html), 'both favourites right');
+        assert.ok(html.includes('<b>0</b> exact picks') && html.includes('<b>0</b> favorites incorrect'), "the phone's counts line");
         assert.ok(/Points off[\s\S]*>2</.test(html), 'points off summed');
         assert.ok(/Per game[\s\S]*guess-banner-num good">1\.0/.test(html), 'per game, in green');
         const none = site.soloSummaryHtml(41, true, 16);
-        assert.ok(/0<small> \/ 16/.test(none) && (none.match(/&ndash;/g) || []).length === 2, 'nothing in yet: dashes, not 0');
+        assert.ok(/0<small> \/ 16/.test(none) && (none.match(/&ndash;/g) || []).length === 6, 'nothing in yet: dashes, not 0');
         delete site.guessState.weeks[40];
     });
 

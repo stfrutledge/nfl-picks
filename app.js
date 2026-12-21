@@ -7237,14 +7237,21 @@ function draftFromValue(value) {
     return { favorite: value < 0 ? 'home' : 'away', text: favoriteSpreadText(Math.abs(value)) };
 }
 
-/** A solo week: points off over the games submitted. */
+/**
+ * A solo week: points off over the games submitted, the guesses that hit the
+ * line exactly, and those that favoured the wrong team (a guess and a line
+ * that each favour a side, but not the same one; a pick'em on either side is
+ * not a wrong favourite).
+ */
 function soloWeekScore(solo) {
-    let off = 0, games = 0;
+    let off = 0, games = 0, exact = 0, wrongFavorite = 0;
     for (const entry of Object.values(solo || {})) {
         off += Math.abs(entry.guess - entry.line);
         games++;
+        if (entry.guess === entry.line) exact++;
+        if (entry.guess * entry.line < 0) wrongFavorite++;
     }
-    return { off, games };
+    return { off, games, exact, wrongFavorite };
 }
 
 /**
@@ -7594,8 +7601,8 @@ function guessBannerHtml({ weeks = null, week = null, status, sub, stats }) {
 }
 
 /** A number on the banner's bottom strip. */
-function guessBannerStat(label, value, extra = '') {
-    return `<div class="guess-banner-stat"><div class="guess-banner-label">${label}</div><div class="guess-banner-num${extra}">${value}</div></div>`;
+function guessBannerStat(label, value, extra = '', statClass = '') {
+    return `<div class="guess-banner-stat${statClass}"><div class="guess-banner-label">${label}</div><div class="guess-banner-num${extra}">${value}</div></div>`;
 }
 
 // --- the order of the cards ----------------------------------------------------
@@ -7674,12 +7681,23 @@ function orderOfKeys(mode, week, keys) {
 
 // --- solo --------------------------------------------------------------------
 
-/** The week so far, along the banner's bottom: submitted, points off, per game. */
+/**
+ * The week so far, along the banner's bottom: submitted, exact, wrong
+ * favourites, points off, per game. A desktop shows the five in a row; a
+ * phone shows submitted, points off and per game, with the two counts as one
+ * smaller line under them (`.guess-banner-counts`, the owner's pick, December
+ * 2026). CSS chooses.
+ */
 function soloSummaryHtml(week, editable, gameCount) {
-    const { off, games: n } = soloWeekScore(guessState.weeks[week]?.solo);
+    const { off, games: n, exact, wrongFavorite } = soloWeekScore(guessState.weeks[week]?.solo);
+    const exactText = n ? exact : '&ndash;';
+    const wrongText = n ? wrongFavorite : '&ndash;';
     return guessBannerStat('Submitted', `${n}<small> / ${editable ? gameCount : n}</small>`)
+        + guessBannerStat('Exact picks', exactText, '', ' guess-banner-stat-count')
+        + guessBannerStat('Favorites incorrect', wrongText, '', ' guess-banner-stat-count')
         + guessBannerStat('Points off', n ? off : '&ndash;')
-        + guessBannerStat('Per game', n ? (off / n).toFixed(1) : '&ndash;', n ? ' good' : '');
+        + guessBannerStat('Per game', n ? (off / n).toFixed(1) : '&ndash;', n ? ' good' : '')
+        + `<div class="guess-banner-counts"><span><b>${exactText}</b> exact picks</span><span><b>${wrongText}</b> favorites incorrect</span></div>`;
 }
 
 const SOLO_HOW_TO = 'Pick each game&rsquo;s favourite and the spread, then submit: the real line is revealed and you see how close you were.';

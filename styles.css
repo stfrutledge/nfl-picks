@@ -9087,6 +9087,11 @@ body.live-provisional #as-is-standings-table {
     background-repeat: no-repeat;
 }
 
+/* Solo's two counts as one line: a phone's (see the 600px rule). */
+.guess-banner-counts {
+    display: none;
+}
+
 /* No numbers to show (solo not open yet): the banner ends itself. */
 .guess-banner:not(:has(+ .guess-banner-stats)) {
     border-radius: 14px;
@@ -9234,18 +9239,47 @@ body.live-provisional #as-is-standings-table {
         background-position: 16px 0;
     }
 
-    /* Solo's three numbers spread across the box: the first at its left edge, the last at its right. */
+    /* Solo on a phone (the owner's pick, December 2026): Submitted, Points
+       off, Per game across the top - left, centre, right - and the two counts
+       as one smaller line under a hairline. The big tiles for the counts are
+       the desktop's. Children: Submitted, Exact, Favorites, Points off, Per
+       game, the counts line. */
     .guess-banner-stats:not(.guess-banner-board) {
-        display: flex;
-        justify-content: space-between;
+        row-gap: 10px;
     }
 
-    .guess-banner-stats:not(.guess-banner-board) > :nth-child(2) {
+    .guess-banner-stats:not(.guess-banner-board) > .guess-banner-stat-count {
+        display: none;
+    }
+
+    .guess-banner-stats:not(.guess-banner-board) > :nth-child(4) {
         text-align: center;
     }
 
-    .guess-banner-stats:not(.guess-banner-board) > :last-child {
+    .guess-banner-stats:not(.guess-banner-board) > :nth-child(5) {
         text-align: right;
+    }
+
+    .guess-banner-stats:not(.guess-banner-board) .guess-banner-num {
+        white-space: nowrap;
+    }
+
+    .guess-banner-counts {
+        display: flex;
+        grid-column: 1 / -1;
+        justify-content: center;
+        align-items: baseline;
+        gap: 22px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.75);
+    }
+
+    .guess-banner-counts b {
+        color: #fff;
+        font-size: 0.95rem;
+        margin-right: 1px;
     }
 
     .guess-banner-board {
