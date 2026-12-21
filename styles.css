@@ -6945,11 +6945,38 @@ body.live-provisional #as-is-standings-table {
     gap: 8px;
 }
 
-/* A phone: one switch a row, each across the box, the pills sharing it. */
+/* Each switch's label: a phone's only. */
+.record-control-label {
+    display: none;
+}
+
+/* A phone (the owner's pick, "A", December 2026): one switch a row across
+   the box, each under a small label, with room between them, and the groups
+   first as the switch used most. */
 @media (max-width: 600px) {
     .record-book-controls {
         flex-direction: column;
         align-items: stretch;
+        gap: 12px;
+    }
+
+    .record-control-groups {
+        order: -1;
+    }
+
+    .history-record-book .record-control > .scope-toggle.scope-toggle {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .record-control-label {
+        display: block;
+        margin: 0 0 5px 4px;
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
     }
 
     .history-record-book .record-book-controls .scope-toggle.scope-toggle .subtab {

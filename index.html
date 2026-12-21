@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=741efeb5">
+    <link rel="stylesheet" href="styles.css?v=53cbfd28">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -990,22 +990,32 @@
                             <h2 class="consolidated-title">Record Book</h2>
                         </div>
                         <div class="record-book-controls">
+                            <!-- Each switch with a label a phone shows (the owner's pick, "A"); a computer hides them. -->
                             <!-- Each picker's own best (default), or the top performances whoever had them. -->
+                            <div class="record-control record-control-ranking">
+                            <span class="record-control-label">Ranking</span>
                             <div class="scope-toggle record-book-scope" role="group" aria-label="Ranking">
                                 <button type="button" class="subtab active" data-record-scope="best" onclick="setRecordBookScope('best')">Best each</button>
                                 <button type="button" class="subtab" data-record-scope="all" onclick="setRecordBookScope('all')">All-time</button>
                             </div>
+                            </div>
                             <!-- Every season, or 2023 on (Daniel and Jason's first season). -->
+                            <div class="record-control record-control-seasons">
+                            <span class="record-control-label">Seasons</span>
                             <div class="scope-toggle record-book-span" role="group" aria-label="Seasons">
                                 <button type="button" class="subtab active" data-record-span="all" onclick="setRecordBookSeasons('all')">All Seasons</button>
                                 <button type="button" class="subtab" data-record-span="expansion" onclick="setRecordBookSeasons('expansion')"><span class="record-span-long">Since Expansion (2023)</span><span class="record-span-short">Since Expansion</span></button>
                             </div>
+                            </div>
+                            <div class="record-control record-control-groups">
+                            <span class="record-control-label">Records</span>
                             <div class="scope-toggle record-book-groups" role="group" aria-label="Records">
                                 <button type="button" class="subtab active" data-record-group="streaks" onclick="setRecordBookGroup('streaks')">Streaks</button>
                                 <button type="button" class="subtab" data-record-group="weeks" onclick="setRecordBookGroup('weeks')">Weeks</button>
                                 <button type="button" class="subtab" data-record-group="seasons" onclick="setRecordBookGroup('seasons')">Seasons</button>
                                 <button type="button" class="subtab" data-record-group="picks" onclick="setRecordBookGroup('picks')">Picks</button>
                                 <button type="button" class="subtab" data-record-group="teams" onclick="setRecordBookGroup('teams')">Teams</button>
+                            </div>
                             </div>
                         </div>
                     </div>
