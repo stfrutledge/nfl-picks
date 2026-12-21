@@ -4,7 +4,10 @@
     {
       "date": "2026-12-21",
       "items": [
-        "Guess the Lines (solo): the results bar now shows Exact picks (guesses that hit the line) and Favorites incorrect (guesses that made the wrong team the favourite). On a phone they sit on one line under the other numbers."
+        "Guess the Lines (solo): the results bar now shows Exact picks (guesses that hit the line) and Favorites incorrect (guesses that made the wrong team the favourite). On a phone they sit on one line under the other numbers.",
+        "Guess the Lines on a phone: that line under the numbers is now in the same capitals as the rest of the bar.",
+        "Guess the Lines: the week at the top showed \"Week 1\" when it was Week 16, because the last digit was cut off. It now shows in full.",
+        "Live: opening a picker's row no longer leaves an empty white strip down the right of the table on a computer."
       ]
     },
     {

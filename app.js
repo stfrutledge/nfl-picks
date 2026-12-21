@@ -12806,6 +12806,16 @@ function wireAsIsGroupTable() {
     follow(groupBox, mainBox);
 }
 
+/**
+ * How many columns a Live row's opened picks span: the seven a computer
+ * shows (Picker, Win, Loss, Push, %, GB, Total). Not eight: the one-column
+ * record is a phone's and hidden on a computer, and with the table's fixed
+ * layout a span past the visible columns made an empty column, a white strip
+ * down the right of the table (December 2026, the owner's catch). On a phone
+ * (four columns, automatic layout) the extra span takes no room.
+ */
+const AS_IS_DETAIL_COLSPAN = 7;
+
 function renderStandingsTable(stats, {
     tableId = 'standings-table',
     tbodyId = 'standings-table-body',
@@ -12906,7 +12916,7 @@ function renderStandingsTable(stats, {
                 </tr>
                 ${open ? `
                 <tr class="team-details-row" data-picker-detail="${picker.name}">
-                    <td colspan="8">
+                    <td colspan="${AS_IS_DETAIL_COLSPAN}">
                         <div class="team-details-container">${asIsPickDetail(picker.name)}</div>
                     </td>
                 </tr>` : ''}

@@ -9048,6 +9048,10 @@ body.live-provisional #as-is-standings-table {
 /* The week in the kicker: reads as the kicker's own text, a caret saying it
    can be changed, for looking back at an earlier week. */
 .guess-kicker-week select {
+    /* As wide as the week chosen: sized from its options, it left out the
+       kicker's letter spacing and cut "Week 16" to "Week 1" (the owner's
+       catch, December 2026). */
+    field-sizing: content;
     appearance: none;
     -webkit-appearance: none;
     padding: 0 14px 0 0;
@@ -9269,17 +9273,23 @@ body.live-provisional #as-is-standings-table {
         grid-column: 1 / -1;
         justify-content: center;
         align-items: baseline;
-        gap: 22px;
+        gap: 24px;
         padding-top: 10px;
         border-top: 1px solid rgba(255, 255, 255, 0.12);
-        font-size: 0.8rem;
-        color: rgba(255, 255, 255, 0.75);
+        /* The labels' all-caps type above it (the owner's ask). */
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.55);
+        white-space: nowrap;
     }
 
     .guess-banner-counts b {
         color: #fff;
         font-size: 0.95rem;
-        margin-right: 1px;
+        letter-spacing: 0;
+        margin-right: 3px;
     }
 
     .guess-banner-board {
