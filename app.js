@@ -3856,11 +3856,12 @@ function recordBookData(rows, pickers = PICKERS) {
     // holder is red rather than green (as the 0-5 card's is).
     const as = (record, sub, bad = false) => ({ ...record, sub, bad });
     return [
+        // Blazin' 5 first, then line picks, then straight up (the owner's order, December 2026).
         { key: 'streaks', group: 'Streaks', records: [
-            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick, all seasons'),
-            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick, all seasons', true),
             as(streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5), 'Starred picks, all seasons'),
             as(streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5), 'Starred picks, all seasons', true),
+            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick, all seasons'),
+            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick, all seasons', true),
             as(streak('Straight-up picks won in a row', 'straightUp', 'wins'), 'Winners picked, all seasons'),
             as(streak('Straight-up picks lost in a row', 'straightUp', 'losses'), 'Winners picked, all seasons', true)
         ] },
