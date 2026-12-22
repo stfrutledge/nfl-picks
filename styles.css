@@ -9,6 +9,18 @@
     box-sizing: border-box;
 }
 
+/* Buttons, dropdowns and inputs take the page's font (Inter): a browser
+   gives them its own interface font otherwise (Segoe UI on Windows, Roboto
+   on Android), so the tabs and switches differed from the page and from
+   device to device (the owner's catch, December 2026). Family only: each
+   keeps its own size and weight. */
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 :root {
     /* NFL-inspired color palette - Light Mode */
     --bg-primary: #ffffff;
