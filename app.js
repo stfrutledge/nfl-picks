@@ -4328,13 +4328,16 @@ function populateHistoryLifetimeRange() {
  * the From/To range.
  */
 async function loadLifetimeHistory() {
-    showLoadingState('Loading lifetime data...');
-
     populateHistoryLifetimeRange();
     const seasons = historyLifetimeSeasons();
+    // The loading skeleton only when an archive is still to load: flashing it
+    // on every switch (All Seasons / Since Expansion, the From / To range)
+    // made the page jump, though the data was already there (the owner's
+    // catch, December 2026).
+    const missing = seasons.some(season => Number(season) !== CURRENT_SEASON && !getSeasonData(season));
+    if (missing) showLoadingState('Loading lifetime data...');
     await Promise.all(seasons.map(season => loadSeasonData(season)));
-
-    hideLoadingState();
+    if (missing) hideLoadingState();
 
     // Hide week-by-week section for lifetime view
     const historySection = document.getElementById('history-section');

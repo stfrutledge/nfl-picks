@@ -8,7 +8,8 @@
         "History: the standings are tidier - title and season on one row with no boxes, a place number on each row, green only for the best in each column and red for under .500, and the column you sort by lightly tinted. Cowherd is ranked where his record puts him.",
         "History: the Lifetime filter now slides open beside its button instead of jumping, and the season and range dropdowns match the site.",
         "Fixed: switching dark mode on the History tab showed the Standings tab's sections inside History.",
-        "The tabs, switches, buttons and dropdowns now use the site's own font, so they look the same on every phone and computer."
+        "The tabs, switches, buttons and dropdowns now use the site's own font, so they look the same on every phone and computer.",
+        "History: switching between All Seasons and Since Expansion (or changing the Lifetime range) no longer makes the page jump."
       ]
     },
     {
