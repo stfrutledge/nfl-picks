@@ -3285,9 +3285,14 @@ function setupDarkMode() {
         localStorage.setItem('theme', newTheme);
         showToast(newTheme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
 
-        // Re-render charts with new colors
-        if ((dashboardData || usingComputedStandings()) && currentCategory !== 'make-picks') {
+        // Re-render the open tab's charts with the new colours. Only the
+        // Standings tab draws the dashboard: on History it un-hid the
+        // Standings sections inside the History tab, and switching back did
+        // not hide them again (the owner's catch, December 2026).
+        if (currentCategory === 'standings' && (dashboardData || usingComputedStandings())) {
             renderDashboard();
+        } else if (currentCategory === 'history') {
+            renderHistoryNetChart();
         }
     });
 }
@@ -4437,34 +4442,57 @@ function signedCount(n) {
  * phone in four columns; a wide screen lays the three side by side under the
  * header's labels. A category with no picks is a lone dash.
  */
-function historyRecordCell(wins, losses, pushes) {
+function historyRecordCell(wins, losses, pushes, best = {}) {
     if (wins + losses + pushes === 0) {
-        return `<td class="history-cell divider-left" data-sort-pct="" data-sort-wins="" data-sort-net=""><span class="pct pct-neutral">-</span></td>`;
+        return `<td class="history-cell divider-left" data-sort-pct="" data-sort-wins="" data-sort-net=""><span class="pct history-plain">-</span></td>`;
     }
     const decided = wins + losses;
     // null, not 0, when there is nothing to average: an all-push record
-    // is not a total loss, and pctCellClass reads it that way.
+    // is not a total loss.
     const pct = decided > 0 ? (wins / decided) * 100 : null;
     const net = wins - losses;
-    const netClass = net > 0 ? 'positive' : net < 0 ? 'negative' : '';
+    // Colour only what stands out (the owner's tidy-up, December 2026): the
+    // best in the column green, under .500 (or below zero net) red, the rest
+    // plain - nearly everyone is over .500 lifetime, so green on every cell
+    // said nothing.
+    const pctClass = pct !== null && pct === best.pct ? 'history-best' : pct !== null && pct < 50 ? 'history-under' : 'history-plain';
+    const netClass = net === best.net ? 'history-best' : net < 0 ? 'history-under' : 'history-plain';
     return `
                 <td class="history-cell divider-left" data-sort-pct="${pct ?? ''}" data-sort-wins="${wins}" data-sort-net="${net}">
                     <div class="history-cell-body">
-                        <span class="${pctCellClass(pct)}">${pct === null ? '-' : pct.toFixed(1) + '%'}</span>
+                        <span class="history-pct ${pctClass}">${pct === null ? '-' : pct.toFixed(1) + '%'}</span>
                         <span class="history-record">${wins}-${losses}${pushes > 0 ? `-${pushes}` : ''}</span>
                         <span class="history-net ${netClass}">${signedCount(net)}<span class="history-net-word"> net</span></span>
                     </div>
                 </td>`;
 }
 
-/** The History table's rows, for a season, a week or Lifetime alike. */
+/** The best win % and net in one category among the rows, for historyRecordCell's green. */
+function historyCategoryBest(rows, winsKey, lossesKey) {
+    const decided = rows.filter(s => (s[winsKey] || 0) + (s[lossesKey] || 0) > 0);
+    if (!decided.length) return {};
+    return {
+        pct: Math.max(...decided.map(s => (s[winsKey] / (s[winsKey] + s[lossesKey])) * 100)),
+        net: Math.max(...decided.map(s => s[winsKey] - s[lossesKey]))
+    };
+}
+
+/**
+ * The History table's rows, for a season, a week or Lifetime alike. Each
+ * starts with its place, renumbered when the table is sorted.
+ */
 function historyStandingsRowsHtml(sorted) {
+    const best = {
+        line: historyCategoryBest(sorted, 'lineWins', 'lineLosses'),
+        blazin: historyCategoryBest(sorted, 'blazinWins', 'blazinLosses'),
+        su: historyCategoryBest(sorted, 'suWins', 'suLosses')
+    };
     return sorted.map((stats, index) => `
             <tr class="${index === 0 ? 'leader' : ''}" data-picker="${stats.name}">
-                <td class="picker-name">${stats.name}</td>
-                ${historyRecordCell(stats.lineWins, stats.lineLosses, stats.linePushes)}
-                ${historyRecordCell(stats.blazinWins, stats.blazinLosses, stats.blazinPushes)}
-                ${historyRecordCell(stats.suWins, stats.suLosses, 0)}
+                <td class="picker-name"><span class="history-place">${index + 1}</span>${stats.name}</td>
+                ${historyRecordCell(stats.lineWins, stats.lineLosses, stats.linePushes, best.line)}
+                ${historyRecordCell(stats.blazinWins, stats.blazinLosses, stats.blazinPushes, best.blazin)}
+                ${historyRecordCell(stats.suWins, stats.suLosses, 0, best.su)}
             </tr>
         `).join('');
 }
@@ -4481,6 +4509,8 @@ function markHistoryDefaultSort() {
         table._sortInitialized = true;
     }
     table.querySelectorAll('.sort-asc, .sort-desc').forEach(el => el.classList.remove('sort-asc', 'sort-desc'));
+    table.dataset.sortCol = '2';
+    table.dataset.sortKey = 'pct';
     const blazin = table.querySelectorAll('thead th')[2];
     if (!blazin) return;
     blazin.classList.add('sort-desc');
@@ -5124,10 +5154,15 @@ function sortHistoryTable(table, index, key, marker) {
     const th = table.querySelectorAll('thead th')[index];
     if (th && th !== marker) th.classList.add(dir);
 
+    // What is sorted, for the column's tint (styles.css, the History table).
+    table.dataset.sortCol = String(index);
+    table.dataset.sortKey = key;
+
     const attr = 'sort' + key.charAt(0).toUpperCase() + key.slice(1);
     rows.sort((a, b) => {
         if (index === 0) {
-            const order = a.cells[0].textContent.trim().localeCompare(b.cells[0].textContent.trim());
+            // By name: the cell's text also holds the row's place number.
+            const order = (a.dataset.picker || '').localeCompare(b.dataset.picker || '');
             return descending ? -order : order;
         }
         // A category with no picks sorts last whichever way round.
@@ -5139,6 +5174,8 @@ function sortHistoryTable(table, index, key, marker) {
 
     rows.forEach((row, i) => {
         row.classList.toggle('leader', i === 0);
+        const place = row.querySelector('.history-place');
+        if (place) place.textContent = String(i + 1);
         tbody.appendChild(row);
     });
 }

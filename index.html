@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=b85c86a0">
+    <link rel="stylesheet" href="styles.css?v=7bb0de9b">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -759,13 +759,19 @@
 
             <!-- History Section (for viewing past seasons) -->
             <section id="history-section" class="history-section hidden">
-                <!-- Season Selector (above standings) -->
+                <!-- The standings' title on the left, the season and its scope
+                     on the right, on the page rather than in boxes (December
+                     2026, the owner's tidy-up). -->
                 <div class="history-season-row">
+                    <h2 class="consolidated-title history-page-title"><span id="history-standings-title">2024</span> <span id="history-standings-scope-label">Season</span> Standings</h2>
                     <div class="season-selector">
+                        <!-- One black pill: the label and the dropdown, no seam between them. -->
+                        <span class="season-pill">
                         <label for="history-season-dropdown">Season:</label>
                         <select id="history-season-dropdown" class="season-dropdown">
                             <!-- Options populated by JavaScript -->
                         </select>
+                        </span>
                         <!-- Lifetime only: opens and closes the season range. -->
                         <button type="button" class="lifetime-filter-btn hidden" id="history-lifetime-filter"
                                 aria-label="Filter seasons" aria-expanded="false"
@@ -818,9 +824,6 @@
 
                 <!-- History Standings Table -->
                 <section class="history-standings-section" id="history-standings-section">
-                    <div class="consolidated-header">
-                        <h2 class="consolidated-title"><span id="history-standings-title">2024</span> <span id="history-standings-scope-label">Season</span> Standings</h2>
-                    </div>
                     <div class="standings-table-container">
                         <table class="standings-table history-standings" id="history-standings-table">
                             <thead>
@@ -1103,6 +1106,6 @@
     <script src="charts.js?v=dce22849"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=d974d6ff"></script>
+    <script src="app.js?v=ac35e928"></script>
 </body>
 </html>

@@ -396,9 +396,15 @@ check('a cell stacks the percentage, the record and the net', () => {
     const cell = api.historyRecordCell(12, 9, 2);
     assert.match(cell, /57\.1%/);
     assert.match(cell, />12-9-2</);
-    assert.match(cell, /history-net positive">\+3<span class="history-net-word"> net<\/span></);
-    assert.match(api.historyRecordCell(4, 6, 0), /history-net negative">−2<span class="history-net-word"> net<\/span></);
-    assert.match(api.historyRecordCell(5, 5, 0), /history-net ">0<span class="history-net-word"> net<\/span></, 'level is neither colour');
+    // Colour only what stands out (December 2026): plain unless the best in
+    // the column (green) or under .500 / below zero net (red).
+    assert.match(cell, /history-net history-plain">\+3<span class="history-net-word"> net<\/span></);
+    assert.match(api.historyRecordCell(4, 6, 0), /history-pct history-under">40\.0%/);
+    assert.match(api.historyRecordCell(4, 6, 0), /history-net history-under">−2<span class="history-net-word"> net<\/span></);
+    assert.match(api.historyRecordCell(5, 5, 0), /history-net history-plain">0<span class="history-net-word"> net<\/span></, 'level is neither colour');
+    const best = api.historyRecordCell(12, 9, 2, { pct: 12 / 21 * 100, net: 3 });
+    assert.match(best, /history-pct history-best">57\.1%/, 'the best win % in the column is green');
+    assert.match(best, /history-net history-best">\+3/, 'and the best net');
 });
 
 check('a category with no picks is a lone dash, not 0 net', () => {

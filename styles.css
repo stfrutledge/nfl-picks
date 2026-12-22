@@ -847,62 +847,61 @@ header h1 {
     color: white;
 }
 
-/* The site's switches (December 2026, the owner's pick, "G"): a white
-   segmented track with the chosen option filled black, like the header.
-   The record strip sits in its grey band; every other scope switch is the
-   same track, smaller. Guess Lines' modes keep their own pills on black.
-   On a phone the record strip and the Live tab's switch are black tracks
-   instead (further down). */
+/* The site's switches (December 2026, the owner's ask: every switch like
+   the Record Book's): a rounded black track, grey uppercase labels, the
+   chosen pill in the site's green - the record strip (Blazin' 5 / Line Picks
+   / Straight Up) and every scope switch alike, at every width. It replaced
+   "G", a white track with the chosen option filled black. Guess Lines' modes
+   keep their own pills, already on black. On a phone the record strip fills
+   the width (further down). */
 .subtab-track,
 .scope-toggle:not(.guess-modes) {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 0;
     padding: 3px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
+    background: #000;
+    border: 0;
+    border-radius: 999px;
+}
+
+/* On a dark page the black track gets an edge, as the Live switch's does. */
+[data-theme="dark"] .subtab-track,
+[data-theme="dark"] .scope-toggle:not(.guess-modes) {
+    border: 1px solid #2a2a2a;
 }
 
 .subtab-track .subtab,
-.scope-toggle:not(.guess-modes) .subtab {
+.scope-toggle:not(.guess-modes) .subtab,
+[data-theme="dark"] .subtab-track .subtab,
+[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab {
     min-height: 0;
-    padding: 8px 22px;
+    padding: 8px 20px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 999px;
     background: transparent;
-    color: var(--text-secondary);
+    color: #9ca3af;
     font-size: 0.72rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
 }
 
-.scope-toggle:not(.guess-modes) .subtab {
-    padding: 6px 14px;
-    font-size: 0.68rem;
+.scope-toggle:not(.guess-modes) .subtab,
+[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab {
+    padding: 6px 12px;
+    font-size: 0.7rem;
 }
 
-.subtab-track .subtab:hover,
-.scope-toggle:not(.guess-modes) .subtab:hover {
-    color: var(--text-primary);
-}
-
-.scope-toggle:not(.guess-modes) .subtab.active {
-    background: #000;
+.subtab-track .subtab:hover:not(.active),
+.scope-toggle:not(.guess-modes) .subtab:hover:not(.active) {
     color: #fff;
 }
 
-/* Black on a dark page would vanish: the chosen option turns white. */
-[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab.active {
-    background: #f5f5f5;
-    color: #000;
-}
-
-/* The record strip (Blazin' 5 / Line Picks / Straight Up): the chosen one
-   in the site's green, the Make Picks tab's (December 2026, the owner's ask). */
 .subtab-track .subtab.active,
-[data-theme="dark"] .subtab-track .subtab.active {
+.scope-toggle:not(.guess-modes) .subtab.active,
+[data-theme="dark"] .subtab-track .subtab.active,
+[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab.active {
     background: var(--accent-green);
     color: #fff;
 }
@@ -10770,10 +10769,10 @@ body.live-provisional #as-is-standings-table {
     .standings-subtabs {
         width: auto;
         margin: 14px 16px 0;
-        padding: 4px;
-        gap: 4px;
+        padding: 3px;
+        gap: 0;
         border: 0;
-        border-radius: 12px;
+        border-radius: 999px;
         background: #000;
     }
 
@@ -10781,9 +10780,9 @@ body.live-provisional #as-is-standings-table {
     [data-theme="dark"] .standings-subtabs .subtab {
         flex: 1 1 0;
         min-width: 0;
-        padding: 10px 4px;
+        padding: 9px 4px;
         border: 0;
-        border-radius: 9px;
+        border-radius: 999px;
         background: transparent;
         color: #9ca3af;
         font-size: 0.72rem;
@@ -11284,5 +11283,361 @@ body.live-provisional #as-is-standings-table {
     #as-is-standings-table .as-is-row > td:first-child,
     #as-is-group-table td:first-child {
         padding-left: 10px;
+    }
+}
+
+/* ===== HISTORY: THE STANDINGS, TIDIED (December 2026, the owner's pick) =====
+   The title, the season and its scope on one row on the page, not in white
+   boxes; the season a black pill like the switches; the table's colour kept
+   for what stands out (best in a column green, under .500 red); the column
+   the table is sorted by tinted; each row's place before the name. Kept at
+   the end of the file so it outranks the older History rules above. */
+.history-season-row {
+    gap: 10px 12px;
+}
+
+.history-season-row .history-page-title {
+    margin: 0 auto 0 0;
+}
+
+.history-season-row .season-selector {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    gap: 0;
+}
+
+/* "SEASON" and the dropdown in one black pill (.season-pill draws it, so
+   there is no seam where two halves meet - the owner's catch). */
+.history-season-row .season-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 16px;
+    background: #000;
+    border-radius: 999px;
+}
+
+[data-theme="dark"] .history-season-row .season-pill {
+    box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+
+.history-season-row .season-selector label {
+    padding: 0 4px 0 0;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* As wide as the season chosen: sized from its options it left out the
+   letter spacing and cut "Lifetime" to "Lifetim" (the owner's catch). */
+.history-season-row .season-dropdown {
+    field-sizing: content;
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 0;
+    padding: 9px 32px 9px 6px;
+    border: 0;
+    border-radius: 0 999px 999px 0;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2300b112'/%3E%3C/svg%3E") no-repeat right 14px center;
+    color: var(--accent-green);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.history-season-row .season-dropdown:hover {
+    border-color: transparent;
+}
+
+/* A browser without field-sizing (Safari, Firefox): room for "Lifetime". */
+@supports not (field-sizing: content) {
+    .history-season-row .season-dropdown {
+        min-width: 112px;
+    }
+}
+
+.history-season-row .season-dropdown:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 2px;
+}
+
+.history-season-row .season-dropdown option {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    text-transform: none;
+}
+
+/* Lifetime's season range (From / To): a black pill like the season's, in
+   the site's font, that slides open beside the filter button rather than
+   appearing all at once and shoving the row (the owner's catch). It stays in
+   the row at no width while closed; .hidden only squeezes it shut. */
+.history-season-row #history-lifetime-range {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0;
+    max-width: 420px;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0 4px 0 16px;
+    background: #000;
+    border-radius: 999px;
+    opacity: 1;
+    visibility: visible;
+    transition: max-width 0.3s ease, padding 0.3s ease, margin 0.3s ease, opacity 0.2s ease, visibility 0s;
+}
+
+.history-season-row #history-lifetime-range.hidden {
+    max-width: 0;
+    padding: 0;
+    margin-right: -12px;   /* the row's gap, so a closed range leaves no space */
+    opacity: 0;
+    visibility: hidden;
+    transition: max-width 0.3s ease, padding 0.3s ease, margin 0.3s ease, opacity 0.2s ease, visibility 0s linear 0.3s;
+}
+
+[data-theme="dark"] .history-season-row #history-lifetime-range {
+    box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+
+.history-season-row #history-lifetime-range label {
+    margin: 0 2px 0 0;
+    color: #9ca3af;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.history-season-row #history-lifetime-range label[for="history-lifetime-to"] {
+    margin-left: 6px;
+}
+
+.history-season-row #history-lifetime-range .week-dropdown {
+    field-sizing: content;
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 0;
+    padding: 9px 22px 9px 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2300b112'/%3E%3C/svg%3E") no-repeat right 8px center;
+    color: var(--accent-green);
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+}
+
+.history-season-row #history-lifetime-range .week-dropdown option {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.history-season-row #history-lifetime-range .week-dropdown:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 2px;
+}
+
+@supports not (field-sizing: content) {
+    .history-season-row #history-lifetime-range .week-dropdown {
+        min-width: 64px;
+    }
+}
+
+/* Lifetime's filter: a round black button beside the pill. */
+.history-season-row .lifetime-filter-btn {
+    width: 34px;
+    height: 34px;
+    margin-left: 8px;
+    border: 0;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+}
+
+.history-season-row .lifetime-filter-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+.history-season-row .lifetime-filter-btn:hover,
+.history-season-row .lifetime-filter-btn.active,
+.history-season-row .lifetime-filter-btn.filtered {
+    color: var(--accent-green);
+}
+
+/* The table on the page, as on Standings: no section box around its frame. */
+.history-standings-section {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+}
+
+/* No first-row highlight: the place numbers and the tint say the order. */
+.standings-table.history-standings tbody tr.leader,
+[data-theme="dark"] .standings-table.history-standings tbody tr.leader {
+    background: transparent;
+}
+
+.standings-table.history-standings tbody tr.leader:hover,
+[data-theme="dark"] .standings-table.history-standings tbody tr.leader:hover {
+    background: var(--bg-secondary);
+}
+
+.history-place {
+    display: inline-block;
+    width: 22px;
+    color: var(--text-light);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-pct {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-plain {
+    color: var(--text-primary);
+}
+
+.history-cell .history-best {
+    color: var(--accent-green);
+}
+
+.history-cell .history-under {
+    color: var(--accent-red);
+}
+
+@media (min-width: 769px) {
+    /* Each category in even thirds, every number centred: the title sits
+       over Record, as before, and a tint can fill exactly one third. */
+    .standings-table.history-standings td.history-cell,
+    .standings-table.history-standings th:not(:first-child) {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .history-cell-body,
+    .history-th-sub {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+        text-align: center;
+    }
+
+    .history-cell-body > span {
+        text-align: center;
+    }
+
+    /* The category over its three columns, a thin rule between them. */
+    .standings-table.history-standings th:not(:first-child) {
+        padding-top: 14px;
+        padding-bottom: 0;
+        color: var(--text-primary);
+        font-weight: 800;
+    }
+
+    .history-th-sub {
+        position: relative;
+        margin-top: 10px;
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+    }
+
+    .history-th-sub::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 16px;
+        right: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .history-sort {
+        padding: 10px 0 12px;
+    }
+
+    /* The sorted label: darker, its arrow beside it. The tint is the rows'
+       alone - not the header (the owner's catch). */
+    .history-sort.sort-asc,
+    .history-sort.sort-desc {
+        background: transparent;
+        color: var(--text-primary);
+    }
+
+    .history-sort.sort-asc::after,
+    .history-sort.sort-desc::after {
+        position: static;
+        display: inline-block;
+        margin: 0 0 0 6px;
+        vertical-align: middle;
+    }
+
+    .history-sort.sort-asc::after {
+        transform: translateY(-2px);
+    }
+
+    .history-sort.sort-desc::after {
+        transform: translateY(2px);
+    }
+
+    /* "Picker" on the labels' line, over the names (after the place). */
+    .standings-table.history-standings th:first-child {
+        vertical-align: bottom;
+        padding-bottom: 12px;
+        padding-left: 38px;
+    }
+
+    .standings-table.history-standings td.picker-name {
+        padding-left: 16px;
+    }
+
+    /* The sorted column, tinted down the table: its third of each category. */
+    .history-standings[data-sort-key="pct"][data-sort-col="1"] tbody td:nth-child(2),
+    .history-standings[data-sort-key="pct"][data-sort-col="2"] tbody td:nth-child(3),
+    .history-standings[data-sort-key="pct"][data-sort-col="3"] tbody td:nth-child(4) {
+        background: linear-gradient(to right, rgba(0, 177, 18, 0.06) 0 33.333%, transparent 33.333%);
+    }
+
+    .history-standings[data-sort-key="wins"][data-sort-col="1"] tbody td:nth-child(2),
+    .history-standings[data-sort-key="wins"][data-sort-col="2"] tbody td:nth-child(3),
+    .history-standings[data-sort-key="wins"][data-sort-col="3"] tbody td:nth-child(4) {
+        background: linear-gradient(to right, transparent 33.333%, rgba(0, 177, 18, 0.06) 33.333% 66.667%, transparent 66.667%);
+    }
+
+    .history-standings[data-sort-key="net"][data-sort-col="1"] tbody td:nth-child(2),
+    .history-standings[data-sort-key="net"][data-sort-col="2"] tbody td:nth-child(3),
+    .history-standings[data-sort-key="net"][data-sort-col="3"] tbody td:nth-child(4) {
+        background: linear-gradient(to right, transparent 66.667%, rgba(0, 177, 18, 0.06) 66.667%);
+    }
+}
+
+@media (max-width: 768px) {
+    .history-standings-section {
+        padding: 0;
+        border-radius: 0;
+    }
+
+    .history-season-row .history-page-title {
+        flex-basis: 100%;
+    }
+
+    /* The place and the name on one line in the narrow first column. */
+    .history-place {
+        width: 13px;
+        font-size: 0.62rem;
+    }
+
+    .standings-table.history-standings td.picker-name {
+        white-space: nowrap;
     }
 }

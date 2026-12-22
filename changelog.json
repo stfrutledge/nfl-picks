@@ -2,6 +2,15 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-22",
+      "items": [
+        "Every switch on the site now matches the Record Book: a black pill with the chosen option in green.",
+        "History: the standings are tidier - title and season on one row with no boxes, a place number on each row, green only for the best in each column and red for under .500, and the column you sort by lightly tinted. Cowherd is ranked where his record puts him.",
+        "History: the Lifetime filter now slides open beside its button instead of jumping, and the season and range dropdowns match the site.",
+        "Fixed: switching dark mode on the History tab showed the Standings tab's sections inside History."
+      ]
+    },
+    {
       "date": "2026-12-21",
       "items": [
         "Guess the Lines (solo): the results bar now shows Exact picks (guesses that hit the line) and Favorites incorrect (guesses that made the wrong team the favourite). On a phone they sit on one line under the other numbers.",
