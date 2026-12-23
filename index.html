@@ -406,7 +406,7 @@
                 </div>
             </section>
 
-            <!-- TERTIARY: Records & Analysis (records, charts, insights, patterns) -->
+            <!-- TERTIARY: Records & Analysis (records, charts, insights) -->
             <section class="consolidated-section records-analysis-section hidden" id="records-analysis-section">
                 <!-- One line: the title, the card's switch, then the dropdowns
                      of the panel that is up (data-for-panel; see
@@ -418,7 +418,6 @@
                         <button class="consolidated-tab" data-panel="team-records-panel">Records</button>
                         <button class="consolidated-tab" data-panel="charts-panel">Charts</button>
                         <button class="consolidated-tab" data-panel="insights-panel">Insights</button>
-                        <button class="consolidated-tab" data-panel="patterns-panel">Patterns</button>
                     </div>
                     <div class="card-select" data-for-panel="blazin-records-panel">
                         <span class="pill-label">Picker:</span>
@@ -438,18 +437,6 @@
                             <option value="Jason">Jason</option>
                             <option value="Sean">Sean</option>
                             <option value="Stephen">Stephen</option>
-                        </select></span>
-                    </div>
-                    <div class="card-select hidden" data-for-panel="patterns-panel">
-                        <span class="pill-label">Type:</span>
-                        <span class="plain-select"><select id="patterns-type-filter" aria-label="Type of pattern">
-                            <option value="all">All</option>
-                        </select></span>
-                    </div>
-                    <div class="card-select hidden" data-for-panel="patterns-panel">
-                        <span class="pill-label">Picker:</span>
-                        <span class="plain-select"><select id="patterns-picker-filter" aria-label="Picker">
-                            <option value="all">All Pickers</option>
                         </select></span>
                     </div>
                 </div>
@@ -550,10 +537,6 @@
                             <h4 class="insights-section-title">Group Performance</h4>
                             <div class="group-stats-grid" id="group-stats-grid"></div>
                         </div>
-                    </div>
-                    <!-- Patterns Panel -->
-                    <div class="consolidated-panel" id="patterns-panel">
-                        <div class="patterns-grid" id="patterns-grid"></div>
                     </div>
                 </div>
             </section>
@@ -1027,6 +1010,6 @@
     <script src="charts.js?v=dce22849"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=1346d910"></script>
+    <script src="app.js?v=66baac1d"></script>
 </body>
 </html>

@@ -546,6 +546,8 @@ So: **a new panel that scores picks reads `gradedPicks` rows; it does not loop o
 
 It drives the records tables' Win % sort (`sortTeamRecordsData`), Patterns' best and worst (`patternExtremes`), and the Patterns "most notable" ordering. Plain win % let a single 1-0 top a list, and the old tie-break on `total` counted pushes, so 3-0-2 and 5-0 tied as "100% over 5" (reported October 2026). An all-push record scores exactly 50, so Patterns never calls it a best or a worst.
 
+**The Patterns panel is off the page** (23 December 2026, the owner: it "does not tell very much", out until it is improved). Its button, filters and panel were removed from Records & Analysis in index.html; `PatternEngine`, `renderPatternsPanel` and its styles stay for a better version. Don't put it back as it was.
+
 The standings, Lone Wolf and the leaderboard still rank by win %. Those compare pickers over similar numbers of picks, where the plain percentage is the number people expect to see in first place. `RANKING_PADDING` is the dial: larger favours big samples more strongly. `node test-records-panels.js` and `node test-pattern-cache.js` cover it.
 - **ESPN schedule fetches** pin `dates=<CURRENT_SEASON>` — without it, ESPN serves the previous season during the offseason.
 

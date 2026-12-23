@@ -12682,7 +12682,9 @@ function patternExtremes(patterns) {
 }
 
 /**
- * Render Pattern Insights panel
+ * Render Pattern Insights panel. Off the page since 23 December 2026 (the
+ * owner: patterns "do not tell very much", out until improved): its button,
+ * filters and panel are gone from index.html, so this returns at once.
  */
 function renderPatternsPanel() {
     const grid = document.getElementById('patterns-grid');

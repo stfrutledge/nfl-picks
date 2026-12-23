@@ -11,7 +11,8 @@
         "Live: the title, the switch and a Show dropdown (Season to Date or This Week) are now on one line.",
         "Live on a phone: the Group record now sits under its column.",
         "Guess the Lines: the games have light headers instead of black ones, and the banner's switch and Guessing as dropdown match the other pages.",
-        "Switches inside a card are now light, and \"ATS\" now reads \"Line Picks\" everywhere except on the pick cards."
+        "Switches inside a card are now light, and \"ATS\" now reads \"Line Picks\" everywhere except on the pick cards.",
+        "Standings: Patterns is gone from Records & Analysis until there is a more useful version."
       ]
     },
     {
