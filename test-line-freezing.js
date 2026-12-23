@@ -135,7 +135,7 @@ function makeAppEnv({ confirms = true, withDom = false, freezeButtons = [] } = {
         applyFreeze, freezeGameByKey, freezeAllCompleteGames,
         describeLine, describeLineForSide,
         calculateStatsForWeeks, standingsFromComputed, pickKey, countBlazinPicks,
-        renderGames, renderScoringSummary,
+        renderGames, renderSuperBowlSummary,
         isConfirmSuppressed, suppressConfirm, requestConfirmation,
         handlePickSelect, updateFreezeControls, loadSeasonData, CURRENT_SEASON,
         syncPicksToGoogleSheets,
@@ -645,11 +645,11 @@ await check('renderGames does not throw when the line has drifted', async () => 
     h.api.renderGames();
 });
 
-await check('renderScoringSummary does not throw with a frozen pick', async () => {
+await check('renderSuperBowlSummary does not throw with a frozen pick', async () => {
     const games = sixGames();
     const h = setup({ games, picks: { rams_seahawks: complete() }, withDom: true });
     h.api.applyFreeze(games[0]);
-    h.api.renderScoringSummary();
+    h.api.renderSuperBowlSummary();
 });
 
 section('A line is described from the side the picker took');

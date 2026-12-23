@@ -99,7 +99,7 @@ function makeAppEnv() {
         standingsRangeStats, populateStandingsRange, setStandingsRangeEnd,
         updateStandingsScopeControls, setStandingsScope, renderStandingsTable,
         renderDashboard, calculateStatsForWeeks, openFromApp,
-        setStandingsPhoneScope, toggleStandingsPhoneDetail, gamesBack,
+        chooseStandingsWeeks, toggleStandingsPhoneDetail, gamesBack,
         picksComplete, trendPhoneSeries, trendPhonePath, trendPhoneTap,
         __appReady: () => {
             initialLoadComplete = true;
@@ -218,8 +218,9 @@ check('the latest played week is the default, and a kept choice survives', () =>
     const api = setup();
     api.populateStandingsWeeks();
     assert.strictEqual(api.__week(), 2);
-    assert.match(api.__written['standings-week'], /value="2" selected/);
-    assert.ok(!/value="3"/.test(api.__written['standings-week']));
+    api.updateStandingsScopeControls();
+    assert.match(api.__written['standings-scope-select'], /value="2"/);
+    assert.ok(!/value="3"/.test(api.__written['standings-scope-select']));
 
     api.__setWeek(1);
     api.populateStandingsWeeks();
@@ -231,39 +232,43 @@ check('the latest played week is the default, and a kept choice survives', () =>
 
 check('an unchanged list is not rewritten under an open dropdown', () => {
     const api = setup();
-    api.populateStandingsWeeks();
-    const dropdown = api.__node('standings-week');
+    api.updateStandingsScopeControls();
+    const dropdown = api.__node('standings-scope-select');
     let writes = 0;
     Object.defineProperty(dropdown, 'innerHTML', {
-        get: () => api.__written['standings-week'],
-        set: v => { writes++; api.__written['standings-week'] = v; }
+        get: () => api.__written['standings-scope-select'],
+        set: v => { writes++; api.__written['standings-scope-select'] = v; }
     });
-    api.populateStandingsWeeks();
-    api.populateStandingsWeeks();
+    api.updateStandingsScopeControls();
+    api.updateStandingsScopeControls();
     assert.strictEqual(writes, 0);
 });
 
 section('The controls hold their place');
 
-check('the week dropdown shows only on Individual Weeks', () => {
+check('the week arrows show only on one week', () => {
     const api = setup();
     api.updateStandingsScopeControls();
-    assert.ok(api.__node('standings-week-selector').classList.contains('hidden'));
-    assert.ok(!api.__node('standings-scope').classList.contains('hidden'), 'the toggle is shown');
+    assert.ok(api.__node('standings-week-arrows').classList.contains('hidden'));
+    assert.ok(!api.__node('standings-scope').classList.contains('hidden'), 'the dropdown is shown');
     api.setStandingsScope('week');
     assert.strictEqual(api.__scope(), 'week');
-    assert.ok(!api.__node('standings-week-selector').classList.contains('hidden'));
+    assert.ok(!api.__node('standings-week-arrows').classList.contains('hidden'));
     api.setStandingsScope('bogus');
     assert.strictEqual(api.__scope(), 'week', 'an unknown scope is ignored');
     api.setStandingsScope('season');
-    assert.ok(api.__node('standings-week-selector').classList.contains('hidden'));
+    assert.ok(api.__node('standings-week-arrows').classList.contains('hidden'));
 });
 
-check('the Playoffs sub-tab has no toggle', () => {
+check('the Playoffs sub-tab has no weeks to choose, and its own title', () => {
     const api = setup();
     api.__setState({ currentSubcategory: 'playoffs' });
     api.updateStandingsScopeControls();
     assert.ok(api.__node('standings-scope').classList.contains('hidden'));
+    assert.strictEqual(api.__written['standings-title:text'], 'Playoffs');
+    api.__setState({ currentSubcategory: 'line' });
+    api.updateStandingsScopeControls();
+    assert.strictEqual(api.__written['standings-title:text'], 'Season Standings');
 });
 
 section('The table renders the scope it is on');
@@ -271,8 +276,8 @@ section('The table renders the scope it is on');
 check('the season table keeps its season columns', () => {
     const api = setup();
     api.renderDashboard();
-    assert.match(api.__written['#standings-table thead'], /Last 3-Wk/);
-    assert.match(api.__written['#standings-table thead'], /Year Chg/);
+    assert.match(api.__written['#standings-table thead'], /Last 3 Wks/);
+    assert.match(api.__written['#standings-table thead'], /vs \d{4}/);
     assert.match(api.__written['standings-table-body'], /Stephen/);
 });
 
@@ -280,7 +285,7 @@ check('a week’s table is the record alone', () => {
     const api = setup();
     api.setStandingsScope('week');
     const head = api.__written['#standings-table thead'];
-    assert.doesNotMatch(head, /Last 3-Wk|Best Week|Year Chg/, 'no season-shape columns');
+    assert.doesNotMatch(head, /Last 3|Best Week|vs \d{4}/, 'no season-shape columns');
     assert.match(head, /Total/);
     const body = api.__written['standings-table-body'];
     // Week 2, the latest played: Stephen 0-1 on the line, Sean nothing.
@@ -306,12 +311,12 @@ check('the arrows move a week and redraw it, the dropdown following', () => {
     assert.strictEqual(api.__week(), 2);
     api.stepStandingsWeek(-1);
     assert.strictEqual(api.__week(), 1);
-    assert.strictEqual(api.__node('standings-week').value, '1', 'the dropdown shows the week stepped to');
+    assert.strictEqual(api.__node('standings-scope-select').value, '1', 'the dropdown shows the week stepped to');
     assert.match(api.__written['standings-table-body'],
         /data-picker="Stephen"[\s\S]*?<td>1<\/td>\s*<td>0<\/td>/, 'Stephen’s week 1 drawn');
     api.stepStandingsWeek(1);
     assert.strictEqual(api.__week(), 2);
-    assert.strictEqual(api.__node('standings-week').value, '2');
+    assert.strictEqual(api.__node('standings-scope-select').value, '2');
 });
 
 check('each arrow is greyed at its end, and does nothing there', () => {
@@ -343,18 +348,12 @@ check('the arrows step over a week with no result, as the dropdown does', () => 
     assert.strictEqual(api.__week(), 2);
 });
 
-check('the arrows are on the page, and stay on a phone', () => {
+check('one set of controls serves every width', () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-    const selector = html.slice(html.indexOf('id="standings-week-selector"'),
-        html.indexOf('id="standings-range-selector"'));
-    assert.match(selector, /id="standings-prev-week-btn"[\s\S]*id="standings-week"[\s\S]*id="standings-next-week-btn"/,
-        '← dropdown →');
-    assert.match(html, /class="week-selector[^"]*" id="standings-week-selector"/,
-        'the same box as Make Picks and History');
-    assert.match(selector, /Select Week:/, 'and the same label');
-    const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-    assert.match(html, /id="standings-phone-prev-btn"[\s\S]*id="standings-phone-next-btn"/, 'and on the phone table');
-    assert.doesNotMatch(css, /\.standings-phone-arrows\s*\{\s*display:\s*none/, 'shown there');
+    const top = html.slice(html.indexOf('id="standings-subtabs"'), html.indexOf('id="live-subtabs"'));
+    assert.match(top, /id="standings-title"[\s\S]*data-subcategory="blazin"[\s\S]*id="standings-prev-week-btn"[\s\S]*id="standings-next-week-btn"[\s\S]*id="standings-scope-select"[\s\S]*id="standings-range-from"/,
+        'title, switch, then the weeks');
+    assert.doesNotMatch(html, /id="standings-phone-(scope|from|to|prev-btn)"/, 'no second set for phones');
 });
 
 check('the scope survives the redraw a live refresh triggers', () => {
@@ -365,7 +364,7 @@ check('the scope survives the redraw a live refresh triggers', () => {
     api.renderDashboard();
     assert.strictEqual(api.__scope(), 'week');
     assert.strictEqual(api.__week(), 1);
-    assert.doesNotMatch(api.__written['#standings-table thead'], /Year Chg/);
+    assert.doesNotMatch(api.__written['#standings-table thead'], /vs \d{4}/);
 });
 
 check('nothing played yet says so', () => {
@@ -406,19 +405,19 @@ check('games back is counted as a league table counts it', () => {
 
 check('its dropdown picks the season, a week or a range', () => {
     const api = setup();
-    api.setStandingsPhoneScope('1');
+    api.chooseStandingsWeeks('1');
     assert.strictEqual(api.__scope(), 'week');
     assert.strictEqual(api.__week(), 1);
-    assert.strictEqual(api.__node('standings-phone-scope').value, '1');
-    assert.ok(!api.__node('standings-phone-arrows').classList.contains('hidden'));
+    assert.strictEqual(api.__node('standings-scope-select').value, '1');
+    assert.ok(!api.__node('standings-week-arrows').classList.contains('hidden'));
     assert.match(api.__written['standings-phone-body'], /Stephen[\s\S]*?<td>1-0<\/td>/);
     assert.doesNotMatch(api.__written['standings-phone-body'], /data-phone-picker/, 'nothing to open');
     api.stepStandingsWeek(1);
-    assert.strictEqual(api.__node('standings-phone-scope').value, '2', 'it follows the arrows');
-    api.setStandingsPhoneScope('range');
-    assert.ok(!api.__node('standings-phone-range').classList.contains('hidden'));
-    assert.ok(api.__node('standings-phone-arrows').classList.contains('hidden'));
-    api.setStandingsPhoneScope('season');
+    assert.strictEqual(api.__node('standings-scope-select').value, '2', 'it follows the arrows');
+    api.chooseStandingsWeeks('range');
+    assert.ok(!api.__node('standings-range-selector').classList.contains('hidden'));
+    assert.ok(api.__node('standings-week-arrows').classList.contains('hidden'));
+    api.chooseStandingsWeeks('season');
     assert.strictEqual(api.__scope(), 'season');
 });
 
@@ -530,8 +529,8 @@ check('the range table is the record alone, over the range', () => {
     const api = setup();
     api.setStandingsScope('range');
     assert.ok(!api.__node('standings-range-selector').classList.contains('hidden'));
-    assert.ok(api.__node('standings-week-selector').classList.contains('hidden'));
-    assert.doesNotMatch(api.__written['#standings-table thead'], /Last 3-Wk|Best Week|Year Chg/);
+    assert.ok(api.__node('standings-week-arrows').classList.contains('hidden'));
+    assert.doesNotMatch(api.__written['#standings-table thead'], /Last 3|Best Week|vs \d{4}/);
     // Weeks 1-2: Stephen 1-1 on the line.
     assert.match(api.__written['standings-table-body'],
         /data-picker="Stephen"[\s\S]*?<td>1<\/td>\s*<td>1<\/td>/);
@@ -559,8 +558,8 @@ section('A Blazin’ 5 results notification opens that week');
         await api.openFromApp('standings-blazin', 1);
         assert.strictEqual(api.__scope(), 'week', 'Individual Weeks');
         assert.strictEqual(api.__week(), 1, 'the week the results are about, not the latest');
-        assert.ok(!api.__node('standings-week-selector').classList.contains('hidden'));
-        assert.match(api.__written['standings-week'], /value="1" selected/);
+        assert.ok(!api.__node('standings-week-arrows').classList.contains('hidden'));
+        assert.strictEqual(api.__node('standings-scope-select').value, '1');
 
         const later = setup();
         later.__appReady();

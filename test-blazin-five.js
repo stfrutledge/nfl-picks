@@ -95,7 +95,6 @@ function makeEnv(stars, nodes = {}) {
             if ('currentWeek' in s) currentWeek = s.currentWeek;
             if ('currentPicker' in s) currentPicker = s.currentPicker;
             if ('allPicks' in s) allPicks = s.allPicks;
-            if ('currentGameFilter' in s) currentGameFilter = s.currentGameFilter;
         }
     });`;
     const fn = new Function(
@@ -120,7 +119,7 @@ function keyOf([away, home]) {
     return `${away.toLowerCase()}_${home.toLowerCase()}`;
 }
 
-function setup({ picks = {}, cached = null, filter = 'all', week = WEEK, starOpts = {},
+function setup({ picks = {}, cached = null, week = WEEK, starOpts = {},
                 picker = 'Stephen' } = {}) {
     const stars = { current: [] };
     const nodes = {
@@ -137,7 +136,6 @@ function setup({ picks = {}, cached = null, filter = 'all', week = WEEK, starOpt
     api.__setState({
         currentWeek: week,
         currentPicker: picker,
-        currentGameFilter: filter,
         allPicks: { [week]: { Stephen: { ...picks } } }
     });
 
@@ -213,15 +211,6 @@ check('a stale orphan key with blazin does not count toward the cap', () => {
     assert.strictEqual(t.api.countBlazinPicks(WEEK, 'Stephen'), 0, 'orphans must not count');
     t.api.updateBlazinStarStates();
     assert.strictEqual(t.stars[0].disabled, false, 'cap must not be spuriously reached');
-});
-
-check('the card filter does not change the cap', () => {
-    const picks = fiveStarredPicks();
-    const all = setup({ picks, filter: 'all' });
-    const upcoming = setup({ picks, filter: 'upcoming' });
-    assert.strictEqual(all.api.countBlazinPicks(WEEK, 'Stephen'), 5);
-    assert.strictEqual(upcoming.api.countBlazinPicks(WEEK, 'Stephen'), 5,
-        'filtering the cards must not change the count');
 });
 
 section('Blank fields restored from the sheet backup are not picks');

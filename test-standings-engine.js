@@ -1154,9 +1154,10 @@ check('a dash is a dash, not a red -%', () => {
     assert.strictEqual(api.formatPercent(null), '-');
     assert.strictEqual(api.formatPercent(undefined), '-');
     assert.strictEqual(api.formatPercent(NaN), '-');
-    assert.strictEqual(api.formatPercent(66.666), '66.67%');
+    assert.strictEqual(api.formatPercent(66.666), '66.7%', 'one decimal everywhere');
     assert.strictEqual(api.statValueClass(null), '', 'no number, no colour');
     assert.strictEqual(api.statValueClass(NaN), '');
+    assert.strictEqual(api.statValueClass(50), '', 'level is neither');
     assert.strictEqual(api.statValueClass(60), 'positive');
     assert.strictEqual(api.statValueClass(40), 'negative');
 });

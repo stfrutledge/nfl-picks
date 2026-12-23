@@ -822,21 +822,6 @@ header h1 {
     border-bottom-color: var(--accent-green);
 }
 
-/* Standings Sub-tabs */
-.standings-subtabs {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    padding: 12px 40px;
-    width: 100%;
-}
-
-.standings-subtabs.hidden {
-    display: none;
-}
-
 .subtab {
     padding: 8px 16px;
     border-radius: 20px;
@@ -867,7 +852,7 @@ header h1 {
    keep their own pills, already on black. On a phone the record strip fills
    the width (further down). */
 .subtab-track,
-.scope-toggle:not(.guess-modes) {
+.scope-toggle.record-card-toggle {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 0;
@@ -879,14 +864,14 @@ header h1 {
 
 /* On a dark page the black track gets an edge, as the Live switch's does. */
 [data-theme="dark"] .subtab-track,
-[data-theme="dark"] .scope-toggle:not(.guess-modes) {
+[data-theme="dark"] .scope-toggle.record-card-toggle {
     border: 1px solid #2a2a2a;
 }
 
 .subtab-track .subtab,
-.scope-toggle:not(.guess-modes) .subtab,
+.scope-toggle.record-card-toggle .subtab,
 [data-theme="dark"] .subtab-track .subtab,
-[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab {
+[data-theme="dark"] .scope-toggle.record-card-toggle .subtab {
     min-height: 0;
     padding: 8px 20px;
     border: 0;
@@ -899,21 +884,21 @@ header h1 {
     text-transform: uppercase;
 }
 
-.scope-toggle:not(.guess-modes) .subtab,
-[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab {
+.scope-toggle.record-card-toggle .subtab,
+[data-theme="dark"] .scope-toggle.record-card-toggle .subtab {
     padding: 6px 12px;
     font-size: 0.7rem;
 }
 
 .subtab-track .subtab:hover:not(.active),
-.scope-toggle:not(.guess-modes) .subtab:hover:not(.active) {
+.scope-toggle.record-card-toggle .subtab:hover:not(.active) {
     color: #fff;
 }
 
 .subtab-track .subtab.active,
-.scope-toggle:not(.guess-modes) .subtab.active,
+.scope-toggle.record-card-toggle .subtab.active,
 [data-theme="dark"] .subtab-track .subtab.active,
-[data-theme="dark"] .scope-toggle:not(.guess-modes) .subtab.active {
+[data-theme="dark"] .scope-toggle.record-card-toggle .subtab.active {
     background: var(--accent-green);
     color: #fff;
 }
@@ -2321,36 +2306,6 @@ header h1 {
     margin: 0 0 12px 0;
 }
 
-.records-column-header {
-    margin-bottom: 12px;
-}
-
-.analysis-type-dropdown {
-    padding: 8px 28px 8px 12px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    min-width: 160px;
-}
-
-.analysis-type-dropdown:hover {
-    border-color: var(--accent-primary);
-}
-
-.analysis-type-dropdown:focus {
-    outline: none;
-    border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-}
-
 .team-records-table-container {
     max-width: 100%;
 }
@@ -2650,7 +2605,6 @@ footer a:hover {
 @media (max-width: 768px) {
     .header-content,
     .category-tabs,
-    .standings-subtabs,
     .leaderboard,
     .charts-grid,
     .insights-section,
@@ -2672,11 +2626,6 @@ footer a:hover {
            fallback for anything that does not know clip. */
         overflow-x: hidden;
         overflow-x: clip;
-    }
-
-    .standings-subtabs {
-        gap: 6px;
-        padding: 10px 16px;
     }
 
     .subtab {
@@ -2790,16 +2739,6 @@ footer a:hover {
     }
 
     /* Touch target improvements */
-    .filter-btn {
-        padding: 10px 16px;
-        min-height: 44px;
-    }
-
-    .pattern-type-btn {
-        padding: 8px 14px;
-        min-height: 40px;
-    }
-
     .collapsible-header {
         padding: 12px 8px;
         margin-left: -8px;
@@ -2868,7 +2807,7 @@ footer a:hover {
 .make-picks-section {
     animation: fadeIn 0.3s ease;
     width: 100%;
-    padding: 30px 40px;
+    padding: 24px 40px 30px;
 }
 
 .picks-header {
@@ -2903,52 +2842,11 @@ footer a:hover {
         flex-direction: column;
     }
 
-    .season-selector,
     .week-selector,
     .picker-selector {
         flex: none;
         width: 100%;
     }
-}
-
-/* Season Selector */
-.season-selector {
-    background: var(--bg-primary);
-    border-radius: 8px;
-    padding: 16px 20px;
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.season-selector label {
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 600;
-}
-
-.season-dropdown {
-    padding: 10px 16px;
-    border-radius: 4px;
-    border: 2px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    min-width: 130px;
-}
-
-.season-dropdown:hover {
-    border-color: var(--text-light);
-}
-
-.season-dropdown:focus {
-    outline: none;
-    border-color: var(--accent-green);
 }
 
 /* Read-only state for historical seasons */
@@ -3307,20 +3205,7 @@ footer a:hover {
         padding: 10px;
     }
 
-    .game-matchup-line {
-        gap: 6px;
-    }
-
-    .game-matchup-line .away-team,
-    .game-matchup-line .home-team {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 45%;
-    }
-
     .picks-row {
-        grid-template-columns: 1fr;
         gap: 16px;
     }
 }
@@ -3712,10 +3597,11 @@ footer a:hover {
     font-size: 0.55rem;
 }
 
-/* Picks Row - Two Pick Types */
+/* The line pick's row, then the winner's, the two teams side by side in each:
+   one layout at every width (the owner's ask, December 2026). */
 .picks-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     min-width: 0;
 }
@@ -3737,12 +3623,12 @@ footer a:hover {
 
 .pick-options {
     display: flex;
-    flex-direction: column;
     gap: 8px;
     min-width: 0;
 }
 
 .pick-btn {
+    flex: 1;
     padding: 12px 16px;
     border-radius: 8px;
     border: 2px solid var(--border-color);
@@ -5246,13 +5132,15 @@ footer a:hover {
     text-transform: uppercase;
 }
 
-/* Picks Actions */
+/* Under the games: Clear My Picks on a computer, Lock All Picks on a phone. */
 .picks-actions {
     display: flex;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 30px;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+#freeze-all-btn-mobile {
+    display: none;
 }
 
 /* Share Picks Button */
@@ -5314,31 +5202,7 @@ footer a:hover {
     border-color: #b91c1c;
 }
 
-/* Scoring Summary */
-.scoring-summary {
-    background: var(--bg-primary);
-    border-radius: 12px;
-    padding: 24px;
-    border: 1px solid var(--border-color);
-    margin-top: 24px;
-    box-shadow: var(--shadow-sm);
-    transition: all 0.2s ease;
-}
-
-.scoring-summary:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
-}
-
-.scoring-summary h3 {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 0.9rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 20px;
-}
-
+/* The Super Bowl picks table (Make Picks) */
 .scoring-table-container {
     overflow-x: auto;
 }
@@ -5374,20 +5238,6 @@ footer a:hover {
     background: var(--bg-secondary);
 }
 
-.picker-name-cell {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 0.85rem;
-}
-
-.stat-cell {
-    font-weight: 600;
-    font-size: 0.9rem;
-}
-
 /* Responsive for picks section */
 @media (max-width: 768px) {
     .game-matchup {
@@ -5403,25 +5253,22 @@ footer a:hover {
         justify-content: center;
     }
 
-    .picks-actions {
-        flex-direction: column;
+    #freeze-all-btn,
+    #clear-picks-btn {
+        display: none;
     }
 
-    .picks-actions .btn {
+    #freeze-all-btn-mobile {
+        display: block;
         width: 100%;
+        max-width: 300px;
     }
 
     .picks-row {
-        grid-template-columns: 1fr;
         gap: 20px;
     }
 
-    .pick-options {
-        flex-direction: row;
-    }
-
     .pick-btn {
-        flex: 1;
         padding: 14px 18px;
         min-height: 48px;
     }
@@ -5612,40 +5459,6 @@ footer a:hover {
     cursor: not-allowed;
 }
 
-/* Game Filters */
-.game-filters {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.filter-btn {
-    padding: 8px 16px;
-    border-radius: 20px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.filter-btn:hover {
-    border-color: var(--text-light);
-}
-
-.filter-btn.active {
-    background: var(--bg-dark);
-    border-color: var(--bg-dark);
-    color: white;
-}
-
-[data-theme="dark"] .filter-btn.active {
-    background: var(--accent-green);
-    border-color: var(--accent-green);
-}
-
 /* Season Summary */
 .season-summary {
     display: flex;
@@ -5779,7 +5592,7 @@ footer a:hover {
 
     header, footer, .category-tabs, .picks-actions,
     .share-picks-container, .dark-mode-toggle, .game-lock-countdown,
-    .week-nav-btn, .filter-btn, .data-actions {
+    .week-nav-btn, .data-actions {
         display: none !important;
     }
 
@@ -5826,9 +5639,6 @@ footer a:hover {
         background: #f8d7da !important;
     }
 
-    .scoring-summary {
-        break-before: page;
-    }
 }
 
 /* Entrance Animations */
@@ -5957,21 +5767,12 @@ footer a:hover {
 .group-stats-section.collapsible-section,
 .streaks-section.collapsible-section,
 .pnl-section.collapsible-section,
-.scoring-summary.collapsible-section {
-    padding-top: 0;
-}
-
 .charts-grid .collapsible-header,
 .insights-section .collapsible-header,
 .group-stats-section .collapsible-header,
 .streaks-section .collapsible-header,
 .pnl-section .collapsible-header {
     margin-bottom: 20px;
-}
-
-.scoring-summary .collapsible-header {
-    padding-top: 16px;
-    margin-bottom: 8px;
 }
 
 /* Section header title styling for collapsible sections */
@@ -6025,27 +5826,40 @@ footer a:hover {
     margin: 0;
 }
 
-.consolidated-tabs {
+/* A card's title line: the title left, its switch and then its dropdowns
+   right, the same order as the top of a page. */
+.card-head {
     display: flex;
-    gap: 0;
-    padding: 16px 24px 0;
-    border-bottom: 1px solid var(--border-color);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 8px;
+    padding: 20px 24px 0;
+}
+
+.card-head .consolidated-title {
+    margin-right: auto;
+}
+
+/* Inside a card, switches and dropdowns are light: black belongs to the top
+   of the page (the owner's rule, December 2026). */
+.consolidated-tabs {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-hover);
 }
 
 .consolidated-tab {
-    padding: 12px 20px;
-    background: none;
-    border: none;
-    font-family: 'Inter', sans-serif;
-    font-size: 0.85rem;
-    font-weight: 600;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     color: var(--text-secondary);
-    cursor: pointer;
-    position: relative;
+    font: 800 0.7rem/14px 'Inter', sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     white-space: nowrap;
-    transition: color 0.15s ease;
+    cursor: pointer;
 }
 
 .consolidated-tab:hover {
@@ -6053,18 +5867,14 @@ footer a:hover {
 }
 
 .consolidated-tab.active {
-    color: var(--accent-green);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
 }
 
-.consolidated-tab.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--accent-green);
-    border-radius: 3px 3px 0 0;
+.consolidated-tab:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 2px;
 }
 
 .consolidated-content {
@@ -6452,15 +6262,6 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* ===== HISTORY SECTION ===== */
-.history-season-row {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-    margin-bottom: 16px;
-}
-
 /* Season-or-week toggle for a standings table, with the week dropdown
    beside it while weeks are chosen. Same pill buttons as the sub-tabs.
    Shared by the History and Standings tabs. */
@@ -6481,106 +6282,6 @@ body.live-provisional #as-is-standings-table {
     gap: 8px;
 }
 
-.scope-week {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.scope-week.hidden {
-    display: none;
-}
-
-/* Standings' Individual Weeks and Week Range: Make Picks' week box, on its
-   own row under the pills. */
-.standings-week-box {
-    flex: 1 1 100%;
-}
-
-.standings-week-box label {
-    white-space: nowrap;
-}
-
-/* Week Range: a little more room between the From pair and the To pair. */
-#standings-range-selector label[for="standings-range-to"] {
-    margin-left: 8px;
-}
-
-.scope-week label {
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-/* On the Standings tab the row sits directly over the table it scopes. */
-/* The same spacing as the Live tab's heading row (12px below it), so the
-   pills and the table sit at the same height on both tabs. */
-.standings-scope-row {
-    padding: 0 0 12px;
-}
-
-/* The scope pills sit on the right, as on the Live tab (December 2026, the
-   owner's ask); a week box still takes its own full row under them. */
-.standings-scope-row .scope-toggle {
-    margin-left: auto;
-}
-
-.history-season-row .season-selector {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-/* Lifetime's filter button, beside the season dropdown. Outlined like the
-   dropdown; green while the range is open, filled once a range is applied. */
-.lifetime-filter-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 4px;
-    border: 2px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.lifetime-filter-btn.hidden {
-    display: none;
-}
-
-.lifetime-filter-btn svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linejoin: round;
-}
-
-.lifetime-filter-btn:hover {
-    border-color: var(--text-light);
-}
-
-.lifetime-filter-btn.active {
-    border-color: var(--accent-green);
-    color: var(--accent-green);
-}
-
-.lifetime-filter-btn.filtered svg {
-    fill: currentColor;
-}
-
-.lifetime-filter-btn.filtered {
-    color: var(--accent-green);
-}
-
-.history-season-row .season-selector label {
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
 /* ===== HISTORY STANDINGS SECTION ===== */
 .history-standings-section {
     margin: 0 0 24px;
@@ -6588,20 +6289,6 @@ body.live-provisional #as-is-standings-table {
     border-radius: 12px;
     border: 1px solid var(--border-color);
     padding: 16px;
-}
-
-.history-standings-section .consolidated-header {
-    padding: 0 0 16px 0;
-}
-
-.history-standings-section .consolidated-title {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 1.1rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--text-primary);
-    margin: 0;
 }
 
 /* Consistent column widths */
@@ -6723,12 +6410,8 @@ body.live-provisional #as-is-standings-table {
     color: var(--text-secondary);
 }
 
-/* Net Wins by Season (Lifetime only): a .chart-container like the Standings
-   tab's charts, sized by its wrapper because Chart.js fills its parent. */
-.history-net-section {
-    margin: 0 0 24px;
-}
-
+/* Net Wins by Season (Lifetime only): sized by its wrapper because Chart.js
+   fills its parent. */
 .history-net-layout {
     display: flex;
     flex-wrap: wrap;
@@ -6814,10 +6497,6 @@ body.live-provisional #as-is-standings-table {
 }
 
 @media (max-width: 768px) {
-    .history-net-section {
-        padding: 16px 12px;
-    }
-
     .history-net-canvas-wrap {
         height: 300px;
     }
@@ -6870,14 +6549,6 @@ body.live-provisional #as-is-standings-table {
         border-radius: 8px;
     }
 
-    .history-standings-section .consolidated-header {
-        padding: 0 0 12px 0;
-    }
-
-    .history-standings-section .consolidated-title {
-        font-size: 1rem;
-    }
-
     .history-standings-section .standings-table-container {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -6918,154 +6589,6 @@ body.live-provisional #as-is-standings-table {
 /* ===== HISTORY BLAZIN' 5 RECORDS SECTION ===== */
 /* Record Book (History tab, December 2026): a card per record, grouped,
    the holder large and everyone else ranked under it. */
-.history-record-book {
-    margin: 0 0 24px;
-    background: var(--bg-primary);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-    padding: 16px;
-}
-
-[data-theme="dark"] .history-record-book {
-    background: var(--bg-card);
-}
-
-/* The title on the left, the group switch on the right, as on Records & Analysis. */
-.history-record-book .consolidated-header {
-    padding: 0 0 4px 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.history-record-book .record-grid {
-    margin-top: 16px;
-}
-
-/* The three switches on a row of their own under the title, spread across
-   the box: Best each / All-time at the left edge, the seasons in the middle,
-   the groups at the right edge (the owner's ask, December 2026). */
-.record-book-controls {
-    flex-basis: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-
-/* Each switch's label: a phone's only. */
-.record-control-label {
-    display: none;
-}
-
-/* A phone (the owner's pick, "A", December 2026): one switch a row across
-   the box, each under a small label, with room between them, and the groups
-   first as the switch used most. */
-@media (max-width: 600px) {
-    .record-book-controls {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    .record-control-groups {
-        order: -1;
-    }
-
-    .history-record-book .record-control > .scope-toggle.scope-toggle {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .record-control-label {
-        display: block;
-        margin: 0 0 5px 4px;
-        font-size: 0.6rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--text-secondary);
-    }
-
-    .history-record-book .record-book-controls .scope-toggle.scope-toggle .subtab {
-        flex: 1 1 0;
-        min-width: 0;
-        white-space: nowrap;
-    }
-
-    .record-span-long {
-        display: none;
-    }
-}
-
-/* "Since Expansion (2023)" in full on a computer, without the year on a phone. */
-@media (min-width: 601px) {
-    .record-span-short {
-        display: none;
-    }
-}
-
-/* Both Record Book switches (the groups, and a card's own) are the Live
-   tab's phone switch at every width (the owner's ask): a black track, the
-   chosen pill in the site's green. Doubled up to outrank the site-wide "G"
-   style further down. */
-.history-record-book .scope-toggle.scope-toggle {
-    gap: 0;
-    border: 0;
-    padding: 3px;
-    border-radius: 999px;
-    background: #000;
-}
-
-[data-theme="dark"] .history-record-book .scope-toggle.scope-toggle {
-    border: 1px solid #2a2a2a;
-}
-
-.history-record-book .scope-toggle.scope-toggle .subtab {
-    padding: 6px 12px;
-    min-height: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: #9ca3af;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-.history-record-book .scope-toggle.scope-toggle .subtab:hover:not(.active) {
-    color: #fff;
-}
-
-.history-record-book .scope-toggle.scope-toggle .subtab.active {
-    background: var(--accent-green);
-    color: #fff;
-}
-
-/* On a phone the five pills share one row across the box rather than wrapping. */
-@media (max-width: 600px) {
-    /* Doubled up to outrank the site-wide switch style further down. */
-    .history-record-book .record-book-groups.scope-toggle {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 0;
-    }
-
-    /* Four groups since Teams joined Picks, so the pills can be full size again. */
-    .history-record-book .record-book-groups.scope-toggle .subtab {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 8px 4px;
-        font-size: 0.72rem;
-        letter-spacing: 0.05em;
-        white-space: nowrap;
-    }
-}
-
 .record-book-sub,
 .record-book-note {
     margin: 6px 0 0;
@@ -7426,13 +6949,6 @@ body.live-provisional #as-is-standings-table {
     white-space: nowrap;
 }
 
-/* The Record Book's header: the title takes its own share, so the switches
-   do not move when the line under it changes length (the owner's catch:
-   Best each / All-time made the whole row jump). */
-.history-record-book .consolidated-header > div:first-child {
-    flex: 1 1 280px;
-    min-width: 0;
-}
 /* Records & Analysis, collapsed: each table cut to its first few rows and
    faded out, with a button under them to show the rest. Each table rather
    than the grid, so on a phone, where the two stack, both still show. */
@@ -7462,46 +6978,6 @@ body.live-provisional #as-is-standings-table {
     background: var(--bg-secondary);
 }
 
-.history-blazin-section {
-    margin: 0 0 24px;
-    background: var(--bg-primary);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-    padding: 16px;
-}
-
-.history-blazin-section .consolidated-header {
-    padding: 0 0 16px 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.history-blazin-section .consolidated-title {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 1.1rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--text-primary);
-    margin: 0;
-}
-
-.history-blazin-section .blazin-records-controls {
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.history-blazin-section .blazin-records-controls label {
-    font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
 .history-blazin-section .blazin-records-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -7515,20 +6991,6 @@ body.live-provisional #as-is-standings-table {
 }
 
 @media (max-width: 768px) {
-    .history-blazin-section {
-        margin: 0 0 16px;
-        padding: 12px;
-        border-radius: 8px;
-    }
-
-    .history-blazin-section .consolidated-header {
-        padding: 0 0 12px 0;
-    }
-
-    .history-blazin-section .consolidated-title {
-        font-size: 1rem;
-    }
-
     /* The tables and their expansions take the Standings tab's phone rules
        as they are. This used to set nowrap on every cell, which reached the
        expansion's game rows too: they stayed one wide line and were cut off,
@@ -7951,9 +7413,6 @@ body.live-provisional #as-is-standings-table {
     background: none;
     border: none;
     border-radius: 0;
-    /* Without a heading or a frame the table otherwise sits flush on the
-       subtab bar. 16px, as the Live tab leaves (December 2026, the owner
-       asked for less than the 30px it was). */
     margin-top: 16px;
 }
 
@@ -7978,22 +7437,8 @@ body.live-provisional #as-is-standings-table {
         font-size: 1rem;
     }
 
-    .consolidated-tabs {
-        padding: 12px 16px 0;
-        gap: 0;
-    }
-
-    .consolidated-tab {
-        padding: 10px 14px;
-        font-size: 0.8rem;
-    }
-
     .consolidated-content {
         padding: 16px;
-    }
-
-    .performance-insights-section {
-        margin-top: 20px;
     }
 
     .performance-insights-section .consolidated-content {
@@ -8365,53 +7810,6 @@ body.live-provisional #as-is-standings-table {
    PATTERN INSIGHTS PANEL
    ============================================ */
 
-.patterns-controls {
-    margin-bottom: 20px;
-}
-
-.patterns-filters {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.patterns-filter-select {
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    cursor: pointer;
-}
-
-.patterns-type-filters {
-    display: flex;
-    gap: 8px;
-}
-
-.pattern-type-btn {
-    padding: 6px 14px;
-    border-radius: 20px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.pattern-type-btn:hover {
-    background: var(--bg-hover);
-}
-
-.pattern-type-btn.active {
-    background: var(--text-primary);
-    color: var(--bg-primary);
-    border-color: var(--text-primary);
-}
-
 .patterns-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -8521,11 +7919,6 @@ body.live-provisional #as-is-standings-table {
 }
 
 @media (max-width: 768px) {
-    .patterns-filters {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
     .patterns-grid {
         grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     }
@@ -8537,11 +7930,6 @@ body.live-provisional #as-is-standings-table {
 
 [data-theme="dark"] .pattern-card {
     background: var(--bg-card);
-}
-
-[data-theme="dark"] .pattern-type-btn.active {
-    background: #e5e5e5;
-    color: #1a1a1a;
 }
 
 [data-theme="dark"] .team-record.best {
@@ -8683,38 +8071,9 @@ body.live-provisional #as-is-standings-table {
     padding: 16px 40px 30px;
 }
 
-.live-title {
-    font-size: 1.3rem;
-    font-weight: 800;
-    margin: 0;
-    color: var(--text-primary);
-}
-
-/* No chrome. The table frames itself and "As It Stands" is the heading, so
-   a panel here drew a second box around the first - the same thing the
-   Standings tab stopped doing. Only the spacing below is kept. */
+/* No chrome: the tables frame themselves. Only the spacing below is kept. */
 .as-is-panel {
     margin-bottom: 26px;
-}
-
-/* "As It Stands" with the period pills on its right: the Completed Games
-   heading's spacing (.collapsible-header), and nothing the site does not
-   already draw. One line on a phone too, with the shorter "Season". */
-.live-table-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0;
-    margin-bottom: 12px;
-}
-
-.live-table-head .scope-toggle {
-    flex-wrap: nowrap;
-}
-
-.live-table-head .scope-short {
-    display: none;
 }
 
 .as-is-note {
@@ -8737,9 +8096,6 @@ body.live-provisional #as-is-standings-table {
     padding-top: 14px;
 }
 
-.live-completed .section-header-title {
-    font-size: 1rem;
-}
 
 #live-completed-count,
 #live-upcoming-count {
@@ -9101,24 +8457,13 @@ body.live-provisional #as-is-standings-table {
 }
 
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
     .live-section {
-        padding: 20px 16px;
+        padding: 12px 16px 20px;
     }
+}
 
-    .live-table-head .scope-long {
-        display: none;
-    }
-
-    .live-table-head .scope-short {
-        display: inline;
-    }
-
-    .live-table-head .subtab {
-        padding: 6px 12px;
-        min-height: 0;
-    }
-
+@media (max-width: 600px) {
     .live-games-list {
         grid-template-columns: 1fr;
     }
@@ -9131,10 +8476,6 @@ body.live-provisional #as-is-standings-table {
 /* --- Cowherd's Blazin' 5 entry (admin only) -------------------------------
    Five rows of game / side / his number. Deliberately plain: it is a data
    entry form for one person, not part of the picking experience. */
-
-.cowherd-panel {
-    margin-bottom: 24px;
-}
 
 .cowherd-hint {
     margin: 0 0 14px;
@@ -9200,11 +8541,6 @@ body.live-provisional #as-is-standings-table {
     }
 }
 
-/* Mobile picks actions - hidden by default, shown below 600px */
-.picks-actions-mobile {
-    display: none;
-}
-
 /* Mobile-specific adjustments for Make Picks section */
 @media (max-width: 600px) {
     /* Hide week/picker navigation arrows on mobile */
@@ -9233,38 +8569,6 @@ body.live-provisional #as-is-standings-table {
         text-overflow: ellipsis;
         overflow: hidden;
         white-space: nowrap;
-    }
-
-    /* Standings Week Range: two dropdowns on one line, so each is narrower. */
-    #standings-range-selector .week-dropdown {
-        width: 110px;
-        min-width: 110px;
-        max-width: 110px;
-    }
-
-    /* Hide game status filters on mobile */
-    .game-filters {
-        display: none;
-    }
-
-    /* Hide the desktop actions row on mobile - .picks-actions-mobile replaces it */
-    .picks-actions {
-        display: none;
-    }
-
-    /* Show the picks actions at the bottom on mobile */
-    .picks-actions-mobile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        padding: 20px 0;
-        margin-top: 16px;
-    }
-
-    .picks-actions-mobile .btn {
-        width: 100%;
-        max-width: 300px;
     }
 
     /* Make game cards responsive - prevent overflow */
@@ -9333,14 +8637,14 @@ body.live-provisional #as-is-standings-table {
     transform: none;
 }
 
-.picks-disabled .picks-actions .btn,
-.picks-disabled .picks-actions-mobile .btn {
+.picks-disabled .page-top .btn,
+.picks-disabled .picks-actions .btn {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.picks-disabled .picks-actions .btn:hover,
-.picks-disabled .picks-actions-mobile .btn:hover {
+.picks-disabled .page-top .btn:hover,
+.picks-disabled .picks-actions .btn:hover {
     transform: none;
 }
 
@@ -9499,7 +8803,7 @@ body.live-provisional #as-is-standings-table {
     background: var(--bg-dark);
     color: #fff;
     border-radius: 14px 14px 0 0;
-    padding: 22px 24px 4px;
+    padding: 22px 24px 14px;
 }
 
 .guess-banner-top {
@@ -9521,11 +8825,11 @@ body.live-provisional #as-is-standings-table {
 
 .guess-banner-title {
     margin: 0;
-    font-size: 2rem;
+    font-size: 1.5rem;   /* every page's title (.page-title) */
     font-weight: 900;
-    line-height: 1;
+    line-height: 1.2;
     text-transform: uppercase;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
     color: #fff;
 }
 
@@ -9536,67 +8840,29 @@ body.live-provisional #as-is-standings-table {
     color: rgba(255, 255, 255, 0.65);
 }
 
-/* The site's pills, on black. */
-.guess-modes {
+/* The modes and "Guessing as" are the page controls every page has
+   (.subtab-track, .page-pill), with an edge to show on the banner's black. */
+.guess-banner .subtab-track {
     flex-wrap: nowrap;
 }
 
-.guess-modes .subtab {
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.25);
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.guess-modes .subtab:hover {
-    border-color: rgba(255, 255, 255, 0.5);
-}
-
-.guess-modes .subtab.active {
-    background: var(--accent-green);
-    border-color: var(--accent-green);
-    color: #fff;
+.guess-banner .subtab-track,
+.guess-banner .page-pill {
+    border: 0;
+    box-shadow: inset 0 0 0 1px #333;
 }
 
 .guess-mode-short {
     display: none;
 }
 
-/* The right of the banner: the modes, and under them who is guessing. */
+/* The right of the banner: the modes and who is guessing. */
 .guess-banner-side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    /* The same space above "Guessing as" as below it, to the numbers. */
-    gap: 16px;
-}
-
-/* "Guessing as": small, on black. */
-.guess-as {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.55);
 }
 
-.guess-as select {
-    padding: 4px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
-    background: transparent;
-    color: #fff;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0;
-    text-transform: none;
-    cursor: pointer;
-}
-
-.guess-as select option,
 .guess-kicker-week select option {
     color: var(--text-primary);
     background: var(--bg-primary);
@@ -9756,30 +9022,8 @@ body.live-provisional #as-is-standings-table {
         border-radius: 12px 12px 0 0;
     }
 
-    .guess-banner-title {
-        font-size: 1.45rem;
-    }
-
     .guess-banner-sub {
         display: none;
-    }
-
-    .guess-banner-side {
-        width: 100%;
-        align-items: stretch;
-        gap: 18px;
-    }
-
-    .guess-as {
-        justify-content: space-between;
-    }
-
-    .guess-modes {
-        width: 100%;
-    }
-
-    .guess-modes .subtab {
-        flex: 1;
     }
 
     .guess-mode-long {
@@ -9896,9 +9140,14 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* Nobody chosen to guess as: the chooser is flagged and the page is locked. */
-#guess-as-select.needs-choice {
-    border-color: var(--accent-amber);
+.guess-as .plain-select:has(.needs-choice) {
+    padding: 0 6px;
+    border-radius: 6px;
     box-shadow: 0 0 0 2px var(--accent-amber);
+}
+
+.guess-as .needs-choice {
+    padding-block: 3px;
 }
 
 .guess-choose-note {
@@ -10163,11 +9412,29 @@ body.live-provisional #as-is-standings-table {
 /* The header takes up any extra height, so a kicker that wraps onto two
    lines does not push one card's rows below its neighbours'. */
 .guess-card .gd-hero {
+    background: none;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    border-bottom-width: 3px;
+}
+
+.guess-card .gd-record,
+.guess-card .gd-venue,
+.guess-card .gd-vs {
+    color: var(--text-secondary);
+}
+
+/* The logo for the card's colour: ESPN's dark-background set in dark mode. */
+.guess-logo-dark,
+[data-theme="dark"] .guess-logo-light {
+    display: none;
+}
+
+[data-theme="dark"] .guess-logo-dark {
+    display: inline;
 }
 
 .guess-card-body {
@@ -10764,87 +10031,8 @@ body.live-provisional #as-is-standings-table {
 }
 
 @media (max-width: 768px) {
-    .standings-scope-row,
     #standings-panel .standings-table-container {
         display: none;
-    }
-
-    /* Black, like the header above it (December 2026, the owner's pick of
-       five styles): heavy uppercase labels, the chosen record in the site's
-       green (the owner's ask, it was white). The Live tab's Season / This
-       Week switch below is the same black with green for the chosen one, so
-       the two read as one set. */
-    .standings-subtabs .subtab-track {
-        display: contents;
-    }
-
-    .standings-subtabs {
-        width: auto;
-        margin: 14px 16px 0;
-        padding: 3px;
-        gap: 0;
-        border: 0;
-        border-radius: 999px;
-        background: #000;
-    }
-
-    .standings-subtabs .subtab,
-    [data-theme="dark"] .standings-subtabs .subtab {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 9px 4px;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: #9ca3af;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-
-    .standings-subtabs .subtab.active,
-    [data-theme="dark"] .standings-subtabs .subtab.active {
-        background: var(--accent-green);
-        color: #fff;
-        box-shadow: none;
-    }
-
-    [data-theme="dark"] .standings-subtabs {
-        border: 1px solid #2a2a2a;
-    }
-
-    .live-table-head .scope-toggle.scope-toggle {
-        gap: 0;
-        border: 0;
-        padding: 3px;
-        border-radius: 999px;
-        background: #000;
-    }
-
-    [data-theme="dark"] .live-table-head .scope-toggle.scope-toggle {
-        border: 1px solid #2a2a2a;
-    }
-
-    .live-table-head .scope-toggle .subtab,
-    [data-theme="dark"] .live-table-head .scope-toggle .subtab {
-        padding: 6px 12px;
-        min-height: 0;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: #9ca3af;
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-    }
-
-    .live-table-head .scope-toggle .subtab.active,
-    [data-theme="dark"] .live-table-head .scope-toggle .subtab.active {
-        background: var(--accent-green);
-        color: #fff;
     }
 
     .performance-insights-section {
@@ -10855,94 +10043,12 @@ body.live-provisional #as-is-standings-table {
         display: block;
     }
 
-    /* The table's card; the weeks sit above it, on the page, as on Live. */
     .standings-phone-card {
         overflow: hidden;
         background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         box-shadow: var(--shadow-sm);
-    }
-
-    .standings-phone-bar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        justify-content: flex-end;
-        padding: 0 0 10px;
-    }
-
-    /* The weeks as the Live tab's Season / This Week switch: a black pill
-       with the choice in the site's green (the owner's ask, December 2026). */
-    .standings-phone-pill,
-    .standings-phone-arrows button {
-        display: inline-flex;
-        align-items: center;
-        padding: 3px;
-        border-radius: 999px;
-        background: #000;
-    }
-
-    [data-theme="dark"] .standings-phone-pill,
-    [data-theme="dark"] .standings-phone-arrows button {
-        border: 1px solid #2a2a2a;
-    }
-
-    .standings-phone-select {
-        field-sizing: content;
-        appearance: none;
-        -webkit-appearance: none;
-        padding: 6px 24px 6px 12px;
-        border: 0;
-        border-radius: 999px;
-        background: var(--accent-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 0l4.5 6L9 0z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 10px center;
-        color: #fff;
-        font: 800 0.7rem 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        cursor: pointer;
-    }
-
-    .standings-phone-range span {
-        padding: 0 6px;
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: #9ca3af;
-    }
-
-    .standings-phone-arrows button {
-        justify-content: center;
-        width: 40px;
-        height: 32px;
-        border: 0;
-        color: #fff;
-        font-size: 0.95rem;
-        cursor: pointer;
-    }
-
-    .standings-phone-arrows button:disabled {
-        opacity: 0.35;
-    }
-
-    .standings-phone-select option,
-    .standings-phone-select optgroup {
-        background: var(--bg-primary);
-        color: var(--text-primary);
-    }
-
-    .standings-phone-range,
-    .standings-phone-arrows {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .standings-phone-range.hidden,
-    .standings-phone-arrows.hidden {
-        display: none;
     }
 
     .standings-phone-table {
@@ -11095,19 +10201,6 @@ body.live-provisional #as-is-standings-table {
         justify-content: space-between;
         gap: 8px;
         margin-bottom: 12px;
-    }
-
-    /* The site's switch, tightened so the two fit side by side. */
-    .trend-phone-controls .scope-toggle.scope-toggle .subtab {
-        min-height: 36px;
-        padding: 6px 8px;
-        letter-spacing: 0.03em;
-        white-space: nowrap;
-    }
-
-    .trend-phone-controls .scope-toggle.scope-toggle {
-        flex-wrap: nowrap;
-        gap: 0;
     }
 
     .trend-phone-plot {
@@ -11269,11 +10362,16 @@ body.live-provisional #as-is-standings-table {
         font-size: 0.78rem;
     }
 
-    /* The group's record is longer than any picker's, whose column it has
-       to keep: it runs into the space beside "Group", not over the win %. */
+    /* Centred under Record while it fits. The group's season record can be
+       longer than the column, and then it runs into the space beside
+       "Group", not over the win % (auto margins only share out spare room). */
     .as-is-group-record {
         display: flex;
         justify-content: flex-end;
+    }
+
+    .as-is-group-record span {
+        margin-inline: auto;
     }
 
     #live-section .as-is-name-cell {
@@ -11299,192 +10397,10 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* ===== HISTORY: THE STANDINGS, TIDIED (December 2026, the owner's pick) =====
-   The title, the season and its scope on one row on the page, not in white
-   boxes; the season a black pill like the switches; the table's colour kept
+   The table's colour kept
    for what stands out (best in a column green, under .500 red); the column
    the table is sorted by tinted; each row's place before the name. Kept at
    the end of the file so it outranks the older History rules above. */
-.history-season-row {
-    gap: 10px 12px;
-}
-
-.history-season-row .history-page-title {
-    margin: 0 auto 0 0;
-}
-
-.history-season-row .season-selector {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    gap: 0;
-}
-
-/* "SEASON" and the dropdown in one black pill (.season-pill draws it, so
-   there is no seam where two halves meet - the owner's catch). */
-.history-season-row .season-pill {
-    display: inline-flex;
-    align-items: center;
-    padding-left: 16px;
-    background: #000;
-    border-radius: 999px;
-}
-
-[data-theme="dark"] .history-season-row .season-pill {
-    box-shadow: inset 0 0 0 1px #2a2a2a;
-}
-
-.history-season-row .season-selector label {
-    padding: 0 4px 0 0;
-    background: transparent;
-    color: #9ca3af;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-/* As wide as the season chosen: sized from its options it left out the
-   letter spacing and cut "Lifetime" to "Lifetim" (the owner's catch). */
-.history-season-row .season-dropdown {
-    field-sizing: content;
-    appearance: none;
-    -webkit-appearance: none;
-    min-width: 0;
-    padding: 9px 32px 9px 6px;
-    border: 0;
-    border-radius: 0 999px 999px 0;
-    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2300b112'/%3E%3C/svg%3E") no-repeat right 14px center;
-    color: var(--accent-green);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-.history-season-row .season-dropdown:hover {
-    border-color: transparent;
-}
-
-/* A browser without field-sizing (Safari, Firefox): room for "Lifetime". */
-@supports not (field-sizing: content) {
-    .history-season-row .season-dropdown {
-        min-width: 112px;
-    }
-}
-
-.history-season-row .season-dropdown:focus-visible {
-    outline: 2px solid var(--accent-green);
-    outline-offset: 2px;
-}
-
-.history-season-row .season-dropdown option {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    text-transform: none;
-}
-
-/* Lifetime's season range (From / To): a black pill like the season's, in
-   the site's font, that slides open beside the filter button rather than
-   appearing all at once and shoving the row (the owner's catch). It stays in
-   the row at no width while closed; .hidden only squeezes it shut. */
-.history-season-row #history-lifetime-range {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 0;
-    max-width: 420px;
-    overflow: hidden;
-    white-space: nowrap;
-    padding: 0 4px 0 16px;
-    background: #000;
-    border-radius: 999px;
-    opacity: 1;
-    visibility: visible;
-    transition: max-width 0.3s ease, padding 0.3s ease, margin 0.3s ease, opacity 0.2s ease, visibility 0s;
-}
-
-.history-season-row #history-lifetime-range.hidden {
-    max-width: 0;
-    padding: 0;
-    margin-right: -12px;   /* the row's gap, so a closed range leaves no space */
-    opacity: 0;
-    visibility: hidden;
-    transition: max-width 0.3s ease, padding 0.3s ease, margin 0.3s ease, opacity 0.2s ease, visibility 0s linear 0.3s;
-}
-
-[data-theme="dark"] .history-season-row #history-lifetime-range {
-    box-shadow: inset 0 0 0 1px #2a2a2a;
-}
-
-.history-season-row #history-lifetime-range label {
-    margin: 0 2px 0 0;
-    color: #9ca3af;
-    font-family: inherit;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-.history-season-row #history-lifetime-range label[for="history-lifetime-to"] {
-    margin-left: 6px;
-}
-
-.history-season-row #history-lifetime-range .week-dropdown {
-    field-sizing: content;
-    appearance: none;
-    -webkit-appearance: none;
-    min-width: 0;
-    padding: 9px 22px 9px 4px;
-    border: 0;
-    border-radius: 0;
-    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2300b112'/%3E%3C/svg%3E") no-repeat right 8px center;
-    color: var(--accent-green);
-    font-family: inherit;
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-}
-
-.history-season-row #history-lifetime-range .week-dropdown option {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.history-season-row #history-lifetime-range .week-dropdown:focus-visible {
-    outline: 2px solid var(--accent-green);
-    outline-offset: 2px;
-}
-
-@supports not (field-sizing: content) {
-    .history-season-row #history-lifetime-range .week-dropdown {
-        min-width: 64px;
-    }
-}
-
-/* Lifetime's filter: a round black button beside the pill. */
-.history-season-row .lifetime-filter-btn {
-    width: 34px;
-    height: 34px;
-    margin-left: 8px;
-    border: 0;
-    border-radius: 50%;
-    background: #000;
-    color: #fff;
-}
-
-.history-season-row .lifetime-filter-btn svg {
-    width: 15px;
-    height: 15px;
-}
-
-.history-season-row .lifetime-filter-btn:hover,
-.history-season-row .lifetime-filter-btn.active,
-.history-season-row .lifetime-filter-btn.filtered {
-    color: var(--accent-green);
-}
-
 /* The table on the page, as on Standings: no section box around its frame. */
 .history-standings-section {
     background: transparent;
@@ -11639,10 +10555,6 @@ body.live-provisional #as-is-standings-table {
         border-radius: 0;
     }
 
-    .history-season-row .history-page-title {
-        flex-basis: 100%;
-    }
-
     /* The place and the name on one line in the narrow first column. */
     .history-place {
         width: 13px;
@@ -11651,5 +10563,557 @@ body.live-provisional #as-is-standings-table {
 
     .standings-table.history-standings td.picker-name {
         white-space: nowrap;
+    }
+
+    /* The category sorted by, tinted down the table. */
+    .history-standings[data-sort-col="1"] tbody td:nth-child(2),
+    .history-standings[data-sort-col="2"] tbody td:nth-child(3),
+    .history-standings[data-sort-col="3"] tbody td:nth-child(4) {
+        background: rgba(0, 177, 18, 0.06);
+    }
+}
+
+/* ===== ONE PAGE TEMPLATE (December 2026, the owner's pick) =====
+   Every page opens the same way: the title on the left, then on the right the
+   switch, the dropdowns and any button, on one line. Black belongs to these
+   and to the header; a card's own controls are light. On a phone there is at
+   most one switch a page and one a card, full width, and every other choice
+   is plain text on the title's line. The rules are in CLAUDE.md. Kept at the
+   end of the file so it outranks the older rules above. */
+.page-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 8px;
+    padding: 24px 40px 0;
+}
+
+.page-title {
+    margin: 0 auto 0 0;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.page-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* A dropdown on the page: a black pill, its label grey, the choice green. */
+.page-pill,
+.card-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #000;
+    color: #9ca3af;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .page-pill {
+    box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+
+/* The same in a card: light, the choice in the text's own colour. */
+.card-select {
+    min-height: 34px;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+}
+
+/* The select itself, with no box of its own: as wide as what is chosen, a
+   green arrow after it. The arrow is the wrapper's, so it follows the theme. */
+.plain-select {
+    display: inline-flex;
+    align-items: center;
+}
+
+.plain-select::after {
+    content: "\25BE";
+    width: 12px;
+    margin-left: -12px;
+    color: var(--accent-green);
+    font-size: 1.35em;
+    line-height: 1;
+    letter-spacing: 0;
+    text-align: right;
+    pointer-events: none;
+}
+
+.plain-select select {
+    field-sizing: content;
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    padding: 9px 18px 9px 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.page-pill select {
+    color: #10b981;
+}
+
+.page-pill .plain-select::after {
+    color: #10b981;
+}
+
+.card-select select {
+    color: var(--text-primary);
+}
+
+.plain-select select:focus-visible,
+.page-arrows button:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 2px;
+}
+
+.plain-select option,
+.plain-select optgroup {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    text-transform: none;
+}
+
+.page-arrows {
+    display: flex;
+    gap: 4px;
+}
+
+.page-arrows button {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+[data-theme="dark"] .page-arrows button {
+    box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+
+.page-arrows button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* A picker's place, before the name. */
+.table-place {
+    display: inline-block;
+    width: 22px;
+    color: var(--text-light);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Too narrow for one line: the title takes its own, the controls stay
+   together under it. */
+@media (min-width: 769px) and (max-width: 1050px) {
+    .page-title {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .page-top {
+        gap: 4px 12px;
+        padding: 14px 16px 0;
+    }
+
+    /* As tall as a dropdown, so the line holds still when one comes or goes. */
+    .page-title,
+    .card-head .consolidated-title {
+        line-height: 36px;
+    }
+
+    .page-title {
+        font-size: 1.125rem;
+    }
+
+    .card-head {
+        gap: 4px 12px;
+        padding: 14px 16px 0;
+    }
+
+    /* The one switch, under the title's line and as wide as the page. */
+    .page-top .subtab-track,
+    .card-head .consolidated-tabs {
+        order: 5;
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+
+    .page-top .subtab-track .subtab,
+    [data-theme="dark"] .page-top .subtab-track .subtab,
+    .card-head .consolidated-tab {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 10px 4px;
+        white-space: nowrap;
+    }
+
+    /* Everything else is plain text. */
+    .page-controls {
+        display: contents;
+    }
+
+    .page-pill,
+    [data-theme="dark"] .page-pill,
+    .card-select {
+        min-height: 36px;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .page-pill .pill-label,
+    .card-select .pill-label {
+        display: none;
+    }
+
+    .page-pill select,
+    .card-select select {
+        color: var(--text-primary);
+    }
+
+    .page-pill .plain-select::after {
+        color: var(--accent-green);
+    }
+
+    /* Narrow enough that the arrows and the week share the title's line. */
+    .page-arrows {
+        gap: 0;
+    }
+
+    .page-arrows button,
+    [data-theme="dark"] .page-arrows button {
+        width: 28px;
+        background: none;
+        box-shadow: none;
+        color: var(--text-primary);
+    }
+
+    /* A team's name stays beside its logo. */
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table td:first-child {
+        white-space: nowrap;
+    }
+
+    /* And the four columns still fit without a sideways scroll. */
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table th,
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table td {
+        padding-inline: 4px;
+    }
+
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table th {
+        letter-spacing: 0;
+    }
+
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table th:first-child,
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table td:first-child {
+        padding-left: 8px;
+    }
+
+    /* From and To on a line of their own. */
+    .page-range {
+        flex-basis: 100%;
+        justify-content: flex-end;
+    }
+
+    .page-pill .pill-label.range-to {
+        display: inline;
+    }
+}
+
+/* The smallest phones: the title gives a little so its line still holds. */
+@media (max-width: 374px) {
+    .page-title {
+        font-size: 1rem;
+    }
+
+    :is(.records-analysis-section, .history-blazin-section) .team-records-table td:first-child {
+        white-space: normal;
+    }
+}
+
+/* A card on a page whose section has the margins (History). */
+.page-card {
+    margin: 0 0 24px;
+    padding: 20px 24px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.page-card .card-head {
+    padding: 0 0 16px;
+}
+
+/* What a card is on (the page's category, the seasons), over its title. */
+.card-kicker {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--accent-green);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+}
+
+:is(.history-section, .make-picks-section) .page-top {
+    padding: 0 0 16px;
+}
+
+/* A page's title that is also its dropdown on a phone (History's season,
+   Make Picks' week). */
+.page-heading {
+    display: contents;
+}
+
+.page-heading .page-pill {
+    order: 1;
+}
+
+.page-heading ~ .page-controls {
+    order: 2;
+}
+
+/* A button on the page, as tall as the dropdowns beside it. */
+.page-top .btn,
+.picks-actions .btn {
+    min-height: 36px;
+    padding: 0 14px;
+    border-width: 1px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+}
+
+/* Make Picks' and Live's sections under the games are titled like every other card. */
+:is(.make-picks-section, .live-completed) .section-header-title {
+    font-size: 1.1rem;
+    letter-spacing: 0.03em;
+}
+
+/* Where a card is narrow, both teams and their lines still show in full:
+   smaller logos, tighter gaps, and the longest pairs drop the line under the
+   name. */
+@media (max-width: 1100px) {
+    .game-matchup-line,
+    .game-matchup-line .away-team,
+    .game-matchup-line .home-team {
+        gap: 6px;
+    }
+
+    .game-matchup-line .team-logo,
+    .game-matchup-line .team-logo-fallback {
+        flex: none;
+        width: 30px;
+        height: 30px;
+    }
+}
+
+/* A dropdown standing as a column's title. */
+.records-column-title .plain-select select {
+    padding: 4px 18px 4px 0;
+}
+
+/* A switch in a card of a card: light, like the card's own. */
+.record-card-toggle.scope-toggle.scope-toggle,
+[data-theme="dark"] .record-card-toggle.scope-toggle.scope-toggle {
+    border: 0;
+    background: var(--bg-hover);
+}
+
+.record-card-toggle.scope-toggle.scope-toggle .subtab,
+[data-theme="dark"] .record-card-toggle.scope-toggle.scope-toggle .subtab {
+    color: var(--text-secondary);
+}
+
+.record-card-toggle.scope-toggle.scope-toggle .subtab.active,
+[data-theme="dark"] .record-card-toggle.scope-toggle.scope-toggle .subtab.active {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 768px) {
+    .history-section,
+    .make-picks-section {
+        padding-top: 14px;
+    }
+
+    :is(.history-section, .make-picks-section) .page-top {
+        padding: 0 0 12px;
+    }
+
+    .page-card {
+        margin-bottom: 20px;
+        padding: 14px 16px 16px;
+    }
+
+    .page-card .card-head {
+        padding: 0 0 14px;
+    }
+
+    :is(.make-picks-section, .live-completed) .section-header-title {
+        font-size: 1rem;
+    }
+
+    .picks-actions .btn {
+        min-height: 44px;
+    }
+
+    /* The Super Bowl picks' four columns fit without a sideways scroll. */
+    .make-picks-section .scoring-table th,
+    .make-picks-section .scoring-table td {
+        padding-inline: 3px;
+        font-size: 0.75rem;
+        letter-spacing: 0;
+    }
+
+    .make-picks-section .scoring-table th {
+        font-size: 0.65rem;
+    }
+
+    :is(.make-picks-section, .live-completed) .collapsible-header {
+        margin-inline: 0;
+        padding-inline: 0;
+    }
+
+    .card-head .consolidated-title:has(.card-kicker) {
+        line-height: 1.3;
+    }
+
+    /* The title with an arrow; its dropdown lies over it, unseen. */
+    .page-heading {
+        position: relative;
+        display: block;
+        margin-right: auto;
+    }
+
+    .page-heading .page-title::after {
+        content: "\25BE";
+        margin-left: 6px;
+        color: var(--accent-green);
+    }
+
+    .page-heading .page-pill,
+    .page-heading .plain-select {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+    }
+
+    .page-heading .plain-select {
+        opacity: 1;
+    }
+
+    .page-heading select {
+        field-sizing: fixed;
+        width: 100%;
+        height: 100%;
+    }
+
+    .page-heading:focus-within {
+        border-radius: 6px;
+        outline: 2px solid var(--accent-green);
+        outline-offset: 2px;
+    }
+
+    /* The three categories on one line each in the table's head. */
+    .standings-table.history-standings th {
+        letter-spacing: 0.02em;
+    }
+
+    /* The dropdown beside it already says which weeks. */
+    .page-heading .title-scope {
+        display: none;
+    }
+}
+
+/* The narrowest phones: the tint says which category is sorted. */
+@media (max-width: 374px) {
+    .standings-table.history-standings th {
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+
+    .standings-table.history-standings th.sort-asc::after,
+    .standings-table.history-standings th.sort-desc::after {
+        display: none;
+    }
+}
+
+/* ===== GUESS LINES: THE BANNER'S CONTROLS, UP TO 1050px =====
+   As the other pages: under the title, and on a phone the switch fills the
+   width with "Guessing as" a plain dropdown under it. */
+@media (max-width: 1050px) {
+    .guess-banner-side {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .guess-banner-title {
+        font-size: 1.125rem;
+    }
+
+    .guess-banner-side {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .guess-banner .subtab-track {
+        display: flex;
+        width: 100%;
+    }
+
+    .guess-banner .subtab-track .subtab {
+        flex: 1;
+        padding: 10px 4px;
+        white-space: nowrap;
+    }
+
+    .guess-banner .page-pill {
+        justify-content: space-between;
+        box-shadow: none;
+        color: rgba(255, 255, 255, 0.65);
+    }
+
+    .guess-banner .page-pill .pill-label {
+        display: inline;
+    }
+
+    .guess-banner .page-pill select {
+        color: #fff;
     }
 }

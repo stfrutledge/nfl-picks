@@ -94,13 +94,13 @@ function makeAppEnv() {
         saveCowherdPicks,
         AVAILABLE_SEASONS, historyLifetimeRange, setHistoryLifetimeRange,
         historyLifetimeSeasons, historyLifetimeTitle, renderLifetimeStandingsTable,
-        toggleHistoryLifetimeFilter,
+        chooseHistoryWeeks, stepHistoryWeek, setHistoryCategory, sortHistoryStandings, recordBookSeasons,
         EXPANSION_SEASON, historyStatsAcrossSeasons, historyRecordCell, historyNetSeries,
         historyNetChartData, historyNetReadoutHtml, renderHistoryNetChart, refreshLiveHistoryView, historyLifetimeSpan, setHistoryLifetimeSpan,
         historyNetPickerButtonsHtml, historyNetVisibleData,
         __hideNetPicker: p => { historyNetHidden.add(p); },
         __setSeasonData: (season, data) => { seasonData[season] = data; },
-        __setNetCategory: c => { historyNetCategory = c; },
+        __setNetCategory: c => { historyCategory = c; },
         __scope: () => historyStandingsScope,
         __week: () => historyStandingsWeek,
         __setWeek: w => { historyStandingsWeek = w; },
@@ -225,8 +225,9 @@ check('the latest played week is the default, and a kept choice survives', () =>
     const api = setup();
     api.populateHistoryStandingsWeeks(api.CURRENT_SEASON);
     assert.strictEqual(api.__week(), 2, 'the week just played');
-    assert.match(api.__written['history-standings-week'], /value="2" selected/);
-    assert.ok(!/value="3"/.test(api.__written['history-standings-week']), 'week 3 is not in the list');
+    api.updateHistoryScopeControls(api.CURRENT_SEASON);
+    assert.match(api.__written['history-scope-select'], /value="2"/);
+    assert.ok(!/value="3"/.test(api.__written['history-scope-select']), 'week 3 is not in the list');
 
     api.__setWeek(1);
     api.populateHistoryStandingsWeeks(api.CURRENT_SEASON);
@@ -247,10 +248,10 @@ section('The controls read right for the season they are on');
 check('a season in progress is "Season to Date", a finished one "Full Season"', () => {
     const api = setup();
     api.updateHistoryScopeControls(api.CURRENT_SEASON);
-    assert.strictEqual(api.__written['history-scope-season:text'], 'Season to Date');
+    assert.match(api.__written['history-scope-select'], /value="season">Season to Date</);
     assert.ok(!api.__node('history-scope').classList.contains('hidden'), 'the toggle is shown');
     api.updateHistoryScopeControls(api.CURRENT_SEASON - 1);
-    assert.strictEqual(api.__written['history-scope-season:text'], 'Full Season');
+    assert.match(api.__written['history-scope-select'], /value="season">Full Season</);
 });
 
 check('Lifetime has no weeks, so no toggle', () => {
@@ -259,14 +260,14 @@ check('Lifetime has no weeks, so no toggle', () => {
     assert.ok(api.__node('history-scope').classList.contains('hidden'));
 });
 
-check('the week dropdown shows only on Individual Weeks', () => {
+check('the week arrows show only on one week', () => {
     const api = setup();
     api.populateHistoryStandingsWeeks(api.CURRENT_SEASON);
     api.setHistoryStandingsScope('week');
     assert.strictEqual(api.__scope(), 'week');
-    assert.ok(!api.__node('history-standings-week-selector').classList.contains('hidden'));
+    assert.ok(!api.__node('history-week-arrows').classList.contains('hidden'));
     api.setHistoryStandingsScope('season');
-    assert.ok(api.__node('history-standings-week-selector').classList.contains('hidden'));
+    assert.ok(api.__node('history-week-arrows').classList.contains('hidden'));
     api.setHistoryStandingsScope('bogus');
     assert.strictEqual(api.__scope(), 'season', 'an unknown scope is ignored');
 });
@@ -339,45 +340,64 @@ check('the dropdowns are filled oldest first, with the range selected', () => {
     assert.match(api.__written['history-lifetime-to'], /value="2022" selected/);
 });
 
-check('the filter button shows on Lifetime only', () => {
+check('the span is offered on Lifetime only, the weeks on a season only', () => {
     const api = setup();
-    const btn = api.__node('history-lifetime-filter');
+    const hidden = id => api.__node(id).classList.contains('hidden');
     api.updateHistoryScopeControls(null);
-    assert.ok(!btn.classList.contains('hidden'));
+    assert.deepStrictEqual([hidden('history-lifetime-span'), hidden('history-scope')], [false, true]);
     api.updateHistoryScopeControls(api.CURRENT_SEASON);
-    assert.ok(btn.classList.contains('hidden'));
+    assert.deepStrictEqual([hidden('history-lifetime-span'), hidden('history-scope')], [true, false]);
 });
 
-check('the range shows only once the filter button is on, and only on Lifetime', () => {
+check('From and To show only on Custom, which keeps the span it opens on', () => {
     const api = setup();
     const range = api.__node('history-lifetime-range');
-    const btn = api.__node('history-lifetime-filter');
-    api.__node('history-season-dropdown').value = 'lifetime';
+    const select = api.__node('history-span-select');
     api.updateHistoryScopeControls(null);
-    assert.ok(range.classList.contains('hidden'), 'closed by default');
-
-    api.toggleHistoryLifetimeFilter();
-    assert.ok(!range.classList.contains('hidden'), 'opened by the button');
-    assert.ok(btn.classList.contains('active'));
-
-    api.updateHistoryScopeControls(api.CURRENT_SEASON);
-    assert.ok(range.classList.contains('hidden'), 'a single season never shows it');
-
+    assert.ok(range.classList.contains('hidden'));
+    assert.strictEqual(select.value, 'all');
+    api.setHistoryLifetimeSpan('expansion');
+    api.setHistoryLifetimeSpan('custom');
+    assert.ok(!range.classList.contains('hidden'));
+    assert.strictEqual(select.value, 'custom');
+    assert.strictEqual(api.historyLifetimeRange().from, api.EXPANSION_SEASON);
+    api.setHistoryLifetimeSpan('all');
     api.updateHistoryScopeControls(null);
-    api.toggleHistoryLifetimeFilter();
-    assert.ok(range.classList.contains('hidden'), 'closed again by the button');
-    assert.ok(!btn.classList.contains('active'));
+    assert.ok(range.classList.contains('hidden'), 'closed by choosing another');
 });
 
-check('a closed filter still marks the button while a range is applied', () => {
+check('the Record Book counts the span, and every season while one is chosen', () => {
     const api = setup();
-    const btn = api.__node('history-lifetime-filter');
-    api.setHistoryLifetimeRange(2020, 2023);
-    api.updateHistoryScopeControls(null);
-    assert.ok(btn.classList.contains('filtered'));
-    api.setHistoryLifetimeRange(2000, 3000);
-    api.updateHistoryScopeControls(null);
-    assert.ok(!btn.classList.contains('filtered'), 'every season is no filter');
+    api.__node('history-season-dropdown').value = 'lifetime';
+    api.setHistoryLifetimeRange(2019, 2022);
+    assert.deepStrictEqual(api.recordBookSeasons(), [2022, 2021, 2020, 2019]);
+    api.__node('history-season-dropdown').value = '2021';
+    assert.deepStrictEqual(api.recordBookSeasons(), api.AVAILABLE_SEASONS);
+});
+
+check('the arrows step a played week, and the dropdown follows', () => {
+    const api = setup();
+    api.__node('history-season-dropdown').value = String(api.CURRENT_SEASON);
+    api.chooseHistoryWeeks('2');
+    api.stepHistoryWeek(-1);
+    assert.strictEqual(api.__week(), 1);
+    assert.strictEqual(api.__node('history-scope-select').value, '1');
+    api.stepHistoryWeek(-1);
+    assert.strictEqual(api.__week(), 1, 'nothing before the first');
+    api.chooseHistoryWeeks('season');
+    assert.strictEqual(api.__scope(), 'season');
+});
+
+check('the page\'s category orders the table, whoever has no picks in it last', () => {
+    const api = setup();
+    api.__node('history-season-dropdown').value = String(api.CURRENT_SEASON);
+    const s = (name, line, blazin) => ({ name, lineWins: line[0], lineLosses: line[1],
+        blazinWins: blazin[0], blazinLosses: blazin[1], suWins: 0, suLosses: 0 });
+    const rows = [s('Ann', [0, 5], [5, 0]), s('Bob', [3, 2], [1, 4]), s('Col', [0, 0], [3, 2])];
+    const order = () => api.sortHistoryStandings(rows).map(r => r.name).join();
+    assert.strictEqual(order(), 'Ann,Col,Bob');
+    api.setHistoryCategory('line');
+    assert.strictEqual(order(), 'Bob,Ann,Col');
 });
 
 check('the table is titled by its span, without "Season"', () => {
@@ -483,7 +503,7 @@ check('Since Expansion starts the range at the expansion season', () => {
     assert.strictEqual(api.historyLifetimeTitle(), 'Lifetime');
 });
 
-check('any other range lights neither button', () => {
+check('any other range is neither', () => {
     const api = setup();
     api.setHistoryLifetimeRange(2019, 2022);
     assert.strictEqual(api.historyLifetimeSpan(), null);

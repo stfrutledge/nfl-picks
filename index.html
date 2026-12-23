@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=2a333a09">
+    <link rel="stylesheet" href="styles.css?v=1a428a9e">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -77,25 +77,59 @@
                 <button class="tab" data-category="guess" id="guess-tab" style="display: none;">Guess Lines</button>
             </section>
 
-            <!-- Standings Sub-tabs (only visible when Standings is active) -->
-            <section class="standings-subtabs hidden" id="standings-subtabs">
-                <div class="subtab-track">
+            <!-- The top of the Standings page, in the site's shared layout (see
+                 "One page template" in CLAUDE.md): the title, the record, then
+                 the weeks the table covers. On a phone the weeks sit on the
+                 title's line and the record fills the one below. -->
+            <section class="page-top hidden" id="standings-subtabs">
+                <h2 class="page-title" id="standings-title">Season Standings</h2>
+                <div class="subtab-track" role="group" aria-label="Record">
                     <button class="subtab active" data-subcategory="blazin">Blazin' 5</button>
                     <button class="subtab" data-subcategory="line">Line Picks</button>
                     <button class="subtab" data-subcategory="winner">Straight Up</button>
                     <button class="subtab" data-subcategory="playoffs" id="playoffs-subtab" style="display: none;">Playoffs</button>
                 </div>
+                <!-- What the table covers: the season so far, one week of it,
+                     or a range of weeks. The records and charts under it stay
+                     on the season. Hidden on the Playoffs sub-tab. -->
+                <div class="page-controls" id="standings-scope">
+                    <!-- One week at a time: a played week back or forward
+                         (stepStandingsWeek). -->
+                    <div class="page-arrows hidden" id="standings-week-arrows">
+                        <button id="standings-prev-week-btn" title="Previous Week" aria-label="Go to previous week">&#8592;</button>
+                        <button id="standings-next-week-btn" title="Next Week" aria-label="Go to next week">&#8594;</button>
+                    </div>
+                    <div class="page-pill">
+                        <span class="pill-label">Show:</span>
+                        <span class="plain-select"><select id="standings-scope-select" aria-label="Weeks covered"></select></span>
+                    </div>
+                    <div class="page-pill page-range hidden" id="standings-range-selector">
+                        <span class="pill-label">From</span>
+                        <span class="plain-select"><select id="standings-range-from" aria-label="From week"></select></span>
+                        <span class="pill-label range-to">to</span>
+                        <span class="plain-select"><select id="standings-range-to" aria-label="To week"></select></span>
+                    </div>
+                </div>
             </section>
 
-            <!-- Live Sub-tabs (only visible when Live is active): the same three
-                 records as the Standings tab, with games in progress counted as
-                 they stand. Same strip, same buttons, so moving between them is
-                 the same motion. -->
-            <section class="standings-subtabs hidden" id="live-subtabs">
-                <div class="subtab-track">
+            <!-- The top of the Live page, in the site's shared layout: the same
+                 three records as Standings, with games in progress counted as
+                 they stand, over the season to date or this week alone. -->
+            <section class="page-top hidden" id="live-subtabs">
+                <h2 class="page-title">Live Standings</h2>
+                <div class="subtab-track" role="group" aria-label="Record">
                     <button class="subtab active" data-live-subcategory="blazin">Blazin' 5</button>
                     <button class="subtab" data-live-subcategory="line">Line Picks</button>
                     <button class="subtab" data-live-subcategory="winner">Straight Up</button>
+                </div>
+                <div class="page-controls">
+                    <div class="page-pill">
+                        <span class="pill-label">Show:</span>
+                        <span class="plain-select"><select id="live-scope-select" aria-label="Weeks covered">
+                            <option value="season">Season to Date</option>
+                            <option value="week">This Week</option>
+                        </select></span>
+                    </div>
                 </div>
             </section>
 
@@ -280,13 +314,13 @@
                             <thead>
                                 <tr>
                                     <th>Picker</th>
-                                    <th>ATS</th>
-                                    <th>Moneyline</th>
+                                    <th>Line Picks</th>
+                                    <th>Straight Up</th>
                                     <th>Over/Under</th>
-                                    <th class="divider-left">W</th>
-                                    <th>L</th>
-                                    <th>P</th>
-                                    <th>%</th>
+                                    <th class="divider-left">Win</th>
+                                    <th>Loss</th>
+                                    <th>Push</th>
+                                    <th>Win %</th>
                                 </tr>
                             </thead>
                             <tbody id="playoff-standings-table-body">
@@ -305,8 +339,8 @@
                         <h3>Picker Agreement</h3>
                         <select id="agreement-pick-type" class="comparison-select">
                             <option value="all">All Picks</option>
-                            <option value="line">Line (ATS)</option>
-                            <option value="winner">Moneyline</option>
+                            <option value="line">Line Picks</option>
+                            <option value="winner">Straight Up</option>
                             <option value="overUnder">Over/Under</option>
                         </select>
                     </div>
@@ -336,56 +370,11 @@
                 <div class="consolidated-content">
                     <!-- Standings Panel -->
                     <div class="consolidated-panel active" id="standings-panel">
-                        <!-- What the table covers: the season so far, one
-                             week of it, or a range of weeks. The cards and
-                             charts around it stay on the season. Hidden on
-                             the Playoffs sub-tab. -->
-                        <div class="scope-row standings-scope-row" id="standings-scope">
-                            <div class="scope-toggle" role="group" aria-label="Standings scope">
-                                <button class="subtab active" data-standings-scope="season" id="standings-scope-season">Season to Date</button>
-                                <button class="subtab" data-standings-scope="week" id="standings-scope-week">Individual Weeks</button>
-                                <button class="subtab" data-standings-scope="range" id="standings-scope-range">Week Range</button>
-                            </div>
-                            <!-- The same box, label and arrows as Make Picks and
-                                 History's week pickers, on its own row under
-                                 the pills. The arrows step a played week at a
-                                 time (stepStandingsWeek). -->
-                            <div class="week-selector standings-week-box hidden" id="standings-week-selector">
-                                <label for="standings-week">Select Week:</label>
-                                <div class="week-nav-row">
-                                    <button class="week-nav-btn" id="standings-prev-week-btn" title="Previous Week" aria-label="Go to previous week">&#8592;</button>
-                                    <select id="standings-week" class="week-dropdown">
-                                        <!-- Options populated by JavaScript -->
-                                    </select>
-                                    <button class="week-nav-btn" id="standings-next-week-btn" title="Next Week" aria-label="Go to next week">&#8594;</button>
-                                </div>
-                            </div>
-                            <!-- Week Range: the same box as Individual Weeks,
-                                 on the same row under the pills. -->
-                            <div class="week-selector standings-week-box hidden" id="standings-range-selector">
-                                <label for="standings-range-from">From:</label>
-                                <select id="standings-range-from" class="week-dropdown"></select>
-                                <label for="standings-range-to">To:</label>
-                                <select id="standings-range-to" class="week-dropdown"></select>
-                            </div>
-                        </div>
                         <!-- Phones: the same table at the same scope, narrow
-                             enough to need no sideways scroll, with the scope
-                             as a dropdown on it (renderStandingsPhone). The
-                             row above and the wide table are for desktops. -->
+                             enough to need no sideways scroll
+                             (renderStandingsPhone). The wide table is for
+                             desktops. -->
                         <div class="standings-phone" id="standings-phone">
-                            <div class="standings-phone-bar">
-                                <div class="standings-phone-arrows hidden" id="standings-phone-arrows">
-                                    <button id="standings-phone-prev-btn" aria-label="Go to previous week">&#8592;</button>
-                                    <button id="standings-phone-next-btn" aria-label="Go to next week">&#8594;</button>
-                                </div>
-                                <span class="standings-phone-pill"><select id="standings-phone-scope" class="standings-phone-select" aria-label="Weeks covered"></select></span>
-                                <div class="standings-phone-range standings-phone-pill hidden" id="standings-phone-range">
-                                    <select id="standings-phone-from" class="standings-phone-select" aria-label="From week"></select>
-                                    <span>to</span>
-                                    <select id="standings-phone-to" class="standings-phone-select" aria-label="To week"></select>
-                                </div>
-                            </div>
                             <div class="standings-phone-card">
                                 <table class="standings-phone-table" id="standings-phone-table">
                                     <thead id="standings-phone-head"></thead>
@@ -401,11 +390,11 @@
                                         <th>Win</th>
                                         <th>Loss</th>
                                         <th>Push</th>
-                                        <th>%</th>
+                                        <th>Win %</th>
                                         <th>Total</th>
-                                        <th>Last 3-Wk</th>
+                                        <th>Last 3 Wks</th>
                                         <th>Best Week</th>
-                                        <th>Year Chg</th>
+                                        <th>vs Last Year</th>
                                     </tr>
                                 </thead>
                                 <tbody id="standings-table-body">
@@ -419,29 +408,54 @@
 
             <!-- TERTIARY: Records & Analysis (records, charts, insights, patterns) -->
             <section class="consolidated-section records-analysis-section hidden" id="records-analysis-section">
-                <div class="consolidated-header">
+                <!-- One line: the title, the card's switch, then the dropdowns
+                     of the panel that is up (data-for-panel; see
+                     setupConsolidatedTabs). -->
+                <div class="card-head">
                     <h2 class="consolidated-title">Records & Analysis</h2>
-                </div>
-                <div class="consolidated-tabs">
-                    <button class="consolidated-tab active" data-panel="blazin-records-panel">Blazin' 5 Records</button>
-                    <button class="consolidated-tab" data-panel="team-records-panel">Team Records</button>
-                    <button class="consolidated-tab" data-panel="charts-panel">Charts</button>
-                    <button class="consolidated-tab" data-panel="insights-panel">Insights</button>
-                    <button class="consolidated-tab" data-panel="patterns-panel">Patterns</button>
+                    <div class="consolidated-tabs" role="group" aria-label="Records and analysis">
+                        <button class="consolidated-tab active" data-panel="blazin-records-panel">Records</button>
+                        <button class="consolidated-tab" data-panel="team-records-panel">Records</button>
+                        <button class="consolidated-tab" data-panel="charts-panel">Charts</button>
+                        <button class="consolidated-tab" data-panel="insights-panel">Insights</button>
+                        <button class="consolidated-tab" data-panel="patterns-panel">Patterns</button>
+                    </div>
+                    <div class="card-select" data-for-panel="blazin-records-panel">
+                        <span class="pill-label">Picker:</span>
+                        <span class="plain-select"><select id="blazin-records-picker" aria-label="Picker">
+                            <option value="Daniel">Daniel</option>
+                            <option value="Dylan">Dylan</option>
+                            <option value="Jason">Jason</option>
+                            <option value="Sean">Sean</option>
+                            <option value="Stephen">Stephen</option>
+                        </select></span>
+                    </div>
+                    <div class="card-select hidden" data-for-panel="team-records-panel">
+                        <span class="pill-label">Picker:</span>
+                        <span class="plain-select"><select id="team-records-picker" aria-label="Picker">
+                            <option value="Daniel">Daniel</option>
+                            <option value="Dylan">Dylan</option>
+                            <option value="Jason">Jason</option>
+                            <option value="Sean">Sean</option>
+                            <option value="Stephen">Stephen</option>
+                        </select></span>
+                    </div>
+                    <div class="card-select hidden" data-for-panel="patterns-panel">
+                        <span class="pill-label">Type:</span>
+                        <span class="plain-select"><select id="patterns-type-filter" aria-label="Type of pattern">
+                            <option value="all">All</option>
+                        </select></span>
+                    </div>
+                    <div class="card-select hidden" data-for-panel="patterns-panel">
+                        <span class="pill-label">Picker:</span>
+                        <span class="plain-select"><select id="patterns-picker-filter" aria-label="Picker">
+                            <option value="all">All Pickers</option>
+                        </select></span>
+                    </div>
                 </div>
                 <div class="consolidated-content">
                     <!-- Blazin' 5 Records Panel -->
                     <div class="consolidated-panel active" id="blazin-records-panel">
-                        <div class="blazin-records-controls">
-                            <label for="blazin-records-picker">Picker:</label>
-                            <select id="blazin-records-picker" class="team-records-dropdown">
-                                <option value="Daniel">Daniel</option>
-                                <option value="Dylan">Dylan</option>
-                                <option value="Jason">Jason</option>
-                                <option value="Sean">Sean</option>
-                                <option value="Stephen">Stephen</option>
-                            </select>
-                        </div>
                         <div class="blazin-records-grid">
                             <div class="blazin-records-column">
                                 <h4 class="records-column-title">By Team</h4>
@@ -479,16 +493,6 @@
                     </div>
                     <!-- Team Records Panel (Line Picks) -->
                     <div class="consolidated-panel" id="team-records-panel">
-                        <div class="team-records-controls">
-                            <label for="team-records-picker">Picker:</label>
-                            <select id="team-records-picker" class="team-records-dropdown">
-                                <option value="Daniel">Daniel</option>
-                                <option value="Dylan">Dylan</option>
-                                <option value="Jason">Jason</option>
-                                <option value="Sean">Sean</option>
-                                <option value="Stephen">Stephen</option>
-                            </select>
-                        </div>
                         <div class="team-records-table-container">
                             <table class="team-records-table" id="team-records-table">
                                 <thead>
@@ -549,18 +553,6 @@
                     </div>
                     <!-- Patterns Panel -->
                     <div class="consolidated-panel" id="patterns-panel">
-                        <div class="patterns-controls">
-                            <div class="patterns-filters">
-                                <select id="patterns-picker-filter" class="patterns-filter-select">
-                                    <option value="all">All Pickers</option>
-                                </select>
-                                <div class="patterns-type-filters">
-                                    <button class="pattern-type-btn active" data-type="all">All</button>
-                                    <button class="pattern-type-btn" data-type="team">Teams</button>
-                                    <button class="pattern-type-btn" data-type="primetime">Primetime</button>
-                                </div>
-                            </div>
-                        </div>
                         <div class="patterns-grid" id="patterns-grid"></div>
                     </div>
                 </div>
@@ -568,52 +560,34 @@
 
             <!-- Make Picks Section -->
             <section id="make-picks-section" class="make-picks-section">
-                <div class="picks-header">
-                    <h2><span id="picks-week-num">--</span></h2>
-                </div>
-
-                <!-- Week and Picker Selection -->
-                <div class="selection-row">
-                    <div class="week-selector">
-                        <label for="week-dropdown">Select Week:</label>
-                        <div class="week-nav-row">
-                            <button class="week-nav-btn" id="prev-week-btn" title="Previous Week" aria-label="Go to previous week">&#8592;</button>
-                            <select id="week-dropdown" class="week-dropdown">
+                <!-- The page's top (see "One page template" in CLAUDE.md). On a
+                     phone the title is the week dropdown (.page-heading). -->
+                <div class="page-top">
+                    <div class="page-heading">
+                        <h2 class="page-title" id="picks-week-num">--</h2>
+                        <div class="page-pill">
+                            <span class="pill-label">Show:</span>
+                            <span class="plain-select"><select id="week-dropdown" aria-label="Week">
                                 <!-- Week options will be injected here -->
-                            </select>
-                            <button class="week-nav-btn" id="next-week-btn" title="Next Week" aria-label="Go to next week">&#8594;</button>
+                            </select></span>
                         </div>
-                        <span id="week-loading" class="week-loading hidden">Loading...</span>
                     </div>
-
-                    <div class="picker-selector">
-                        <label for="picker-dropdown">Picks for:</label>
-                        <div class="picker-nav-row">
-                            <button class="picker-nav-btn" id="prev-picker-btn" title="Previous Picker" aria-label="Go to previous picker">&#8592;</button>
-                            <select id="picker-dropdown" class="picker-dropdown">
-                                <option value="">- Choose Picker -</option>
+                    <div class="page-controls">
+                        <span id="week-loading" class="week-loading hidden">Loading...</span>
+                        <div class="page-pill">
+                            <span class="pill-label">Picker:</span>
+                            <span class="plain-select"><select id="picker-dropdown" aria-label="Picks for">
+                                <option value="">Choose Picker</option>
                                 <option value="Daniel">Daniel</option>
                                 <option value="Dylan">Dylan</option>
                                 <option value="Jason">Jason</option>
                                 <option value="Sean">Sean</option>
                                 <option value="Stephen">Stephen</option>
-                            </select>
-                            <button class="picker-nav-btn" id="next-picker-btn" title="Next Picker" aria-label="Go to next picker">&#8594;</button>
+                            </select></span>
                         </div>
+                        <!-- Not on a phone: it has the one under the games. -->
+                        <button class="btn btn-secondary" id="freeze-all-btn" title="Lock in the current lines for every completed game">Lock All Picks</button>
                     </div>
-                </div>
-
-                <!-- Game Filters -->
-                <div class="game-filters">
-                    <button class="filter-btn active" data-filter="all">All Games</button>
-                    <button class="filter-btn" data-filter="upcoming">Upcoming</button>
-                    <button class="filter-btn" data-filter="completed">Completed</button>
-                </div>
-
-                <!-- Actions -->
-                <div class="picks-actions">
-                    <button class="btn btn-secondary" id="clear-picks-btn">Clear My Picks</button>
-                    <button class="btn btn-secondary" id="freeze-all-btn" title="Lock in the current lines for every completed game">Lock All Picks</button>
                 </div>
 
                 <!-- Blazin' 5 running count (hidden in the playoffs / with no picker) -->
@@ -628,8 +602,9 @@
                     <!-- Games will be injected here -->
                 </div>
 
-                <!-- Picks actions (mobile only - .picks-actions is hidden at this width) -->
-                <div class="picks-actions-mobile">
+                <!-- Under the games: Clear on a computer, Lock All on a phone. -->
+                <div class="picks-actions">
+                    <button class="btn btn-secondary" id="clear-picks-btn">Clear My Picks</button>
                     <button class="btn btn-secondary" id="freeze-all-btn-mobile" title="Lock in the current lines for every completed game">Lock All Picks</button>
                 </div>
 
@@ -645,7 +620,7 @@
                 </div>
 
                 <!-- Admin: Cowherd's Blazin' 5 (Stephen only) -->
-                <div class="cowherd-panel admin-only hidden collapsible-section" id="cowherd-panel" data-section="cowherd">
+                <div class="page-card cowherd-panel admin-only hidden collapsible-section" id="cowherd-panel" data-section="cowherd">
                     <div class="collapsible-header" onclick="toggleSection('cowherd')">
                         <h3 class="section-header-title">Cowherd&rsquo;s Blazin&rsquo; 5 &mdash; <span id="cowherd-week-num">--</span></h3>
                         <span class="collapse-toggle"><span class="collapse-toggle-icon">&minus;</span></span>
@@ -663,18 +638,15 @@
                     </div>
                 </div>
 
-                <!-- Scoring Summary -->
-                <div class="scoring-summary collapsible-section" id="scoring-summary" data-section="scoring">
-                    <div class="collapsible-header" onclick="toggleSection('scoring')">
-                        <h3 class="section-header-title"><span id="scoring-week-num">--</span></h3>
-                        <span class="collapse-toggle"><span class="collapse-toggle-icon">&minus;</span></span>
+                <!-- Super Bowl week only: what everyone picked. -->
+                <div class="page-card hidden" id="super-bowl-summary">
+                    <div class="card-head">
+                        <h2 class="consolidated-title">Super Bowl Picks</h2>
                     </div>
-                    <div class="collapsible-content">
-                        <div class="scoring-table-container">
-                            <table class="scoring-table" id="scoring-table">
-                                <!-- Scoring will be injected here -->
-                            </table>
-                        </div>
+                    <div class="scoring-table-container">
+                        <table class="scoring-table" id="scoring-table">
+                            <!-- Filled by renderSuperBowlSummary -->
+                        </table>
                     </div>
                 </div>
             </section>
@@ -687,20 +659,8 @@
             </section>
 
             <section id="live-section" class="live-section hidden">
-                <!-- No frame of its own: the table draws one. The sub-tab strip
-                     above says what is counted; this heading carries the
-                     period, as the same green pills, beside it. Styled like
-                     the Completed Games heading further down the tab. -->
+                <!-- No frame of its own: the table draws one. -->
                 <div class="as-is-panel">
-                    <div class="live-table-head" id="live-scope">
-                        <h2 class="section-header-title">As It Stands</h2>
-                        <!-- The season so far, or this week on its own. Both
-                             count games in progress as they stand. -->
-                        <div class="scope-toggle" role="group" aria-label="Live table scope">
-                            <button class="subtab active" data-live-scope="season" id="live-scope-season"><span class="scope-long">Season to Date</span><span class="scope-short">Season</span></button>
-                            <button class="subtab" data-live-scope="week" id="live-scope-week">This Week</button>
-                        </div>
-                    </div>
                     <div class="standings-table-container">
                         <table class="standings-table" id="as-is-standings-table">
                             <thead>
@@ -719,7 +679,6 @@
                             <tbody id="as-is-group-body"></tbody>
                         </table>
                     </div>
-                    <!-- What the table counts, worded for the sub-tab and the scope. -->
                 </div>
 
                 <!-- The week's game boxes, for whichever record the sub-tab is
@@ -759,65 +718,56 @@
 
             <!-- History Section (for viewing past seasons) -->
             <section id="history-section" class="history-section hidden">
-                <!-- The standings' title on the left, the season and its scope
-                     on the right, on the page rather than in boxes (December
-                     2026, the owner's tidy-up). -->
-                <div class="history-season-row">
-                    <h2 class="consolidated-title history-page-title"><span id="history-standings-title">2024</span> <span id="history-standings-scope-label">Season</span> Standings</h2>
-                    <div class="season-selector">
-                        <!-- One black pill: the label and the dropdown, no seam between them. -->
-                        <span class="season-pill">
-                        <label for="history-season-dropdown">Season:</label>
-                        <select id="history-season-dropdown" class="season-dropdown">
-                            <!-- Options populated by JavaScript -->
-                        </select>
-                        </span>
-                        <!-- Lifetime only: opens and closes the season range. -->
-                        <button type="button" class="lifetime-filter-btn hidden" id="history-lifetime-filter"
-                                aria-label="Filter seasons" aria-expanded="false"
-                                aria-controls="history-lifetime-range" title="Filter seasons">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M3 5h18l-7 8.5V19l-4 2v-7.5L3 5z"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Lifetime only, and only while the filter button is on:
-                         the seasons it spans, every season by default. -->
-                    <div class="scope-week hidden" id="history-lifetime-range">
-                        <label for="history-lifetime-from">From:</label>
-                        <select id="history-lifetime-from" class="week-dropdown" aria-label="First season">
-                            <!-- Options populated by JavaScript -->
-                        </select>
-                        <label for="history-lifetime-to">to</label>
-                        <select id="history-lifetime-to" class="week-dropdown" aria-label="Last season">
-                            <!-- Options populated by JavaScript -->
-                        </select>
-                    </div>
-
-                    <!-- Lifetime only: every season, or from the season Jason
-                         and Daniel joined, when everyone has played the same
-                         seasons and net wins compare fairly. -->
-                    <div class="scope-row hidden" id="history-lifetime-span">
-                        <div class="scope-toggle" role="group" aria-label="Lifetime span">
-                            <button class="subtab active" data-lifetime-span="all">All Seasons</button>
-                            <button class="subtab" data-lifetime-span="expansion">Since Expansion (2023)</button>
-                        </div>
-                    </div>
-
-                    <!-- What the standings table below covers: the season so
-                         far (the whole of it, once it is over) or one week of
-                         it. Hidden on Lifetime, which has no weeks. -->
-                    <div class="scope-row" id="history-scope">
-                        <div class="scope-toggle" role="group" aria-label="Standings scope">
-                            <button class="subtab active" data-history-scope="season" id="history-scope-season">Season to Date</button>
-                            <button class="subtab" data-history-scope="week" id="history-scope-week">Individual Weeks</button>
-                        </div>
-                        <div class="scope-week hidden" id="history-standings-week-selector">
-                            <label for="history-standings-week">Week:</label>
-                            <select id="history-standings-week" class="week-dropdown">
+                <!-- The page's top (see "One page template" in CLAUDE.md). The
+                     one switch drives the whole page: the table's order, the
+                     net wins chart and the records (setHistoryCategory). -->
+                <div class="page-top">
+                    <!-- On a phone the title is the season dropdown: the
+                         select lies over it, unseen (.page-heading). -->
+                    <div class="page-heading">
+                        <h2 class="page-title"><span id="history-standings-title">2024</span> <span class="title-scope" id="history-standings-scope-label">Season</span> Standings</h2>
+                        <div class="page-pill">
+                            <span class="pill-label">Season:</span>
+                            <span class="plain-select"><select id="history-season-dropdown" aria-label="Season">
                                 <!-- Options populated by JavaScript -->
-                            </select>
+                            </select></span>
+                        </div>
+                    </div>
+                    <div class="subtab-track" role="group" aria-label="Record">
+                        <button class="subtab active" data-history-category="blazin">Blazin' 5</button>
+                        <button class="subtab" data-history-category="line">Line Picks</button>
+                        <button class="subtab" data-history-category="su">Straight Up</button>
+                    </div>
+                    <!-- Lifetime only: every season, from the season Jason and
+                         Daniel joined (everyone has played the same seasons
+                         since, so net wins compare fairly), or any run of
+                         seasons. The Record Book counts the same ones. -->
+                    <div class="page-controls hidden" id="history-lifetime-span">
+                        <div class="page-pill">
+                            <span class="pill-label">Span:</span>
+                            <span class="plain-select"><select id="history-span-select" aria-label="Seasons covered">
+                                <option value="all">All Seasons</option>
+                                <option value="expansion">Since 2023</option>
+                                <option value="custom">Custom</option>
+                            </select></span>
+                        </div>
+                        <div class="page-pill page-range hidden" id="history-lifetime-range">
+                            <span class="pill-label">From</span>
+                            <span class="plain-select"><select id="history-lifetime-from" aria-label="First season"></select></span>
+                            <span class="pill-label range-to">to</span>
+                            <span class="plain-select"><select id="history-lifetime-to" aria-label="Last season"></select></span>
+                        </div>
+                    </div>
+                    <!-- A season only: the whole of it so far, or one week.
+                         The records and charts stay on the season. -->
+                    <div class="page-controls hidden" id="history-scope">
+                        <div class="page-arrows hidden" id="history-week-arrows">
+                            <button id="history-scope-prev-btn" title="Previous Week" aria-label="Go to previous week">&#8592;</button>
+                            <button id="history-scope-next-btn" title="Next Week" aria-label="Go to next week">&#8594;</button>
+                        </div>
+                        <div class="page-pill">
+                            <span class="pill-label">Show:</span>
+                            <span class="plain-select"><select id="history-scope-select" aria-label="Weeks covered"></select></span>
                         </div>
                     </div>
                 </div>
@@ -829,7 +779,7 @@
                             <thead>
                                 <tr>
                                     <th>Picker</th>
-                                    <th class="divider-left">ATS<span class="history-th-sub"><button type="button" class="history-sort" data-sort-key="pct">Win %</button><button type="button" class="history-sort" data-sort-key="wins">Record</button><button type="button" class="history-sort" data-sort-key="net">Net</button></span></th>
+                                    <th class="divider-left">Line Picks<span class="history-th-sub"><button type="button" class="history-sort" data-sort-key="pct">Win %</button><button type="button" class="history-sort" data-sort-key="wins">Record</button><button type="button" class="history-sort" data-sort-key="net">Net</button></span></th>
                                     <th class="divider-left">Blazin' 5<span class="history-th-sub"><button type="button" class="history-sort" data-sort-key="pct">Win %</button><button type="button" class="history-sort" data-sort-key="wins">Record</button><button type="button" class="history-sort" data-sort-key="net">Net</button></span></th>
                                     <th class="divider-left">Straight Up<span class="history-th-sub"><button type="button" class="history-sort" data-sort-key="pct">Win %</button><button type="button" class="history-sort" data-sort-key="wins">Record</button><button type="button" class="history-sort" data-sort-key="net">Net</button></span></th>
                                 </tr>
@@ -845,14 +795,9 @@
                 <!-- Lifetime only: running net wins, season by season. -->
                 <!-- Drawn like the Standings tab's Season Win % by Week
                      (charts.js, pickerLineChartOptions). -->
-                <section class="chart-container history-net-section hidden" id="history-net-section">
-                    <div class="chart-header">
-                        <h3>Net Wins by Season</h3>
-                        <div class="scope-toggle" role="group" aria-label="Category">
-                            <button class="subtab" data-net-category="line">ATS</button>
-                            <button class="subtab active" data-net-category="blazin">Blazin' 5</button>
-                            <button class="subtab" data-net-category="su">Straight Up</button>
-                        </div>
+                <section class="page-card history-net-section hidden" id="history-net-section">
+                    <div class="card-head">
+                        <h2 class="consolidated-title"><span class="card-kicker" data-history-category-label>Blazin' 5</span>Net Wins by Season</h2>
                     </div>
                     <!-- Who is on the chart: a button a picker, pressed in
                          while shown. Also the chart's legend. -->
@@ -867,37 +812,30 @@
                     </div>
                 </section>
 
-                <!-- Records & Analysis: the tables below for Blazin' 5, every
-                     line pick, or straight-up picks (historyRecordsCategory). -->
-                <section class="history-blazin-section collapsed" id="history-blazin-section">
-                    <div class="consolidated-header">
-                        <h2 class="consolidated-title"><span id="history-records-title">Blazin' 5</span> Records & Analysis</h2>
-                        <div class="scope-toggle" role="group" aria-label="Category">
-                            <button type="button" class="subtab active" data-records-category="blazin">Blazin' 5</button>
-                            <button type="button" class="subtab" data-records-category="line">Line Picks</button>
-                            <button type="button" class="subtab" data-records-category="su">Straight Up</button>
+                <!-- Records & Analysis: Blazin' 5, every line pick or straight-up
+                     picks, as the page's switch says (historyCategory). -->
+                <section class="page-card history-blazin-section collapsed" id="history-blazin-section">
+                    <div class="card-head">
+                        <h2 class="consolidated-title"><span class="card-kicker" data-history-category-label>Blazin' 5</span>Records & Analysis</h2>
+                        <div class="card-select">
+                            <span class="pill-label">Picker:</span>
+                            <span class="plain-select"><select id="history-blazin-picker" aria-label="Picker">
+                                <option value="All">All Pickers</option>
+                                <option value="Daniel">Daniel</option>
+                                <option value="Dylan">Dylan</option>
+                                <option value="Jason">Jason</option>
+                                <option value="Sean">Sean</option>
+                                <option value="Stephen">Stephen</option>
+                            </select></span>
                         </div>
-                    </div>
-                    <div class="blazin-records-controls">
-                        <label for="history-blazin-picker">Picker:</label>
-                        <select id="history-blazin-picker" class="team-records-dropdown">
-                            <option value="All">All</option>
-                            <option value="Daniel">Daniel</option>
-                            <option value="Dylan">Dylan</option>
-                            <option value="Jason">Jason</option>
-                            <option value="Sean">Sean</option>
-                            <option value="Stephen">Stephen</option>
-                        </select>
                     </div>
                     <div class="blazin-records-grid">
                         <div class="blazin-records-column">
-                            <div class="records-column-header">
-                                <select id="history-team-analysis-type" class="analysis-type-dropdown">
+                            <h4 class="records-column-title"><span class="plain-select"><select id="history-team-analysis-type" aria-label="Teams counted">
                                     <option value="involved">Team Involved</option>
                                     <option value="picked" selected>Team Picked</option>
                                     <option value="faded">Team Faded</option>
-                                </select>
-                            </div>
+                                </select></span></h4>
                             <div class="team-records-table-container">
                                 <table class="team-records-table" id="history-blazin-team-table">
                                     <thead>
@@ -913,13 +851,11 @@
                             </div>
                         </div>
                         <div class="blazin-records-column">
-                            <div class="records-column-header">
-                                <select id="history-spread-analysis-type" class="analysis-type-dropdown">
+                            <h4 class="records-column-title"><span class="plain-select"><select id="history-spread-analysis-type" aria-label="Broken down by">
                                     <option value="spread">By Spread</option>
                                     <option value="homeaway">Home/Away</option>
                                     <option value="favdog">Favorite/Underdog</option>
-                                </select>
-                            </div>
+                                </select></span></h4>
                             <div class="team-records-table-container">
                                 <table class="team-records-table" id="history-blazin-spread-table">
                                     <thead id="history-blazin-spread-thead">
@@ -985,40 +921,25 @@
                 </div>
                 </div>
 
-                <!-- Record Book: the group's all-time records, every season,
-                     whichever season is chosen above (renderRecordBook). -->
-                <section class="history-record-book" id="history-record-book">
-                    <div class="consolidated-header">
-                        <div>
-                            <h2 class="consolidated-title">Record Book</h2>
+                <!-- Record Book: the group's all-time records, over Lifetime's
+                     seasons, or every season while one is chosen above
+                     (renderRecordBook). -->
+                <section class="page-card history-record-book" id="history-record-book">
+                    <div class="card-head">
+                        <h2 class="consolidated-title"><span class="card-kicker" id="record-book-seasons">All Seasons</span>Record Book</h2>
+                        <div class="consolidated-tabs" role="group" aria-label="Records">
+                            <button type="button" class="consolidated-tab active" data-record-group="streaks" onclick="setRecordBookGroup('streaks')">Streaks</button>
+                            <button type="button" class="consolidated-tab" data-record-group="weeks" onclick="setRecordBookGroup('weeks')">Weeks</button>
+                            <button type="button" class="consolidated-tab" data-record-group="seasons" onclick="setRecordBookGroup('seasons')">Seasons</button>
+                            <button type="button" class="consolidated-tab" data-record-group="picks" onclick="setRecordBookGroup('picks')">Picks</button>
                         </div>
-                        <div class="record-book-controls">
-                            <!-- Each switch with a label a phone shows (the owner's pick, "A"); a computer hides them. -->
-                            <!-- Each picker's own best (default), or the top performances whoever had them. -->
-                            <div class="record-control record-control-ranking">
-                            <span class="record-control-label">Ranking</span>
-                            <div class="scope-toggle record-book-scope" role="group" aria-label="Ranking">
-                                <button type="button" class="subtab active" data-record-scope="best" onclick="setRecordBookScope('best')">Best each</button>
-                                <button type="button" class="subtab" data-record-scope="all" onclick="setRecordBookScope('all')">All-time</button>
-                            </div>
-                            </div>
-                            <!-- Every season, or 2023 on (Daniel and Jason's first season). -->
-                            <div class="record-control record-control-seasons">
-                            <span class="record-control-label">Seasons</span>
-                            <div class="scope-toggle record-book-span" role="group" aria-label="Seasons">
-                                <button type="button" class="subtab active" data-record-span="all" onclick="setRecordBookSeasons('all')">All Seasons</button>
-                                <button type="button" class="subtab" data-record-span="expansion" onclick="setRecordBookSeasons('expansion')"><span class="record-span-long">Since Expansion (2023)</span><span class="record-span-short">Since Expansion</span></button>
-                            </div>
-                            </div>
-                            <div class="record-control record-control-groups">
-                            <span class="record-control-label">Records</span>
-                            <div class="scope-toggle record-book-groups" role="group" aria-label="Records">
-                                <button type="button" class="subtab active" data-record-group="streaks" onclick="setRecordBookGroup('streaks')">Streaks</button>
-                                <button type="button" class="subtab" data-record-group="weeks" onclick="setRecordBookGroup('weeks')">Weeks</button>
-                                <button type="button" class="subtab" data-record-group="seasons" onclick="setRecordBookGroup('seasons')">Seasons</button>
-                                <button type="button" class="subtab" data-record-group="picks" onclick="setRecordBookGroup('picks')">Picks</button>
-                            </div>
-                            </div>
+                        <!-- Each picker's own best (default), or the top performances whoever had them. -->
+                        <div class="card-select">
+                            <span class="pill-label">Show:</span>
+                            <span class="plain-select"><select id="record-book-scope" aria-label="Ranking" onchange="setRecordBookScope(this.value)">
+                                <option value="best">Best Each</option>
+                                <option value="all">All-Time</option>
+                            </select></span>
                         </div>
                     </div>
                     <div id="history-record-book-body"></div>
@@ -1106,6 +1027,6 @@
     <script src="charts.js?v=dce22849"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=d2e8889d"></script>
+    <script src="app.js?v=1346d910"></script>
 </body>
 </html>

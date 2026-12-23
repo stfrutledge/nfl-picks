@@ -3095,10 +3095,6 @@ function init() {
     if (picksWeekNum) {
         picksWeekNum.textContent = getWeekTitle(currentWeek, 'Picks');
     }
-    const scoringWeekNum = document.getElementById('scoring-week-num');
-    if (scoringWeekNum) {
-        scoringWeekNum.textContent = getWeekTitle(currentWeek, 'Scoring Summary');
-    }
 
     // Note: Historical data (games, results, picks) is merged immediately when app.js loads
     // See the merge blocks after NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK, and initializePicksStorage()
@@ -3110,8 +3106,6 @@ function init() {
     setupPicksActions();
     setupDarkMode();
     setupAppSettingsButton();
-    setupWeekNavigation();
-    setupGameFilters();
     setupConfirmModal();
     setupRetryButton();
     initCollapsibleSections();
@@ -3379,10 +3373,10 @@ function setupSeasonDropdown() {
         });
     }
 
-    document.getElementById('history-lifetime-filter')
-        ?.addEventListener('click', toggleHistoryLifetimeFilter);
-    document.querySelectorAll('[data-lifetime-span]').forEach(btn => {
-        btn.addEventListener('click', () => setHistoryLifetimeSpan(btn.dataset.lifetimeSpan));
+    document.getElementById('history-span-select')
+        ?.addEventListener('change', e => setHistoryLifetimeSpan(e.target.value));
+    document.querySelectorAll('[data-history-category]').forEach(btn => {
+        btn.addEventListener('click', () => setHistoryCategory(btn.dataset.historyCategory));
     });
     setupHistoryNetChart();
 
@@ -3407,17 +3401,12 @@ function setupSeasonDropdown() {
     }
 
     // Standings scope: the season so far, or one week of it.
-    document.querySelectorAll('[data-history-scope]').forEach(btn => {
-        btn.addEventListener('click', () => setHistoryStandingsScope(btn.dataset.historyScope));
-    });
-    const historyStandingsWeekDropdown = document.getElementById('history-standings-week');
-    if (historyStandingsWeekDropdown) {
-        historyStandingsWeekDropdown.addEventListener('change', (e) => {
-            historyStandingsWeek = parseInt(e.target.value);
-            const season = historySelectedSeason();
-            if (season) renderHistoryStandingsTable(season);
-        });
-    }
+    document.getElementById('history-scope-select')
+        ?.addEventListener('change', e => chooseHistoryWeeks(e.target.value));
+    document.getElementById('history-scope-prev-btn')
+        ?.addEventListener('click', () => stepHistoryWeek(-1));
+    document.getElementById('history-scope-next-btn')
+        ?.addEventListener('click', () => stepHistoryWeek(1));
 
     // History picker dropdown
     const historyPickerDropdown = document.getElementById('history-picker-dropdown');
@@ -3773,7 +3762,7 @@ function recordBookData(rows, pickers = PICKERS) {
         id: 'winning-seasons', title: 'Winning seasons in a row', unit: 'seasons',
         variants: [
             { key: 'b5', label: 'Blazin\u2019 5', ...seasonRun('b5', RECORD_BOOK_B5_SEASON_MIN) },
-            { key: 'line', label: 'ATS', ...seasonRun('line', RECORD_BOOK_SEASON_MIN) }
+            { key: 'line', label: 'Line Picks', ...seasonRun('line', RECORD_BOOK_SEASON_MIN) }
         ]
     };
 
@@ -3797,7 +3786,7 @@ function recordBookData(rows, pickers = PICKERS) {
         id: 'worst-pick', kind: 'pick', title: 'Worst line pick', unit: 'points missed by',
         variants: [
             { key: 'b5', label: 'Blazin\u2019 5', ...worstOf(r => r.pick.blazin) },
-            { key: 'line', label: 'ATS', ...worstOf(() => true) }
+            { key: 'line', label: 'Line Picks', ...worstOf(() => true) }
         ]
     };
     // Line picks decided by half a point, won (covered by 0.5) or lost (missed by 0.5).
@@ -3833,7 +3822,7 @@ function recordBookData(rows, pickers = PICKERS) {
         id: 'upset', kind: 'pick', title: 'Biggest upset called', unit: 'point underdog',
         variants: [
             { key: 'b5', label: 'Blazin\u2019 5', ...upsetOf(r => r.pick.blazin && lineDogWon(r), r => r.pick.line, r => dogText(r, r.pick.line)) },
-            { key: 'line', label: 'ATS', ...upsetOf(lineDogWon, r => r.pick.line, r => dogText(r, r.pick.line)) }
+            { key: 'line', label: 'Line Picks', ...upsetOf(lineDogWon, r => r.pick.line, r => dogText(r, r.pick.line)) }
         ]
     };
 
@@ -3863,12 +3852,12 @@ function recordBookData(rows, pickers = PICKERS) {
     return [
         // Blazin' 5 first, then line picks, then straight up (the owner's order, December 2026).
         { key: 'streaks', group: 'Streaks', records: [
-            as(streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5), 'Starred picks, all seasons'),
-            as(streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5), 'Starred picks, all seasons', true),
-            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick, all seasons'),
-            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick, all seasons', true),
-            as(streak('Straight-up picks won in a row', 'straightUp', 'wins'), 'Winners picked, all seasons'),
-            as(streak('Straight-up picks lost in a row', 'straightUp', 'losses'), 'Winners picked, all seasons', true)
+            as(streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5), 'Starred picks'),
+            as(streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5), 'Starred picks', true),
+            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick'),
+            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick', true),
+            as(streak('Straight-up picks won in a row', 'straightUp', 'wins'), 'Winners picked'),
+            as(streak('Straight-up picks lost in a row', 'straightUp', 'losses'), 'Winners picked', true)
         ] },
         { key: 'weeks', group: 'Weeks', records: [
             as(bestWeek('Best line-pick week', 'line'), 'Most wins over losses in one week'),
@@ -3885,11 +3874,11 @@ function recordBookData(rows, pickers = PICKERS) {
             // as Winning seasons has (the owner's ask: three cards, not five).
             as({ id: 'best-season', title: 'Best season', unit: '%', variants: [
                 { key: 'b5', label: 'Blazin\u2019 5', ...seasonPct('b5', RECORD_BOOK_B5_SEASON_MIN) },
-                { key: 'line', label: 'ATS', ...seasonPct('line', RECORD_BOOK_SEASON_MIN) }
+                { key: 'line', label: 'Line Picks', ...seasonPct('line', RECORD_BOOK_SEASON_MIN) }
             ] }, 'Regular season, win %'),
             as({ id: 'worst-season', title: 'Worst season', unit: '%', variants: [
                 { key: 'b5', label: 'Blazin\u2019 5', ...seasonPct('b5', RECORD_BOOK_B5_SEASON_MIN, true) },
-                { key: 'line', label: 'ATS', ...seasonPct('line', RECORD_BOOK_SEASON_MIN, true) }
+                { key: 'line', label: 'Line Picks', ...seasonPct('line', RECORD_BOOK_SEASON_MIN, true) }
             ] }, 'Regular season, win %', true)
         ] },
         // The team runs joined Picks in December 2026 (the owner's ask: four
@@ -4109,15 +4098,13 @@ function setRecordBookScope(scope) {
     renderRecordBook();
 }
 
-// Which seasons count (December 2026, the owner's ask): 'all', or
-// 'expansion' - 2023 on, when Daniel and Jason joined, so all five have had
-// the same seasons. A run going into 2023 is counted from 2023 only. Same
-// labels as the Lifetime table's switch.
-let recordBookSeasons = 'all';
-
-function setRecordBookSeasons(span) {
-    recordBookSeasons = span;
-    renderRecordBook();
+/**
+ * The seasons the Record Book counts: Lifetime's span, or every season while
+ * one season is chosen. A run going into the span is counted from its first
+ * season only.
+ */
+function recordBookSeasons() {
+    return historySelectedSeason() ? AVAILABLE_SEASONS : historyLifetimeSeasons();
 }
 
 // A card's own switch, by record id -> variant key (Winning seasons: 'b5' or 'line').
@@ -4138,10 +4125,11 @@ function renderRecordBook() {
     if (!body) return;
     document.querySelectorAll('[data-record-group]').forEach(b =>
         b.classList.toggle('active', b.dataset.recordGroup === recordBookGroup));
-    document.querySelectorAll('[data-record-scope]').forEach(b =>
-        b.classList.toggle('active', b.dataset.recordScope === recordBookScope));
-    document.querySelectorAll('[data-record-span]').forEach(b =>
-        b.classList.toggle('active', b.dataset.recordSpan === recordBookSeasons));
+    const scopeSelect = document.getElementById('record-book-scope');
+    if (scopeSelect) scopeSelect.value = recordBookScope;
+    const seasons = recordBookSeasons().map(Number);
+    const kicker = document.getElementById('record-book-seasons');
+    if (kicker) kicker.textContent = seasons.length === AVAILABLE_SEASONS.length ? 'All Seasons' : historyLifetimeTitle();
     const missing = AVAILABLE_SEASONS.filter(s => s !== CURRENT_SEASON && !getSeasonData(s));
     if (missing.length && !recordBookArchivesAsked) {
         recordBookArchivesAsked = true;
@@ -4151,7 +4139,7 @@ function renderRecordBook() {
     if (missing.length && !recordBookArchivesDone) {
         html = '<p class="record-book-note">Loading every season&hellip;</p>';
     } else {
-        const rows = recordBookRows().filter(r => recordBookSeasons === 'all' || r.season >= EXPANSION_SEASON);
+        const rows = recordBookRows().filter(r => seasons.includes(Number(r.season)));
         html = recordBookHtml(recordBookData(rows))
             + (missing.length ? `<p class="record-book-note">${missing.length} season${missing.length === 1 ? '' : 's'} could not be loaded, so ${missing.length === 1 ? 'it is' : 'they are'} not counted.</p>` : '');
     }
@@ -4231,7 +4219,7 @@ async function loadHistorySeason(season) {
     if (blazinPickerDropdown) {
         const wanted = historyRecordsPickerFor(blazinPickerDropdown.value, seasonPickers);
         // Include "All" option at the beginning (excludes Cowherd in calculations)
-        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All</option>`;
+        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All Pickers</option>`;
         blazinPickerDropdown.innerHTML = allOption + seasonPickers.map(p =>
             `<option value="${p}"${p === wanted ? ' selected' : ''}>${p}</option>`
         ).join('');
@@ -4245,8 +4233,8 @@ async function loadHistorySeason(season) {
     // Season standings table, at whichever scope the reader had it on.
     // The scope and week live in module state rather than in the controls,
     // so the live-season refresh that comes back through here keeps them.
-    updateHistoryScopeControls(season);
     populateHistoryStandingsWeeks(season);
+    updateHistoryScopeControls(season);
     renderHistoryStandingsTable(season);
 
     // Render Blazin' 5 records tables
@@ -4260,15 +4248,8 @@ async function loadHistorySeason(season) {
 // list as it stood when the page loaded.
 let historyLifetimeFrom = null;
 let historyLifetimeTo = null;
-// Whether the From/To dropdowns are showing. Closing them keeps the range:
-// the table's title still names it, and the button stays marked.
-let historyLifetimeFilterOpen = false;
-
-/** Show or hide the From/To dropdowns under the filter button. */
-function toggleHistoryLifetimeFilter() {
-    historyLifetimeFilterOpen = !historyLifetimeFilterOpen;
-    updateHistoryScopeControls(historySelectedSeason());
-}
+// Whether the Span dropdown is on Custom, which shows From and To.
+let historyLifetimeCustom = false;
 
 /** Lifetime's range, open ends resolved, plus the bounds it can move between. */
 function historyLifetimeRange() {
@@ -4362,7 +4343,7 @@ async function loadLifetimeHistory() {
     const blazinPickerDropdown = document.getElementById('history-blazin-picker');
     if (blazinPickerDropdown) {
         const wanted = historyRecordsPickerFor(blazinPickerDropdown.value, sortedPickers);
-        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All</option>`;
+        const allOption = `<option value="All"${wanted === 'All' ? ' selected' : ''}>All Pickers</option>`;
         blazinPickerDropdown.innerHTML = allOption + sortedPickers.map(p =>
             `<option value="${p}"${p === wanted ? ' selected' : ''}>${p}</option>`
         ).join('');
@@ -4399,7 +4380,6 @@ function renderLifetimeStandingsTable() {
     const stats = historyStatsAcrossSeasons(historyLifetimeSeasons());
     tbody.innerHTML = historyStandingsRowsHtml(sortHistoryStandings(Object.values(stats)));
     markHistoryDefaultSort();
-    updateHistoryLifetimeSpan();
     renderHistoryNetChart();
 }
 
@@ -4422,14 +4402,17 @@ function historyStatsAcrossSeasons(seasons) {
     return total;
 }
 
-/** Blazin' 5 percentage first, then Blazin' wins: the History table's order. */
+/**
+ * The History table's order: win % in the page's category, then wins.
+ * Whoever has no picks in it (Cowherd outside Blazin' 5) goes last.
+ */
 function sortHistoryStandings(statsList) {
-    const blazinPct = s => {
-        const decided = s.blazinWins + s.blazinLosses;
-        return decided > 0 ? s.blazinWins / decided : 0;
+    const { wins, losses } = historyCategoryInfo();
+    const pct = s => {
+        const decided = s[wins] + s[losses];
+        return decided > 0 ? s[wins] / decided : -1;
     };
-    return [...statsList].sort((a, b) =>
-        (blazinPct(b) - blazinPct(a)) || (b.blazinWins - a.blazinWins));
+    return [...statsList].sort((a, b) => (pct(b) - pct(a)) || (b[wins] - a[wins]));
 }
 
 /** "+82", "−1", "0": a net count with its sign, minus as a real minus. */
@@ -4501,7 +4484,7 @@ function historyStandingsRowsHtml(sorted) {
 }
 
 /**
- * Mark the Blazin' 5 column (index 2) as the table's sorted one, wiring the
+ * Mark the page's category as the column the table is sorted by, wiring the
  * header clicks the first time either table is drawn.
  */
 function markHistoryDefaultSort() {
@@ -4512,12 +4495,14 @@ function markHistoryDefaultSort() {
         table._sortInitialized = true;
     }
     table.querySelectorAll('.sort-asc, .sort-desc').forEach(el => el.classList.remove('sort-asc', 'sort-desc'));
-    table.dataset.sortCol = '2';
+    // The columns are in HISTORY_CATEGORIES' order, after the picker's.
+    const column = HISTORY_CATEGORIES.indexOf(historyCategoryInfo()) + 1;
+    table.dataset.sortCol = String(column);
     table.dataset.sortKey = 'pct';
-    const blazin = table.querySelectorAll('thead th')[2];
-    if (!blazin) return;
-    blazin.classList.add('sort-desc');
-    blazin.querySelector('[data-sort-key="pct"]')?.classList.add('sort-desc');
+    const th = table.querySelectorAll('thead th')[column];
+    if (!th) return;
+    th.classList.add('sort-desc');
+    th.querySelector('[data-sort-key="pct"]')?.classList.add('sort-desc');
 }
 
 // ===== LIFETIME: ALL SEASONS OR SINCE EXPANSION =====
@@ -4531,18 +4516,54 @@ function historyLifetimeSpan() {
     return null;
 }
 
-/** Lifetime over every season, or from the season everyone played. */
+/**
+ * The Span dropdown: every season, from the season everyone played, or
+ * Custom, which keeps the span as it is and puts up From and To to change it.
+ */
 function setHistoryLifetimeSpan(span) {
+    historyLifetimeCustom = span === 'custom';
+    if (historyLifetimeCustom) {
+        updateHistoryScopeControls(null);
+        return;
+    }
     const { min, max } = historyLifetimeRange();
     setHistoryLifetimeRange(span === 'expansion' ? EXPANSION_SEASON : min, max, 'from');
     loadLifetimeHistory();
 }
 
-function updateHistoryLifetimeSpan() {
-    const span = historyLifetimeSpan();
-    document.querySelectorAll('[data-lifetime-span]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lifetimeSpan === span);
+// ===== THE PAGE'S CATEGORY =====
+//
+// Blazin' 5, Line Picks or Straight Up: one switch at the top of History
+// drives the table's order, the net wins chart and Records & Analysis (the
+// owner's one-page template, December 2026; the chart and the records each
+// had their own). Module state, so a live refresh of the tab keeps it.
+const HISTORY_CATEGORIES = [
+    { key: 'line', label: 'Line Picks', wins: 'lineWins', losses: 'lineLosses' },
+    { key: 'blazin', label: "Blazin' 5", wins: 'blazinWins', losses: 'blazinLosses' },
+    { key: 'su', label: 'Straight Up', wins: 'suWins', losses: 'suLosses' }
+];
+let historyCategory = 'blazin';
+
+function historyCategoryInfo(key = historyCategory) {
+    return HISTORY_CATEGORIES.find(c => c.key === key) || HISTORY_CATEGORIES[1];
+}
+
+function setHistoryCategory(category) {
+    if (!HISTORY_CATEGORIES.some(c => c.key === category)) return;
+    historyCategory = category;
+    document.querySelectorAll('[data-history-category]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.historyCategory === category);
     });
+    // The cards it reaches say which one they are on.
+    document.querySelectorAll('[data-history-category-label]').forEach(el => {
+        el.textContent = historyCategoryInfo().label;
+    });
+    // Each table draws the net wins chart with it.
+    const season = historySelectedSeason();
+    if (season) renderHistoryStandingsTable(season);
+    else renderLifetimeStandingsTable();
+    renderHistoryBlazinTeamRecords();
+    renderHistoryBlazinSpreadRecords();
 }
 
 // ===== NET WINS OVER TIME =====
@@ -4552,15 +4573,8 @@ function updateHistoryLifetimeSpan() {
 // season everyone makes about the same number of picks, so each step of a line
 // is a fair comparison even when the totals are over different spans.
 
-const HISTORY_NET_CATEGORIES = [
-    { key: 'line', label: 'ATS', wins: 'lineWins', losses: 'lineLosses' },
-    { key: 'blazin', label: "Blazin' 5", wins: 'blazinWins', losses: 'blazinLosses' },
-    { key: 'su', label: 'Straight Up', wins: 'suWins', losses: 'suLosses' }
-];
-
-// Outside the render, so the live History refresh keeps the reader's tab
-// and the season they last hovered.
-let historyNetCategory = 'blazin';
+// Outside the render, so the live History refresh keeps the season the reader
+// last hovered.
 let historyNetSeason = null;   // null: the latest season in range
 let historyNetHidden = new Set();   // pickers switched off the chart
 
@@ -4570,7 +4584,7 @@ let historyNetHidden = new Set();   // pickers switched off the chart
  * decided picks is left out, so a picker's line starts where they did.
  */
 function historyNetSeries(seasons, categoryKey) {
-    const category = HISTORY_NET_CATEGORIES.find(c => c.key === categoryKey) || HISTORY_NET_CATEGORIES[1];
+    const category = historyCategoryInfo(categoryKey);
     const series = {};
     [...seasons].sort((a, b) => a - b).forEach(season => {
         const seasonStats = historyStandingsStats(season);
@@ -4673,12 +4687,9 @@ function renderHistoryNetChart() {
     const lifetime = document.getElementById('history-season-dropdown')?.value === 'lifetime';
     const seasons = historyLifetimeSeasons();
     section.classList.toggle('hidden', !lifetime || seasons.length < 2);
-    document.querySelectorAll('[data-net-category]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.netCategory === historyNetCategory);
-    });
     if (!lifetime || seasons.length < 2) return;
 
-    const all = historyNetChartData(seasons, historyNetCategory);
+    const all = historyNetChartData(seasons, historyCategory);
     const buttons = document.getElementById('history-net-pickers');
     if (buttons) buttons.innerHTML = historyNetPickerButtonsHtml(Object.keys(all.lines));
     const data = historyNetVisibleData(all);
@@ -4698,12 +4709,6 @@ function renderHistoryNetChart() {
 }
 
 function setupHistoryNetChart() {
-    document.querySelectorAll('[data-net-category]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            historyNetCategory = btn.dataset.netCategory;
-            renderHistoryNetChart();
-        });
-    });
     // One listener for the picker buttons, which are redrawn with the chart.
     document.getElementById('history-net-pickers')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-net-picker]');
@@ -4910,20 +4915,15 @@ function historyStandingsWeeks(season) {
 }
 
 /**
- * Fill the standings week dropdown for a season. The chosen week is kept
+ * Settle which week the table is on, for a season. The chosen week is kept
  * where the season still has it; otherwise the latest week, which for the
  * season in progress is the one just played.
  */
 function populateHistoryStandingsWeeks(season) {
-    const dropdown = document.getElementById('history-standings-week');
     const weeks = historyStandingsWeeks(season);
     if (!weeks.includes(historyStandingsWeek)) {
         historyStandingsWeek = weeks.length ? weeks[weeks.length - 1] : null;
     }
-    if (!dropdown) return;
-    dropdown.innerHTML = weeks.map(week =>
-        `<option value="${week}"${week === historyStandingsWeek ? ' selected' : ''}>${historyWeekName(week)}</option>`
-    ).join('');
 }
 
 /** "Week 3", or the round's name in the playoffs. */
@@ -4932,36 +4932,53 @@ function historyWeekName(week) {
 }
 
 /**
- * The toggle and week dropdown, matched to the season: "Season to Date"
- * while a season is being played, "Full Season" once it is over, and the
- * whole thing hidden on Lifetime, which has no weeks to choose between.
+ * The dropdown that goes with the season chosen. Lifetime (null) has the
+ * Span, with From and To while it is on Custom; a season has Show: "Season to
+ * Date" while it is being played, "Full Season" once it is over, or one of
+ * its weeks, with the arrows.
  */
 function updateHistoryScopeControls(season) {
-    const scope = document.getElementById('history-scope');
-    // Lifetime's filter button, and the range only while it is on. The
-    // button is marked "filtered" whenever the range is narrower than every
-    // season, so a closed filter still says one is applied.
-    const filterBtn = document.getElementById('history-lifetime-filter');
-    if (filterBtn) {
-        filterBtn.classList.toggle('hidden', !!season);
-        filterBtn.classList.toggle('active', historyLifetimeFilterOpen);
-        filterBtn.classList.toggle('filtered', historyLifetimeTitle() !== 'Lifetime');
-        filterBtn.setAttribute('aria-expanded', String(historyLifetimeFilterOpen));
+    const toggle = (id, hidden) => document.getElementById(id)?.classList.toggle('hidden', hidden);
+    toggle('history-lifetime-span', !!season);
+    toggle('history-lifetime-range', !historyLifetimeCustom);
+    const span = document.getElementById('history-span-select');
+    if (span) span.value = historyLifetimeCustom ? 'custom' : historyLifetimeSpan() || 'custom';
+
+    toggle('history-scope', !season);
+    if (!season) return;
+    const weeks = historyStandingsWeeks(season);
+    const onWeek = historyStandingsScope === 'week';
+    const dropdown = document.getElementById('history-scope-select');
+    if (dropdown) {
+        const html = `<option value="season">${Number(season) === CURRENT_SEASON ? 'Season to Date' : 'Full Season'}</option>`
+            + (weeks.length ? `<optgroup label="One week">${[...weeks].reverse().map(week =>
+                `<option value="${week}">${historyWeekName(week)}</option>`).join('')}</optgroup>` : '');
+        // Only when it has changed: a live season redraws this, and rewriting
+        // an open dropdown closes it under the reader.
+        if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
+        dropdown.value = onWeek && historyStandingsWeek !== null ? String(historyStandingsWeek) : 'season';
     }
-    document.getElementById('history-lifetime-range')
-        ?.classList.toggle('hidden', !!season || !historyLifetimeFilterOpen);
-    document.getElementById('history-lifetime-span')?.classList.toggle('hidden', !!season);
-    if (!scope) return;
-    scope.classList.toggle('hidden', !season);
-    const seasonBtn = document.getElementById('history-scope-season');
-    if (seasonBtn && season) {
-        seasonBtn.textContent = Number(season) === CURRENT_SEASON ? 'Season to Date' : 'Full Season';
-    }
-    document.querySelectorAll('[data-history-scope]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.historyScope === historyStandingsScope);
-    });
-    document.getElementById('history-standings-week-selector')
-        ?.classList.toggle('hidden', historyStandingsScope !== 'week');
+    toggle('history-week-arrows', !onWeek);
+    const at = weeks.indexOf(historyStandingsWeek);
+    const prev = document.getElementById('history-scope-prev-btn');
+    if (prev) prev.disabled = at <= 0;
+    const next = document.getElementById('history-scope-next-btn');
+    if (next) next.disabled = at < 0 || at >= weeks.length - 1;
+}
+
+/** The "Show" dropdown's choice: 'season' or a week's number. */
+function chooseHistoryWeeks(value) {
+    const week = parseInt(value);
+    if (week >= 1) historyStandingsWeek = week;
+    setHistoryStandingsScope(week >= 1 ? 'week' : 'season');
+}
+
+/** One played week back (-1) or forward (+1), as on Standings. */
+function stepHistoryWeek(delta) {
+    const weeks = historyStandingsWeeks(historySelectedSeason());
+    const at = weeks.indexOf(historyStandingsWeek);
+    const to = weeks[at + delta];
+    if (at >= 0 && to !== undefined) chooseHistoryWeeks(to);
 }
 
 /** Switch the standings table between the season and one week of it. */
@@ -5361,25 +5378,6 @@ async function setCurrentWeek(week) {
     if (picksWeekNum) {
         picksWeekNum.textContent = getWeekTitle(week, 'Picks');
     }
-    const scoringWeekNum = document.getElementById('scoring-week-num');
-    if (scoringWeekNum) {
-        scoringWeekNum.textContent = getWeekTitle(week, 'Scoring Summary');
-    }
-
-    // Hide game filters for playoff weeks (not useful with only 4-6 games)
-    const gameFilters = document.querySelector('.game-filters');
-    if (gameFilters) {
-        if (week >= 19) {
-            gameFilters.style.display = 'none';
-            // Reset filter to 'all' so all games show
-            currentGameFilter = 'all';
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
-            if (allBtn) allBtn.classList.add('active');
-        } else {
-            gameFilters.style.display = '';
-        }
-    }
 
     // Show loading indicator
     const loadingIndicator = document.getElementById('week-loading');
@@ -5462,11 +5460,10 @@ async function setCurrentWeek(week) {
     }
 
     // Update navigation buttons
-    updateWeekNavButtons();
 
     // Re-render
     renderGames();
-    renderScoringSummary();
+    renderSuperBowlSummary();
 }
 
 
@@ -5498,41 +5495,22 @@ function setupTabs() {
     });
 
     // Standings table scope: the season so far, one week, or a range of weeks.
-    document.querySelectorAll('[data-standings-scope]').forEach(btn => {
-        btn.addEventListener('click', () => setStandingsScope(btn.dataset.standingsScope));
-    });
+    document.getElementById('standings-scope-select')
+        ?.addEventListener('change', e => chooseStandingsWeeks(e.target.value));
     // The Live tab's table: the season to date, or this week on its own.
-    document.querySelectorAll('[data-live-scope]').forEach(btn => {
-        btn.addEventListener('click', () => setLiveScope(btn.dataset.liveScope));
-    });
-    const standingsWeekDropdown = document.getElementById('standings-week');
-    if (standingsWeekDropdown) {
-        standingsWeekDropdown.addEventListener('change', (e) => {
-            standingsWeek = parseInt(e.target.value);
-            renderDashboard();
-        });
-    }
+    document.getElementById('live-scope-select')
+        ?.addEventListener('change', e => setLiveScope(e.target.value));
     document.getElementById('standings-prev-week-btn')
         ?.addEventListener('click', () => stepStandingsWeek(-1));
     document.getElementById('standings-next-week-btn')
         ?.addEventListener('click', () => stepStandingsWeek(1));
-    // Week Range: the two ends.
     setupTrendPhone();
-    document.getElementById('standings-phone-scope')
-        ?.addEventListener('change', e => setStandingsPhoneScope(e.target.value));
-    document.getElementById('standings-phone-from')
-        ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
-    document.getElementById('standings-phone-to')
-        ?.addEventListener('change', e => setStandingsRangeEnd('to', e.target.value));
-    document.getElementById('standings-phone-prev-btn')
-        ?.addEventListener('click', () => stepStandingsWeek(-1));
-    document.getElementById('standings-phone-next-btn')
-        ?.addEventListener('click', () => stepStandingsWeek(1));
     document.getElementById('standings-phone-body')
         ?.addEventListener('click', e => {
             const name = e.target.closest('tr[data-phone-picker]')?.dataset.phonePicker;
             if (name) toggleStandingsPhoneDetail(name);
         });
+    // Week Range: the two ends.
     document.getElementById('standings-range-from')
         ?.addEventListener('change', e => setStandingsRangeEnd('from', e.target.value));
     document.getElementById('standings-range-to')
@@ -5549,6 +5527,7 @@ async function setActiveSubcategory(subcategory) {
     subtabs.forEach(subtab => {
         subtab.classList.toggle('active', subtab.dataset.subcategory === subcategory);
     });
+    updateStandingsScopeControls();
 
     // For playoffs tab, show loading state while data loads
     if (subcategory === 'playoffs') {
@@ -5737,75 +5716,12 @@ function setupPickerButtons() {
         updatePicksDisabledState();
         // Show/hide admin-only buttons based on picker
         updateAdminButtons();
-        // Update nav button states
-        updatePickerNavButtons();
         // Re-render games with current picker's selections
         renderGames();
-        renderScoringSummary();
+        renderSuperBowlSummary();
         syncPickerDropdowns();
         loadGuessTheLines();
     });
-
-    // Setup picker navigation buttons
-    setupPickerNavigation();
-}
-
-/**
- * Setup picker navigation (prev/next buttons)
- */
-function setupPickerNavigation() {
-    const prevBtn = document.getElementById('prev-picker-btn');
-    const nextBtn = document.getElementById('next-picker-btn');
-    const pickerDropdown = document.getElementById('picker-dropdown');
-
-    if (!prevBtn || !nextBtn || !pickerDropdown) return;
-
-    prevBtn.addEventListener('click', () => {
-        const currentIndex = PICKERS.indexOf(currentPicker);
-        if (currentIndex > 0) {
-            currentPicker = PICKERS[currentIndex - 1];
-            pickerDropdown.value = currentPicker;
-            localStorage.setItem('selectedPicker', currentPicker);
-            updateAdminButtons();
-            updatePickerNavButtons();
-            renderGames();
-            renderScoringSummary();
-            syncPickerDropdowns();
-            loadGuessTheLines();
-        }
-    });
-
-    nextBtn.addEventListener('click', () => {
-        const currentIndex = PICKERS.indexOf(currentPicker);
-        if (currentIndex < PICKERS.length - 1) {
-            currentPicker = PICKERS[currentIndex + 1];
-            pickerDropdown.value = currentPicker;
-            localStorage.setItem('selectedPicker', currentPicker);
-            updateAdminButtons();
-            updatePickerNavButtons();
-            renderGames();
-            renderScoringSummary();
-            syncPickerDropdowns();
-            loadGuessTheLines();
-        }
-    });
-
-    // Set initial button states
-    updatePickerNavButtons();
-}
-
-/**
- * Update picker navigation button states
- */
-function updatePickerNavButtons() {
-    const prevBtn = document.getElementById('prev-picker-btn');
-    const nextBtn = document.getElementById('next-picker-btn');
-    const currentIndex = currentPicker ? PICKERS.indexOf(currentPicker) : -1;
-
-    // Disable prev if no picker selected or at first picker
-    if (prevBtn) prevBtn.disabled = currentIndex <= 0;
-    // Disable next if no picker selected or at last picker
-    if (nextBtn) nextBtn.disabled = !currentPicker || currentIndex >= PICKERS.length - 1;
 }
 
 /**
@@ -5995,10 +5911,6 @@ function loadCSVData(csvText) {
     const picksWeekNum = document.getElementById('picks-week-num');
     if (picksWeekNum) {
         picksWeekNum.textContent = getWeekTitle(currentWeek, 'Picks');
-    }
-    const scoringWeekNum = document.getElementById('scoring-week-num');
-    if (scoringWeekNum) {
-        scoringWeekNum.textContent = getWeekTitle(currentWeek, 'Scoring Summary');
     }
 
     // Note: hideLoadingState() is now called after schedule/odds load in loadFromGoogleSheets()
@@ -6261,7 +6173,7 @@ async function setActiveCategory(category) {
     if (category === 'make-picks') {
         makePicksSection?.classList.remove('hidden');
         startLiveScoresRefresh();
-        renderScoringSummary();
+        renderSuperBowlSummary();
     } else if (category === 'live') {
         liveSubtabs?.classList.remove('hidden');
         liveSection?.classList.remove('hidden');
@@ -6313,6 +6225,11 @@ function setupConsolidatedTabs() {
                 section.querySelectorAll('.consolidated-panel').forEach(panel => {
                     panel.classList.toggle('active', panel.id === panelId);
                 });
+
+                // And the dropdowns that belong to it, on the card's title line
+                section.querySelectorAll('[data-for-panel]').forEach(control => {
+                    control.classList.toggle('hidden', control.dataset.forPanel !== panelId);
+                });
             });
         });
     });
@@ -6320,7 +6237,6 @@ function setupConsolidatedTabs() {
 
 /**
  * Calculate combined playoff stats (Line + SU + O/U) for weeks 19-22
- * Uses the same calculation logic as renderScoringSummary for consistency
  */
 /**
  * Final results for a week that ESPN knows about but the backup sheet does not.
@@ -6930,7 +6846,7 @@ function freezeGameByKey(key) {
             applyFreeze(game);
             savePicksToStorage(true, false, currentWeek, currentPicker, [key]);
             renderGames();
-            renderScoringSummary();
+            renderSuperBowlSummary();
             showToast(`Locked at ${line}`);
         });
 }
@@ -6990,7 +6906,7 @@ function freezeAllCompleteGames() {
             ready.forEach(game => applyFreeze(game, week, currentPicker));
             savePicksToStorage(true, false, week, currentPicker, ready.map(pickKey));
             renderGames();
-            renderScoringSummary();
+            renderSuperBowlSummary();
             showToast(notReady > 0
                 ? `Locked ${ready.length} picks. ${notReady} incomplete and still riding the line.`
                 : `Locked all ${ready.length} picks.`);
@@ -7027,7 +6943,7 @@ function unlockPicks(picker, keys, week = currentWeek) {
     games.forEach(game => applyUnfreeze(game, week, picker));
     savePicksToStorage(false, false, week, picker, games.map(pickKey));
     renderGames();
-    renderScoringSummary();
+    renderSuperBowlSummary();
     return games.length;
 }
 
@@ -7092,7 +7008,7 @@ function appUnlockPicks(picker, keys, week) {
 /**
  * Redraw whatever the current tab shows from live scores.
  *
- * The refresh loop called renderGames()/renderScoringSummary() directly, which
+ * The refresh loop called renderGames()/renderSuperBowlSummary() directly, which
  * does nothing for the Live tab - the one view where a stale score is the
  * whole problem.
  */
@@ -7110,7 +7026,7 @@ function appUnlockPicks(picker, keys, week) {
 function renderActiveTab() {
     updateLiveTabVisibility();
     renderGames();
-    renderScoringSummary();
+    renderSuperBowlSummary();
     if (currentCategory === 'standings') renderDashboard();
     if (currentCategory === 'live') renderLiveTab();
     if (currentCategory === 'history') refreshLiveHistoryView();
@@ -7589,16 +7505,10 @@ function renderLiveTab() {
     const section = document.getElementById('live-section');
     if (!section) return;
 
-    // No title repeats the choices: the sub-tab strip says what is counted
-    // and the pills beside "As It Stands" say over what period (December
-    // 2026, the owner's ask - a title naming both sat between two rows of
-    // buttons that already did).
-    document.querySelectorAll('[data-live-scope]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.liveScope === liveScope);
-    });
-
-    // No line under the table saying what it counts (December 2026, the
-    // owner's ask): the sub-tab strip and the period pills already say it.
+    // The page's controls say what is counted and over what period, so no
+    // title or note under the table repeats them (December 2026, the owner's ask).
+    const scopeSelect = document.getElementById('live-scope-select');
+    if (scopeSelect) scopeSelect.value = liveScope;
 
     renderAsIsStandings(liveSubcategory);
     updateProvisionalIndicator();
@@ -8151,13 +8061,19 @@ function postGuess(body) {
 
 // --- the cards ---------------------------------------------------------------
 
-/** The card's top: Game Details' header without the line - kickoff, the teams with their records, the venue. */
+/**
+ * The card's top: Game Details' header without the line - kickoff, the teams
+ * with their records, the venue. On the card's own colour, not the popup's
+ * black (December 2026, the owner: "too much black because every game has a
+ * black header"), so a team has a logo for each theme and CSS shows one.
+ */
 function guessHeroHtml(game) {
     const team = side => {
         const record = detailsRecord(game.records?.[side], side);
         return `
             <div class="gd-team">
-                <img class="gd-logo" src="${getTeamLogoOnDark(game[side])}" alt="${game[side]} logo" onerror="handleDarkLogoError(this, '${game[side]}')">
+                <span class="guess-logo-light"><img class="gd-logo" src="${getTeamLogo(game[side])}" alt="${game[side]} logo" loading="lazy" onerror="handleLogoError(this, '${game[side]}')"></span>
+                <span class="guess-logo-dark"><img class="gd-logo" src="${getTeamLogoOnDark(game[side])}" alt="${game[side]} logo" loading="lazy" onerror="handleDarkLogoError(this, '${game[side]}')"></span>
                 <div class="gd-team-name">${game[side]}</div>
                 ${record ? `<div class="gd-record">${record}</div>` : ''}
             </div>`;
@@ -8307,7 +8223,7 @@ function guessBannerHtml({ weeks = null, week = null, status, sub, stats }) {
                     <p class="guess-banner-sub">${sub}</p>
                 </div>
                 <div class="guess-banner-side">
-                    <div class="scope-toggle guess-modes" role="group" aria-label="How to play">
+                    <div class="subtab-track guess-modes" role="group" aria-label="How to play">
                         <button class="subtab${mode === 'solo' ? ' active' : ''}" data-guess-mode="solo">Solo</button>
                         <button class="subtab${mode === 'podcast' ? ' active' : ''}" data-guess-mode="podcast"><span class="guess-mode-long">With Bill Simmons podcast</span><span class="guess-mode-short">With BS Pod</span></button>
                     </div>
@@ -8584,8 +8500,8 @@ function guessPersonSelectHtml() {
     const person = guessState.picker;
     const options = guessPeople().map(p =>
         `<option value="${p}"${p === person ? ' selected' : ''}>${p}</option>`).join('');
-    return `<label class="guess-as">Guessing as
-        <select id="guess-as-select"${person ? '' : ' class="needs-choice"'}>${person ? '' : '<option value="" selected>Choose&hellip;</option>'}${options}</select>
+    return `<label class="page-pill guess-as"><span class="pill-label">Guessing as:</span>
+        <span class="plain-select"><select id="guess-as-select"${person ? '' : ' class="needs-choice"'}>${person ? '' : '<option value="" selected>Choose&hellip;</option>'}${options}</select></span>
     </label>`;
 }
 
@@ -9689,9 +9605,9 @@ function recordsTableData(records, keyName) {
         .filter(r => r.total > 0);
 }
 
-/** A records table's Win % cell. No percentage is neutral, never a red 0%. */
+/** A records table's Win % cell. No percentage, or exactly 50, is neutral. */
 function winPctCell(pct) {
-    const cls = typeof pct !== 'number' ? 'neutral' : (pct >= 50 ? 'positive' : 'negative');
+    const cls = statValueClass(pct) || 'neutral';
     return `<td class="win-pct ${cls}">${formatPercent(pct, 1)}</td>`;
 }
 
@@ -9872,19 +9788,20 @@ function rankingScore(record) {
  * The callers used to inline this as `pct?.toFixed ? pct.toFixed(2) : pct || '-'`
  * with a literal '%' after it, so a null rendered as '-%'.
  */
-function formatPercent(pct, digits = 2) {
+function formatPercent(pct, digits = 1) {
     return typeof pct === 'number' && !Number.isNaN(pct) ? pct.toFixed(digits) + '%' : '-';
 }
 
 /**
- * positive/negative for a .stat-value, and neither when there is no number.
+ * positive/negative for a .stat-value, and neither when there is no number
+ * or it is exactly 50.
  *
  * parseFloat(null) >= 50 is false, so the old inline test painted every absent
  * percentage red - the same mistake pctCellClass() exists to avoid.
  */
 function statValueClass(pct) {
-    if (typeof pct !== 'number' || Number.isNaN(pct)) return '';
-    return pct >= 50 ? 'positive' : 'negative';
+    if (typeof pct !== 'number' || Number.isNaN(pct) || pct === 50) return '';
+    return pct > 50 ? 'positive' : 'negative';
 }
 
 /**
@@ -10373,41 +10290,14 @@ function standingsWeeks() {
 }
 
 /**
- * Fill the Standings tab's week dropdown. The chosen week is kept while it
+ * Settle which week Individual Weeks is on. The chosen week is kept while it
  * is still on offer; otherwise the latest, which is the week just played.
  */
 function populateStandingsWeeks() {
-    const dropdown = document.getElementById('standings-week');
     const weeks = standingsWeeks();
     if (!weeks.includes(standingsWeek)) {
         standingsWeek = weeks.length ? weeks[weeks.length - 1] : null;
     }
-    if (!dropdown) return;
-    const html = weeks.map(week =>
-        `<option value="${week}"${week === standingsWeek ? ' selected' : ''}>${historyWeekName(week)}</option>`
-    ).join('');
-    // Only when it has changed: this runs on every refresh, and rewriting an
-    // open dropdown closes it under the reader.
-    if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
-    // The dropdown keeps its own selection when its options are unchanged, so
-    // a step from the arrows has to be put into it.
-    if (standingsWeek !== null) dropdown.value = String(standingsWeek);
-    updateStandingsWeekArrows(weeks);
-}
-
-/**
- * The ← → beside the week dropdown, greyed at the first and last played week.
- */
-function updateStandingsWeekArrows(weeks = standingsWeeks()) {
-    const at = weeks.indexOf(standingsWeek);
-    ['standings-prev-week-btn', 'standings-phone-prev-btn'].forEach(id => {
-        const prev = document.getElementById(id);
-        if (prev) prev.disabled = at <= 0;
-    });
-    ['standings-next-week-btn', 'standings-phone-next-btn'].forEach(id => {
-        const next = document.getElementById(id);
-        if (next) next.disabled = at < 0 || at >= weeks.length - 1;
-    });
 }
 
 /**
@@ -10442,15 +10332,15 @@ function populateStandingsRange() {
             [standingsRangeFrom, standingsRangeTo] = [standingsRangeTo, standingsRangeFrom];
         }
     }
-    [['standings-range-from', standingsRangeFrom], ['standings-range-to', standingsRangeTo],
-        ['standings-phone-from', standingsRangeFrom], ['standings-phone-to', standingsRangeTo]]
+    [['standings-range-from', standingsRangeFrom], ['standings-range-to', standingsRangeTo]]
         .forEach(([id, chosen]) => {
             const dropdown = document.getElementById(id);
             if (!dropdown) return;
             const html = weeks.map(week =>
                 `<option value="${week}"${week === chosen ? ' selected' : ''}>${historyWeekName(week)}</option>`
             ).join('');
-            // As above: only when changed, so an open dropdown stays open.
+            // Only when it has changed: this runs on every refresh, and
+            // rewriting an open dropdown closes it under the reader.
             if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
         });
 }
@@ -10475,17 +10365,39 @@ function setStandingsRangeEnd(end, week) {
 }
 
 /**
- * The toggle and week dropdown. Hidden on the Playoffs sub-tab, whose table
- * is the combined playoff record and not one of the weekly ones.
+ * The page's title and the "Show" dropdown with what goes with it: the arrows
+ * on one week, From and To on a range. One set of controls at every width,
+ * put where the module state says. Hidden on the Playoffs sub-tab, whose
+ * table is the combined playoff record and not one of the weekly ones.
  */
 function updateStandingsScopeControls() {
-    document.getElementById('standings-scope')
-        ?.classList.toggle('hidden', currentSubcategory === 'playoffs');
-    document.querySelectorAll('[data-standings-scope]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.standingsScope === standingsScope);
-    });
-    document.getElementById('standings-week-selector')
+    const playoffs = currentSubcategory === 'playoffs';
+    const title = document.getElementById('standings-title');
+    if (title) title.textContent = playoffs ? 'Playoffs' : 'Season Standings';
+    document.getElementById('standings-scope')?.classList.toggle('hidden', playoffs);
+
+    const weeks = standingsWeeks();
+    const dropdown = document.getElementById('standings-scope-select');
+    if (dropdown) {
+        const html = '<option value="season">Season to Date</option>'
+            + '<option value="range">Week Range</option>'
+            + (weeks.length ? `<optgroup label="One week">${[...weeks].reverse().map(week =>
+                `<option value="${week}">${historyWeekName(week)}</option>`).join('')}</optgroup>` : '');
+        // As with the range's lists: an open dropdown is left alone.
+        if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
+        dropdown.value = standingsScope === 'week' && standingsWeek !== null
+            ? String(standingsWeek) : standingsScope;
+    }
+
+    document.getElementById('standings-week-arrows')
         ?.classList.toggle('hidden', standingsScope !== 'week');
+    // Greyed at the first and last played week.
+    const at = weeks.indexOf(standingsWeek);
+    const prev = document.getElementById('standings-prev-week-btn');
+    if (prev) prev.disabled = at <= 0;
+    const next = document.getElementById('standings-next-week-btn');
+    if (next) next.disabled = at < 0 || at >= weeks.length - 1;
+
     document.getElementById('standings-range-selector')
         ?.classList.toggle('hidden', standingsScope !== 'range');
 }
@@ -10497,11 +10409,8 @@ function setStandingsScope(scope) {
     renderDashboard();
 }
 
-/**
- * The phone table's one dropdown: 'season', 'range' or a week's number, over
- * the same module state as the desktop's buttons.
- */
-function setStandingsPhoneScope(value) {
+/** The "Show" dropdown's choice: 'season', 'range' or a week's number. */
+function chooseStandingsWeeks(value) {
     const week = parseInt(value);
     if (week >= 1) {
         standingsWeek = week;
@@ -10509,25 +10418,6 @@ function setStandingsPhoneScope(value) {
     } else {
         setStandingsScope(value);
     }
-}
-
-/** The phone table's controls, put where the module state says. */
-function updateStandingsPhoneControls() {
-    const dropdown = document.getElementById('standings-phone-scope');
-    if (dropdown) {
-        const weeks = [...standingsWeeks()].reverse();
-        const html = '<option value="season">Season to Date</option>'
-            + '<option value="range">Week Range</option>'
-            + (weeks.length ? `<optgroup label="One week">${weeks.map(week =>
-                `<option value="${week}">${historyWeekName(week)}</option>`).join('')}</optgroup>` : '');
-        // As with the other week lists: an open dropdown is left alone.
-        if (dropdown.innerHTML !== html) dropdown.innerHTML = html;
-        dropdown.value = standingsScope === 'week' ? String(standingsWeek) : standingsScope;
-    }
-    document.getElementById('standings-phone-range')
-        ?.classList.toggle('hidden', standingsScope !== 'range');
-    document.getElementById('standings-phone-arrows')
-        ?.classList.toggle('hidden', standingsScope !== 'week');
 }
 
 // The phone table's open row and what it was last drawn from. Outside the
@@ -10565,7 +10455,6 @@ function gamesBack(leader, picker) {
  */
 function renderStandingsPhone(stats, { season = true, category = currentSubcategory } = {}) {
     standingsPhoneDrawn = { stats, options: { season, category } };
-    updateStandingsPhoneControls();
     const head = document.getElementById('standings-phone-head');
     const body = document.getElementById('standings-phone-body');
     if (!head || !body) return;
@@ -10816,20 +10705,25 @@ function renderTrendPhone(computed, category) {
     trendPhoneDrawn = { computed, category };
     const series = trendPhoneSeries(computed, category);
     if (!series.last) {
-        controls.innerHTML = list.innerHTML = '';
+        controls.innerHTML = controls.dataset.drawn = list.innerHTML = '';
         plot.innerHTML = '<p class="trend-phone-none">No weeks played yet</p>';
         return;
     }
     const frame = trendPhoneFrame(series.last);
     const reading = trendPhoneReading(series, frame.first);
-    const button = (attr, value, on, label) =>
-        `<button data-trend-${attr}="${value}" aria-pressed="${on}" class="subtab${on ? ' active' : ''}">${label}</button>`;
-    controls.innerHTML = `<div class="scope-toggle">`
-        + button('mode', 'pct', trendPhoneMode === 'pct', 'Win %')
-        + button('mode', 'gb', trendPhoneMode === 'gb', 'Games back') + '</div>'
-        + (series.last > TREND_PHONE_RECENT ? '<div class="scope-toggle">'
-            + button('span', 'season', !frame.recent, 'Season')
-            + button('span', 'recent', frame.recent, `Last ${TREND_PHONE_RECENT}`) + '</div>' : '');
+    const choice = (id, label, chosen, options) =>
+        `<div class="card-select"><span class="plain-select"><select id="trend-phone-${id}" aria-label="${label}">`
+        + options.map(([value, text]) =>
+            `<option value="${value}"${value === chosen ? ' selected' : ''}>${text}</option>`).join('')
+        + '</select></span></div>';
+    const html = choice('mode', 'Chart', trendPhoneMode, [['pct', 'Win %'], ['gb', 'Games Back']])
+        + (series.last > TREND_PHONE_RECENT ? choice('span', 'Weeks', frame.recent ? 'recent' : 'season',
+            [['season', 'Season to Date'], ['recent', `Last ${TREND_PHONE_RECENT} Weeks`]]) : '');
+    // Only when it has changed, so a live refresh leaves an open dropdown alone.
+    if (controls.dataset.drawn !== html) {
+        controls.dataset.drawn = html;
+        controls.innerHTML = html;
+    }
     plot.innerHTML = (trendPhoneMode === 'gb'
         ? `<div class="trend-phone-week"><span></span><span>After ${historyWeekName(reading)}</span></div>` : '')
         + trendPhoneSvg(series, frame, reading);
@@ -10840,7 +10734,7 @@ function redrawTrendPhone() {
     if (trendPhoneDrawn) renderTrendPhone(trendPhoneDrawn.computed, trendPhoneDrawn.category);
 }
 
-/** A tap on one of the switches or a picker's name. */
+/** One of the dropdowns changed, or a picker's name was tapped. */
 function trendPhoneTap({ trendMode, trendSpan, trendWho }) {
     if (trendMode) {
         trendPhoneMode = trendMode;
@@ -10875,9 +10769,13 @@ function setupTrendPhone() {
     const plot = document.getElementById('trend-phone-plot');
     if (!root || !plot) return;
     root.addEventListener('click', e => {
-        const target = e.target.closest('[data-trend-mode],[data-trend-span],[data-trend-who]');
+        const target = e.target.closest('[data-trend-who]');
         if (target) trendPhoneTap(target.dataset);
         else if (plot.contains(e.target)) readTrendPhoneAt(e.clientX);
+    });
+    root.addEventListener('change', e => {
+        if (e.target.id === 'trend-phone-mode') trendPhoneTap({ trendMode: e.target.value });
+        else if (e.target.id === 'trend-phone-span') trendPhoneTap({ trendSpan: e.target.value });
     });
     root.addEventListener('keydown', e => {
         const target = e.target.closest('g[data-trend-who]');
@@ -12054,15 +11952,6 @@ function renderBlazinSpreadRecords(picker = null) {
 }
 
 /**
- * The category the History tab's Records & Analysis tables show: 'blazin'
- * (starred line picks), 'line' (every line pick) or 'su' (straight up).
- * Module state, so a live refresh of the tab keeps it.
- */
-let historyRecordsCategory = 'blazin';
-
-const HISTORY_RECORDS_LABELS = { blazin: "Blazin' 5", line: 'Line Picks', su: 'Straight Up' };
-
-/**
  * The graded picks a History records table counts, for one category. A
  * straight-up row is reshaped to read like a line row - its side is the
  * winner picked, its outcome the straight-up one - so every analysis below
@@ -12172,14 +12061,14 @@ function renderHistoryBlazinTeamRecords(picker = null) {
         let seasonRecords;
         switch (analysisType) {
             case 'picked':
-                seasonRecords = calculateHistoryBlazinTeamPicked(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinTeamPicked(selectedPicker, season, historyCategory);
                 break;
             case 'faded':
-                seasonRecords = calculateHistoryBlazinTeamFaded(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinTeamFaded(selectedPicker, season, historyCategory);
                 break;
             case 'involved':
             default:
-                seasonRecords = calculateHistoryBlazinTeamRecords(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinTeamRecords(selectedPicker, season, historyCategory);
                 break;
         }
         // Merge season records into aggregate
@@ -12261,14 +12150,14 @@ function renderHistoryBlazinSpreadRecords(picker = null) {
         let seasonRecords;
         switch (analysisType) {
             case 'homeaway':
-                seasonRecords = calculateHistoryBlazinHomeAway(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinHomeAway(selectedPicker, season, historyCategory);
                 break;
             case 'favdog':
-                seasonRecords = calculateHistoryBlazinFavDog(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinFavDog(selectedPicker, season, historyCategory);
                 break;
             case 'spread':
             default:
-                seasonRecords = calculateHistoryBlazinSpreadRecords(selectedPicker, season, historyRecordsCategory);
+                seasonRecords = calculateHistoryBlazinSpreadRecords(selectedPicker, season, historyCategory);
                 break;
         }
         // Merge season records into aggregate
@@ -12297,28 +12186,10 @@ function renderHistoryBlazinSpreadRecords(picker = null) {
  */
 /** The History records tables' empty state, named for the category shown. */
 function historyRecordsEmptyRow() {
-    const label = HISTORY_RECORDS_LABELS[historyRecordsCategory] || HISTORY_RECORDS_LABELS.blazin;
-    return `<tr><td colspan="4" style="text-align: center; color: var(--text-light);">No ${label} picks data available</td></tr>`;
-}
-
-/** Switch the History records tables between Blazin' 5, Line Picks and Straight Up. */
-function setHistoryRecordsCategory(category) {
-    if (!HISTORY_RECORDS_LABELS[category]) return;
-    historyRecordsCategory = category;
-    document.querySelectorAll('[data-records-category]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.recordsCategory === category);
-    });
-    const title = document.getElementById('history-records-title');
-    if (title) title.textContent = HISTORY_RECORDS_LABELS[category];
-    renderHistoryBlazinTeamRecords();
-    renderHistoryBlazinSpreadRecords();
+    return `<tr><td colspan="4" style="text-align: center; color: var(--text-light);">No ${historyCategoryInfo().label.replace(/ Picks$/, '')} picks data available</td></tr>`;
 }
 
 function setupHistoryBlazinRecords() {
-    document.querySelectorAll('[data-records-category]').forEach(btn => {
-        btn.addEventListener('click', () => setHistoryRecordsCategory(btn.dataset.recordsCategory));
-    });
-
     const dropdown = document.getElementById('history-blazin-picker');
     if (dropdown) {
         dropdown.addEventListener('change', (e) => {
@@ -12831,21 +12702,20 @@ function renderPatternsPanel() {
         insights = insights.filter(i => i.picker === selectedPicker);
     }
 
-    // The Primetime filter only once there is a primetime pattern to show for
+    // Primetime is offered only once there is a primetime pattern to show for
     // this picker (or anyone, on All). It needs five night games, so it is
-    // empty for the first weeks of a season, and a button onto nothing reads
-    // as broken. Hidden while selected, it hands back to All.
-    const primetimeBtn = document.querySelector('.pattern-type-btn[data-type="primetime"]');
-    const hasPrimetime = insights.some(i => i.type === 'primetime');
-    if (primetimeBtn) {
-        primetimeBtn.classList.toggle('hidden', !hasPrimetime);
-        if (!hasPrimetime && primetimeBtn.classList.contains('active')) {
-            primetimeBtn.classList.remove('active');
-            document.querySelector('.pattern-type-btn[data-type="all"]')?.classList.add('active');
-        }
+    // empty for the first weeks of a season, and a choice of nothing reads as
+    // broken. Gone while it is the one chosen, it hands back to All.
+    const typeFilter = document.getElementById('patterns-type-filter');
+    const types = [['all', 'All'], ['team', 'Teams']];
+    if (insights.some(i => i.type === 'primetime')) types.push(['primetime', 'Primetime']);
+    const wanted = typeFilter?.value;
+    const selectedType = types.some(([value]) => value === wanted) ? wanted : 'all';
+    if (typeFilter) {
+        const html = types.map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
+        if (typeFilter.innerHTML !== html) typeFilter.innerHTML = html;
+        typeFilter.value = selectedType;
     }
-    const activeTypeBtn = document.querySelector('.pattern-type-btn.active');
-    const selectedType = activeTypeBtn ? activeTypeBtn.dataset.type : 'all';
 
     if (selectedType !== 'all') {
         insights = insights.filter(i => i.type === selectedType);
@@ -12877,7 +12747,7 @@ function renderPatternsPanel() {
                     <span class="pattern-type-badge">${extremeLabel} · ${typeBadge}</span>
                 </div>
                 <div class="pattern-stat">${pattern.wins}-${pattern.losses}${pushText}</div>
-                <div class="pattern-percentage ${sentimentClass}">${pattern.percentage}%</div>
+                <div class="pattern-percentage ${sentimentClass}">${formatPercent(recordPercentage(pattern))}</div>
                 <div class="pattern-headline">${pattern.headline}</div>
                 <div class="pattern-sample">${pattern.total} games</div>
             </div>
@@ -12890,19 +12760,11 @@ function renderPatternsPanel() {
  */
 function setupPatternFilters() {
     const pickerFilter = document.getElementById('patterns-picker-filter');
-    const typeButtons = document.querySelectorAll('.pattern-type-btn');
-
     if (pickerFilter) {
         pickerFilter.addEventListener('change', renderPatternsPanel);
     }
-
-    typeButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            typeButtons.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderPatternsPanel();
-        });
-    });
+    document.getElementById('patterns-type-filter')
+        ?.addEventListener('change', renderPatternsPanel);
 }
 
 /**
@@ -13242,7 +13104,7 @@ function renderPickerCard(picker, index, isCompact = false) {
     // Playoff-specific stats breakdown
     const playoffStatsHtml = `
         <div class="stat-row">
-            <span class="stat-label">Line (ATS)</span>
+            <span class="stat-label">Line Picks</span>
             <span class="stat-value">${picker.lineRecord || '-'}</span>
         </div>
         <div class="stat-row">
@@ -13475,7 +13337,7 @@ function renderAsIsGroupTable(record, inPlay = null) {
             <td class="as-is-wide">${record.wins}</td>
             <td class="as-is-wide">${record.losses}</td>
             <td class="as-is-wide">${record.pushes}</td>
-            <td class="as-is-narrow"><div class="as-is-group-record">${asIsRecordText(record)}</div></td>
+            <td class="as-is-narrow"><div class="as-is-group-record"><span>${asIsRecordText(record)}</span></div></td>
             <td class="${pctCellClass(record.percentage)}">${asIsPctHtml(record.percentage)}</td>
             <td></td>
             <td class="as-is-wide">${record.totalPicks}</td>
@@ -13560,7 +13422,7 @@ function renderStandingsTable(stats, {
                 <th>Win</th>
                 <th>Loss</th>
                 <th>Push</th>
-                <th>%</th>
+                <th>Win %</th>
                 <th>Total</th>
             </tr>
         `;
@@ -13568,17 +13430,16 @@ function renderStandingsTable(stats, {
             tbody.innerHTML = '<tr><td colspan="6" class="no-data">No weeks played yet</td></tr>';
             return;
         }
+        const places = rankStandings(stats);
         tbody.innerHTML = sorted.map((picker, index) => {
-            const pct = typeof picker.percentage === 'number'
-                ? picker.percentage.toFixed(2) + '%' : '-';
             const pushOrDraw = category === 'winner' ? picker.draws || 0 : picker.pushes || 0;
             return `
                 <tr class="${index === 0 ? 'leader' : ''}" data-picker="${picker.name}">
-                    <td class="picker-name">${picker.name}</td>
+                    <td class="picker-name"><span class="table-place">${places[picker.name]}</span>${picker.name}</td>
                     <td>${picker.wins || 0}</td>
                     <td>${picker.losses || 0}</td>
                     <td>${pushOrDraw}</td>
-                    <td class="${pctCellClass(picker.percentage)}">${pct}</td>
+                    <td class="${pctCellClass(picker.percentage)}">${formatPercent(picker.percentage)}</td>
                     <td>${picker.totalPicks || 0}</td>
                 </tr>
             `;
@@ -13668,7 +13529,7 @@ function renderStandingsTable(stats, {
                 <th>L</th>
                 <th>P</th>
                 <th>%</th>
-                <th>Line (ATS)</th>
+                <th>Line Picks</th>
                 <th>Straight Up</th>
                 <th>Over/Under</th>
             </tr>
@@ -13707,14 +13568,15 @@ function renderStandingsTable(stats, {
             <th>Win</th>
             <th>Loss</th>
             <th>Push</th>
-            <th>%</th>
+            <th>Win %</th>
             <th>Total</th>
-            <th>Last 3-Wk</th>
+            <th>Last 3 Wks</th>
             <th>Best Week</th>
-            <th>Year Chg</th>
+            <th>vs ${CURRENT_SEASON - 1}</th>
         </tr>
     `;
 
+    const places = rankStandings(stats);
     tbody.innerHTML = sorted.map((picker, index) => {
         const yearChange = picker.yearChange || '';
         let yearChangeClass = '';
@@ -13729,7 +13591,7 @@ function renderStandingsTable(stats, {
         // workbook never produced the value so nothing covered it before.
 
         // Format percentages
-        const pct = typeof picker.percentage === 'number' ? picker.percentage.toFixed(2) + '%' : picker.percentage || '-';
+        const pct = formatPercent(picker.percentage);
         const last3Wk = formatPercent(picker.last3WeekPct);
         const pctClass = pctCellClass(picker.percentage);
 
@@ -13738,7 +13600,7 @@ function renderStandingsTable(stats, {
 
         return `
             <tr class="${index === 0 ? 'leader' : ''}">
-                <td class="picker-name">${picker.name}</td>
+                <td class="picker-name"><span class="table-place">${places[picker.name]}</span>${picker.name}</td>
                 <td>${picker.wins || 0}</td>
                 <td>${picker.losses || 0}</td>
                 <td>${pushOrDraw}</td>
@@ -16370,34 +16232,20 @@ function renderGames() {
 
     updateBlazinProgress();
 
-    let weekGames = getGamesForWeekAndSeason(currentWeek, currentSeason);
+    const weekGames = getGamesForWeekAndSeason(currentWeek, currentSeason);
     const pickerPicks = getPickerPicksForWeek(currentWeek, currentPicker);
     // For historical seasons, all weeks are historical; for current season, check against CURRENT_NFL_WEEK
     const isHistoricalWeek = isHistoricalSeason() || currentWeek < CURRENT_NFL_WEEK;
 
-    // Apply filter
-    if (currentGameFilter !== 'all') {
-        weekGames = weekGames.filter(game => {
-            const liveData = getLiveGameStatus(game);
-            const isFinal = (liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed)) || isHistoricalWeek;
-            if (currentGameFilter === 'completed') return isFinal;
-            if (currentGameFilter === 'upcoming') return !isFinal;
-            return true;
-        });
-    }
-
     if (weekGames.length === 0) {
-        const filterMessage = currentGameFilter === 'all' ? '' : ` (${currentGameFilter})`;
         const isPlayoff = isPlayoffWeek(currentWeek);
         const weekName = isPlayoff ? getWeekDisplayName(currentWeek) : `Week ${getWeekDisplayName(currentWeek)}`;
-        const subtitle = currentGameFilter !== 'all'
-            ? 'Try changing the filter above.'
-            : (isPlayoff ? 'Playoff games will appear once the schedule is available.' : 'Game data can be added to NFL_GAMES_BY_WEEK in app.js');
+        const subtitle = isPlayoff ? 'Playoff games will appear once the schedule is available.' : 'Game data can be added to NFL_GAMES_BY_WEEK in app.js';
         gamesListHtml = null;
         gamesListView = null;
         gamesList.innerHTML = `
             <div class="no-games-message">
-                <p>No games${filterMessage} for ${weekName}.</p>
+                <p>No games for ${weekName}.</p>
                 <p class="no-games-subtitle">${subtitle}</p>
             </div>
         `;
@@ -16671,7 +16519,7 @@ function renderGames() {
     // its slide-in, so the whole list blinked three or so times on opening.
     // A list that would come out the same is left alone, and only a new week
     // or picker slides in; a redraw of the same one swaps in place.
-    const view = `${currentSeason}|${currentWeek}|${currentPicker}|${currentGameFilter}`;
+    const view = `${currentSeason}|${currentWeek}|${currentPicker}`;
     if (cardsHtml !== gamesListHtml) {
         gamesList.classList.toggle('settled', view === gamesListView);
         gamesList.innerHTML = cardsHtml;
@@ -17005,7 +16853,7 @@ function handlePickSelect(e) {
     updateFreezeControls();
 
     // Update scoring summary
-    renderScoringSummary();
+    renderSuperBowlSummary();
 }
 
 /**
@@ -17193,7 +17041,7 @@ function handleOUSelect(e) {
     updateFreezeControls();
 
     // Update scoring summary
-    renderScoringSummary();
+    renderSuperBowlSummary();
 }
 
 /**
@@ -17675,170 +17523,19 @@ function calculateATSWinnerFrom(spread, favorite, result) {
 }
 
 /**
- * Render scoring summary table - Simple per-player summary
- * For Super Bowl week (22), shows picks summary instead of scoring summary
+ * What everyone picked, under Make Picks in Super Bowl week. Every other week
+ * had a scoring summary there until the owner had it removed (December 2026):
+ * the Standings tab shows any one week's records.
  */
-function renderScoringSummary() {
+function renderSuperBowlSummary() {
+    const isSuperBowl = currentWeek === LAST_PLAYOFF_WEEK;
+    document.getElementById('super-bowl-summary')?.classList.toggle('hidden', !isSuperBowl);
     const scoringTable = document.getElementById('scoring-table');
-    if (!scoringTable) return;
-
-    const weekGames = getGamesForWeekAndSeason(currentWeek, currentSeason);
-    const weekResults = getResultsForWeekAndSeason(currentWeek, currentSeason);
-    const seasonPicks = getPicksForWeekAndSeason(currentWeek, currentSeason);
-    const weekPicks = seasonPicks || {};
-    const cachedWeek = weeklyPicksCache[currentWeek];
-
-    // Update the summary header
-    const summaryHeader = document.querySelector('.scoring-summary h3');
-    const isSuperBowl = currentWeek === 22;
-
-    if (summaryHeader) {
-        const weekLabel = isPlayoffWeek(currentWeek) ? getWeekDisplayName(currentWeek) : `Week ${getWeekDisplayName(currentWeek)}`;
-        summaryHeader.textContent = isSuperBowl ? `${weekLabel} Picks Summary` : `${weekLabel} Scoring Summary`;
-    }
-
-    const isPlayoff = isPlayoffWeek(currentWeek);
-
-    // Super Bowl week: Show picks summary instead of scoring summary
-    if (isSuperBowl) {
-        renderSuperBowlPicksSummary(scoringTable, weekGames, weekPicks, cachedWeek);
-        return;
-    }
-
-    if (weekGames.length === 0) {
-        scoringTable.innerHTML = '<tbody><tr><td colspan="4" class="no-games-message">No games data available for this week.</td></tr></tbody>';
-        return;
-    }
-
-    // Calculate stats for each picker
-    const stats = {};
-    PICKERS.forEach(picker => {
-        stats[picker] = {
-            lineWins: 0, lineLosses: 0, linePushes: 0,
-            suWins: 0, suLosses: 0,
-            blazinWins: 0, blazinLosses: 0, blazinPushes: 0,
-            ouWins: 0, ouLosses: 0, ouPushes: 0
-        };
-
-        const pickerPicks = weekPicks[picker] || {};
-        const cachedPicks = cachedWeek?.picks?.[picker] || {};
-
-        weekGames.forEach(game => {
-            const gamePicks = getPicksForGame(pickerPicks, game);
-            const cachedGamePicks = getPicksForGame(cachedPicks, game);
-
-            // Get result from historical data or live scores
-            let result = weekResults[game.id];
-            if (!result) {
-                // Try to get result from live scores for completed games
-                const liveData = getLiveGameStatus(game);
-                if (liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed)) {
-                    result = {
-                        winner: winnerFromScore(liveData.awayScore, liveData.homeScore),
-                        homeScore: liveData.homeScore,
-                        awayScore: liveData.awayScore
-                    };
-                }
-            }
-
-            if (!result) return;
-
-            // Honour a frozen line, same as the standings and the card.
-            const summaryPick = { ...cachedGamePicks, ...gamePicks };
-            const atsWinner = atsWinnerForPick(game, summaryPick, result);
-            const isBlazin = gamePicks.blazin || cachedGamePicks.blazin;
-
-            // Line pick result
-            // No usable line yet means unscored, not a loss.
-            const linePick = gamePicks.line || cachedGamePicks.line;
-            if (linePick && atsWinner) {
-                if (atsWinner === 'push') {
-                    stats[picker].linePushes++;
-                    if (isBlazin) stats[picker].blazinPushes++;
-                } else if (linePick === atsWinner) {
-                    stats[picker].lineWins++;
-                    if (isBlazin) stats[picker].blazinWins++;
-                } else {
-                    stats[picker].lineLosses++;
-                    if (isBlazin) stats[picker].blazinLosses++;
-                }
-            }
-
-            // Straight up result
-            // A tie is a push, and this table has no straight-up pushes column.
-            const winnerPick = gamePicks.winner || cachedGamePicks.winner;
-            const straightUp = straightUpOutcome(winnerPick, result);
-            if (straightUp === 'wins') stats[picker].suWins++;
-            else if (straightUp === 'losses') stats[picker].suLosses++;
-
-            // Over/Under result (playoffs only)
-            if (isPlayoff) {
-                const ouPick = gamePicks.overUnder || cachedGamePicks.overUnder;
-                const ouLine = lineForPick(game, summaryPick).overUnder
-                    || gamePicks.totalLine || cachedGamePicks.totalLine;
-                if (ouPick && ouLine > 0) {
-                    const totalScore = (result.awayScore || 0) + (result.homeScore || 0);
-                    const ouResult = totalScore > ouLine ? 'over' : (totalScore < ouLine ? 'under' : 'push');
-                    if (ouResult === 'push') {
-                        stats[picker].ouPushes++;
-                    } else if (ouPick === ouResult) {
-                        stats[picker].ouWins++;
-                    } else {
-                        stats[picker].ouLosses++;
-                    }
-                }
-            }
-        });
-    });
-
-    // Build simple table
-    // Check if there are results from historical data or any completed live games
-    const hasLiveResults = weekGames.some(game => {
-        const liveData = getLiveGameStatus(game);
-        return liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed);
-    });
-    const hasResults = Object.keys(weekResults).length > 0 || hasLiveResults;
-
-    let headerHtml = `
-        <thead>
-            <tr>
-                <th>Picker</th>
-                <th>Line (ATS)</th>
-                <th>Straight Up</th>
-                <th>${isPlayoff ? 'Over/Under' : "Blazin' 5"}</th>
-            </tr>
-        </thead>
-    `;
-
-    let bodyHtml = '<tbody>';
-    PICKERS.forEach(picker => {
-        const s = stats[picker];
-        const linePush = s.linePushes > 0 ? `-${s.linePushes}` : '';
-        const blazinPush = s.blazinPushes > 0 ? `-${s.blazinPushes}` : '';
-        const blazinTotal = s.blazinWins + s.blazinLosses + s.blazinPushes;
-        const ouPush = s.ouPushes > 0 ? `-${s.ouPushes}` : '';
-        const ouTotal = s.ouWins + s.ouLosses + s.ouPushes;
-
-        // Fourth column: O/U for playoffs, Blazin' 5 for regular season
-        const fourthCol = isPlayoff
-            ? (hasResults && ouTotal > 0 ? `${s.ouWins}-${s.ouLosses}${ouPush}` : '-')
-            : (hasResults && blazinTotal > 0 ? `${s.blazinWins}-${s.blazinLosses}${blazinPush}` : '-');
-
-        bodyHtml += `
-            <tr>
-                <td class="picker-name-cell">
-                    <span class="picker-color color-${picker.toLowerCase()}"></span>
-                    ${picker}
-                </td>
-                <td class="stat-cell">${hasResults ? `${s.lineWins}-${s.lineLosses}${linePush}` : '-'}</td>
-                <td class="stat-cell">${hasResults ? `${s.suWins}-${s.suLosses}` : '-'}</td>
-                <td class="stat-cell">${fourthCol}</td>
-            </tr>
-        `;
-    });
-    bodyHtml += '</tbody>';
-
-    scoringTable.innerHTML = headerHtml + bodyHtml;
+    if (!isSuperBowl || !scoringTable) return;
+    renderSuperBowlPicksSummary(scoringTable,
+        getGamesForWeekAndSeason(currentWeek, currentSeason),
+        getPicksForWeekAndSeason(currentWeek, currentSeason) || {},
+        weeklyPicksCache[currentWeek]);
 }
 
 /**
@@ -17856,7 +17553,7 @@ function renderSuperBowlPicksSummary(scoringTable, weekGames, weekPicks, cachedW
         <thead>
             <tr>
                 <th>Picker</th>
-                <th>ATS Pick</th>
+                <th>Line Pick</th>
                 <th>Winner</th>
                 <th>Over/Under</th>
             </tr>
@@ -17966,7 +17663,7 @@ function clearCurrentPickerPicks() {
 
             savePicksToStorage(false, false, currentWeek, currentPicker, clearedKeys);
             renderGames();
-            renderScoringSummary();
+            renderSuperBowlSummary();
 
             // Show undo toast with 5 second window
             showUndoToast('Picks cleared', () => {
@@ -17987,7 +17684,7 @@ function clearCurrentPickerPicks() {
                 // another week or picker.
                 savePicksToStorage(false, false, savedWeek, savedPicker, clearedKeys);
                 renderGames();
-                renderScoringSummary();
+                renderSuperBowlSummary();
             });
         }
     );
@@ -18003,7 +17700,7 @@ function resetAllPicks() {
         });
         savePicksToStorage();
         renderGames();
-        renderScoringSummary();
+        renderSuperBowlSummary();
     }
 }
 
@@ -19585,51 +19282,6 @@ function hideErrorState() {
     }
 }
 
-// Current game filter
-let currentGameFilter = 'all';
-
-/**
- * Setup game filters
- */
-function setupGameFilters() {
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const filter = btn.dataset.filter;
-            currentGameFilter = filter;
-
-            // Update active state
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            // Re-render games with filter
-            renderGames();
-        });
-    });
-}
-
-/**
- * Setup week navigation buttons
- */
-function setupWeekNavigation() {
-    const prevBtn = document.getElementById('prev-week-btn');
-    const nextBtn = document.getElementById('next-week-btn');
-
-    prevBtn?.addEventListener('click', () => {
-        if (currentWeek > 1) {
-            setCurrentWeek(currentWeek - 1);
-        }
-    });
-
-    nextBtn?.addEventListener('click', () => {
-        const maxWeek = getMaxNavigableWeek();
-        if (currentWeek < maxWeek) {
-            setCurrentWeek(currentWeek + 1);
-        }
-    });
-
-    updateWeekNavButtons();
-}
-
 /**
  * Get the maximum week that can be navigated to
  * This is either CURRENT_NFL_WEEK or the next week if all current games are complete
@@ -19646,18 +19298,6 @@ function getMaxNavigableWeek() {
 }
 
 /**
- * Update week navigation button states
- */
-function updateWeekNavButtons() {
-    const prevBtn = document.getElementById('prev-week-btn');
-    const nextBtn = document.getElementById('next-week-btn');
-    const maxWeek = getMaxNavigableWeek();
-
-    if (prevBtn) prevBtn.disabled = currentWeek <= 1;
-    if (nextBtn) nextBtn.disabled = currentWeek >= maxWeek;
-}
-
-/**
  * Update week UI after navigation
  */
 function updateWeekUI() {
@@ -19665,13 +19305,10 @@ function updateWeekUI() {
     if (weekDropdown) weekDropdown.value = currentWeek;
 
     const picksWeekNum = document.getElementById('picks-week-num');
-    const scoringWeekNum = document.getElementById('scoring-week-num');
     if (picksWeekNum) picksWeekNum.textContent = getWeekTitle(currentWeek, 'Picks');
-    if (scoringWeekNum) scoringWeekNum.textContent = getWeekTitle(currentWeek, 'Scoring Summary');
 
-    updateWeekNavButtons();
     renderGames();
-    renderScoringSummary();
+    renderSuperBowlSummary();
 }
 
 /**
@@ -19896,7 +19533,7 @@ function importPicks(file) {
                 });
                 savePicksToStorage();
                 renderGames();
-                renderScoringSummary();
+                renderSuperBowlSummary();
                 showToast('Picks imported successfully');
             } else {
                 showToast('Invalid file format');
@@ -20084,7 +19721,7 @@ function setupPullToRefresh() {
             // Refresh live scores
             await fetchLiveScores();
             renderGames();
-            renderScoringSummary();
+            renderSuperBowlSummary();
 
             // Show success briefly
             if (textEl) textEl.textContent = 'Updated!';

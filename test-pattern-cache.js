@@ -103,25 +103,16 @@ function el(classes = []) {
     };
 }
 
-function patternsDom({ primetimeActive = false, picker = 'all' } = {}) {
-    const buttons = {
-        all: Object.assign(el(primetimeActive ? [] : ['active']), { dataset: { type: 'all' } }),
-        team: Object.assign(el(), { dataset: { type: 'team' } }),
-        primetime: Object.assign(el(primetimeActive ? ['active'] : []), { dataset: { type: 'primetime' } })
-    };
+function patternsDom({ type = 'all', picker = 'all' } = {}) {
+    const types = Object.assign(el(), { value: type });
     const grid = el();
     const filter = Object.assign(el(), { value: picker });
     return {
-        buttons, grid,
+        types, grid,
         dom: {
-            byId: { 'patterns-grid': grid, 'patterns-picker-filter': filter },
-            query: sel => {
-                const m = sel.match(/data-type="(\w+)"/);
-                if (m) return buttons[m[1]];
-                if (sel === '.pattern-type-btn.active') return Object.values(buttons).find(b => b.classList.contains('active'));
-                return null;
-            },
-            queryAll: () => Object.values(buttons)
+            byId: { 'patterns-grid': grid, 'patterns-picker-filter': filter, 'patterns-type-filter': types },
+            query: () => null,
+            queryAll: () => []
         }
     };
 }
@@ -138,38 +129,37 @@ function loadPrimetime(api) {
     api.setPicks(picks);
 }
 
-check('no primetime pattern yet: the Primetime button is hidden', () => {
-    const { dom, buttons } = patternsDom();
+check('no primetime pattern yet: Primetime is not offered', () => {
+    const { dom, types } = patternsDom();
     const api = makeEnv(dom);
     loadSeason(api);                        // Sunday games only
     api.renderPatternsPanel();
-    assert.strictEqual(buttons.primetime.classList.contains('hidden'), true);
-    assert.strictEqual(buttons.team.classList.contains('hidden'), false, 'Teams is left alone');
+    assert.doesNotMatch(types.innerHTML, /primetime/);
+    assert.match(types.innerHTML, /team/, 'Teams is left alone');
 });
 
 check('once there is one, it appears', () => {
-    const { dom, buttons } = patternsDom();
+    const { dom, types } = patternsDom();
     const api = makeEnv(dom);
     loadPrimetime(api);
     api.renderPatternsPanel();
-    assert.strictEqual(buttons.primetime.classList.contains('hidden'), false);
+    assert.match(types.innerHTML, /primetime/);
 });
 
 check('it follows the picker filter', () => {
-    const { dom, buttons } = patternsDom({ picker: 'Sean' });
+    const { dom, types } = patternsDom({ picker: 'Sean' });
     const api = makeEnv(dom);
     loadPrimetime(api);                     // the pattern is Stephen's
     api.renderPatternsPanel();
-    assert.strictEqual(buttons.primetime.classList.contains('hidden'), true);
+    assert.doesNotMatch(types.innerHTML, /primetime/);
 });
 
 check('hidden while selected, the filter goes back to All', () => {
-    const { dom, buttons, grid } = patternsDom({ primetimeActive: true });
+    const { dom, types, grid } = patternsDom({ type: 'primetime' });
     const api = makeEnv(dom);
     loadSeason(api);
     api.renderPatternsPanel();
-    assert.strictEqual(buttons.primetime.classList.contains('active'), false);
-    assert.strictEqual(buttons.all.classList.contains('active'), true);
+    assert.strictEqual(types.value, 'all');
     assert.ok(/Chiefs/.test(grid.innerHTML), 'showing every pattern, not an empty panel');
 });
 

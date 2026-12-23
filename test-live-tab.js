@@ -1363,7 +1363,7 @@ check('every tab that shows data is covered by the one redraw path', () => {
     // load forgot the Live tab, and the score poll forgot Standings, so a
     // game going final left the standings where they were.
     const src = APP.match(/function renderActiveTab\(\)[\s\S]*?\n\}/)[0];
-    ['renderGames', 'renderScoringSummary', 'renderDashboard', 'renderLiveTab']
+    ['renderGames', 'renderSuperBowlSummary', 'renderDashboard', 'renderLiveTab']
         .forEach(fn => assert.ok(src.includes(fn + '('), fn + ' is redrawn'));
 });
 
@@ -1569,16 +1569,14 @@ check('This Week counts this week alone, with games in progress as they stand', 
     assert.deepStrictEqual(cells(stephenRow(api)).slice(0, 3), ['0', '1', '0'], 'only the live week-2 loss');
 });
 
-check('no title repeats the buttons: "As It Stands" carries the period pills', () => {
-    // December 2026: a "Blazin' 5 - Season to Date" title sat between the
-    // sub-tab strip and the period pills, saying only what they said.
+check('the page has the shared top: title, one switch, the period a dropdown', () => {
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    const top = html.slice(html.indexOf('id="live-subtabs"'), html.indexOf('id="provisional-overlay"'));
+    assert.match(top, /class="page-title">Live Standings</);
+    assert.strictEqual(top.split('class="subtab-track"').length - 1, 1, 'one switch');
+    assert.match(top, /id="live-scope-select"[\s\S]*value="season"[\s\S]*value="week"/);
     const live = html.slice(html.indexOf('id="live-section"'), html.indexOf('id="live-blazin-games"'));
-    assert.ok(!live.includes('live-title'), 'no repeating title');
-    const head = live.slice(live.indexOf('live-table-head'), live.indexOf('standings-table-container'));
-    assert.match(head, /section-header-title">As It Stands</);
-    assert.match(head, /data-live-scope="season"/, 'the period pills sit on the heading');
-    assert.match(head, /data-live-scope="week"/);
+    assert.ok(!/scope-toggle|section-header-title/.test(live), 'nothing between the top and the table');
     // December 2026: no line under the tables repeating what they count.
     assert.ok(!live.includes('as-is-note'), 'no note under the tables');
 });
