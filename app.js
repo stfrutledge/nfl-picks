@@ -13306,13 +13306,6 @@ function asIsRecordText(record) {
     return `${record.wins || 0}-${record.losses || 0}${record.pushes ? `-${record.pushes}` : ''}`;
 }
 
-/** The win %, to two places on a desktop and one on a phone, where it has to fit. */
-function asIsPctHtml(percentage) {
-    if (typeof percentage !== 'number') return '-';
-    return `<span class="as-is-wide">${percentage.toFixed(2)}%</span>`
-        + `<span class="as-is-narrow">${percentage.toFixed(1)}%</span>`;
-}
-
 /**
  * The Group line: a table of its own under the as-is table, with no header,
  * holding the five pickers added together over the table's weeks
@@ -13340,7 +13333,7 @@ function renderAsIsGroupTable(record, inPlay = null) {
             <td class="as-is-wide">${record.losses}</td>
             <td class="as-is-wide">${record.pushes}</td>
             <td class="as-is-narrow"><div class="as-is-group-record"><span>${asIsRecordText(record)}</span></div></td>
-            <td class="${pctCellClass(record.percentage)}">${asIsPctHtml(record.percentage)}</td>
+            <td class="${pctCellClass(record.percentage)}">${formatPercent(record.percentage)}</td>
             <td></td>
             <td class="as-is-wide">${record.totalPicks}</td>
         </tr>
@@ -13493,7 +13486,7 @@ function renderStandingsTable(stats, {
                     <td class="as-is-wide">${picker.losses || 0}</td>
                     <td class="as-is-wide">${picker.pushes || 0}</td>
                     <td class="as-is-narrow">${asIsRecordText(picker)}</td>
-                    <td class="${pctCellClass(picker.percentage)}">${asIsPctHtml(picker.percentage)}</td>
+                    <td class="${pctCellClass(picker.percentage)}">${formatPercent(picker.percentage)}</td>
                     <td class="games-back">${gamesBack(sorted[0], picker) ?? '-'}</td>
                     <td class="as-is-wide">${picker.totalPicks || 0}</td>
                 </tr>

@@ -8,7 +8,7 @@
         "Make Picks: fewer buttons. The All Games / Upcoming / Completed filter and the arrows beside the week and picker are gone, and so is the weekly Scoring Summary (Standings > Show has any week's records). Line and winner picks are now laid out the same way on a computer as on a phone.",
         "Standings: one Show dropdown now picks the season, a single week or a range of weeks.",
         "History: one switch now changes the whole page - the table, the net wins chart and the records - and the Record Book follows the seasons you choose.",
-        "Live: the title, the switch and a Show dropdown (Season to Date or This Week) are now on one line.",
+        "Live: the title, the switch and a Show dropdown (Season to Date or This Week) are now on one line, and win % shows one decimal like the other pages.",
         "Live on a phone: the Group record now sits under its column.",
         "Guess the Lines: the games have light headers instead of black ones, and the banner's switch and Guessing as dropdown match the other pages.",
         "Switches inside a card are now light, and \"ATS\" now reads \"Line Picks\" everywhere except on the pick cards.",
