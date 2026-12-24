@@ -162,14 +162,26 @@ body {
     background: var(--bg-secondary);
     color: var(--text-primary);
     min-height: 100vh;
+    min-height: 100dvh;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
 }
 
+/* At least a screen tall, with main taking up the slack, so the footer sits at
+   the bottom of a short page. dvh is the height a phone's browser actually
+   shows; 100vh, for older ones, runs under its toolbar. */
 .container {
+    display: flex;
+    flex-direction: column;
     width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
     padding: 0;
+}
+
+.container > main {
+    flex: 1 0 auto;
 }
 
 /* Header - NFL Style */
@@ -5597,6 +5609,7 @@ footer a:hover {
     }
 
     .container {
+        display: block;
         max-width: 100%;
     }
 

@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-24",
+      "items": [
+        "Fixed: on a page with little on it, the black footer now sits at the bottom of the screen instead of partway up."
+      ]
+    },
+    {
       "date": "2026-12-23",
       "items": [
         "Every page now has the same layout: the title on the left and its switch and dropdowns on the right. On a phone, each page has one switch under the title and the other choices are plain dropdowns.",
