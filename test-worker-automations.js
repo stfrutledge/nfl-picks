@@ -708,6 +708,75 @@ const TUE_MORNING = Date.parse('2026-10-13T08:00:00Z');
         assert.strictEqual(sent.length, 0);
     });
 
+    section('Playoff weeks go by the site’s number, not ESPN’s');
+    // ESPN starts the playoffs again at week 1. Until December 2026 that was
+    // used as it stood, so the wild card reminder read week 1's picks.
+
+    const WC_PRE = ['pre', 'pre', 'pre', 'pre', 'pre', 'pre'];
+    const playoffBoard = week => {
+        const board = scoreboard(WC_PRE);
+        board.season.type = 3;
+        board.week.number = week;
+        return board;
+    };
+    const EVERYONE = ['Daniel', 'Dylan', 'Jason', 'Sean', 'Stephen'];
+    const allPicked = () => Object.fromEntries(EVERYONE.map(p =>
+        [p, Object.fromEntries(KEYS.map(k => [k, plain('home')]))]));
+    const OPENER = Date.parse('2026-10-08T11:00:00Z');
+
+    await check('wild card picks that are in are not chased', async () => {
+        world.board = playoffBoard(1);
+        world.picks = {};
+        world.earlierPicks = { '2026_1': {}, '2026_19': allPicked() };
+        await tick(OPENER);
+        await tick(T.sun - 3 * 60 * 60 * 1000);
+        assert.strictEqual(sent.length, 0);
+    });
+
+    await check('only the picker missing one is named, under week 19', async () => {
+        world.board = playoffBoard(1);
+        const picks = allPicked();
+        delete picks.Sean.bills_chiefs;
+        world.earlierPicks = { '2026_1': allPicked(), '2026_19': picks };
+        await tick(OPENER);
+        assert.strictEqual(sent.length, 1);
+        assert.strictEqual(sent[0].data.id, 'reminder-2026-19-first');
+        assert.strictEqual(sent[0].data.week, '19', 'a tap opens the right week');
+        assert.deepStrictEqual(Object.keys(JSON.parse(sent[0].data.personal)), ['Sean']);
+    });
+
+    await check('the Super Bowl is week 22', async () => {
+        world.board = playoffBoard(5);
+        world.earlierPicks = { '2026_22': {} };
+        await tick(OPENER);
+        assert.strictEqual(sent[0].data.id, 'reminder-2026-22-first');
+    });
+
+    await check('a held playoff reminder is re-checked by the same number', async () => {
+        world.board = playoffBoard(1);
+        const r = await reminderCheck('id=reminder-2026-19-first&picker=Sean', T.thu - 60 * 60 * 1000);
+        assert.strictEqual(r.body.remind, true);
+        const old = await reminderCheck('id=reminder-2026-1-first&picker=Sean', T.thu - 60 * 60 * 1000);
+        assert.strictEqual(old.body.remind, false);
+    });
+
+    await check('the Pro Bowl and preseason remind nobody', async () => {
+        world.board = playoffBoard(4);
+        await tick(OPENER);
+        world.board = scoreboard(WC_PRE);
+        world.board.season.type = 1;
+        await tick(OPENER);
+        assert.strictEqual(sent.length, 0);
+        assert.deepStrictEqual(sentKeys(), [], 'and nothing is marked sent, so the real week still goes out');
+    });
+
+    await check('the admin’s preview names the round', async () => {
+        world.board = playoffBoard(1);
+        world.earlierPicks = { '2026_19': allPicked() };
+        const r = await preview('pick_reminders');
+        assert.strictEqual(r.json.note, "Everyone's Wild Card picks are in.");
+    });
+
     await check('a preview still needs the admin key', async () => {
         const r = await preview('blazin_results', 'Bearer wrong');
         assert.strictEqual(r.status, 401);

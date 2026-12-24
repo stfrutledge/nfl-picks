@@ -25,11 +25,12 @@ function makeNode(id) {
     };
 }
 
-function load(bridge) {
+function load(bridge, { saved = {}, systemDark = false } = {}) {
     const nodes = {};
     const node = id => nodes[id] || (nodes[id] = makeNode(id));
     const body = makeNode('body');
-    const store = new Map();
+    const store = new Map(Object.entries(saved));
+    const attrs = {};
     const env = {
         localStorage: {
             getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)),
@@ -39,12 +40,15 @@ function load(bridge) {
             addEventListener() {}, getElementById: node, querySelector: () => null, querySelectorAll: () => [],
             createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, setAttribute() {} }),
             head: { appendChild() {} }, body,
-            documentElement: { setAttribute() {}, classList: { add() {}, remove() {} } }
+            documentElement: {
+                setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] ?? null,
+                removeAttribute: k => { delete attrs[k]; }, classList: { add() {}, remove() {} }
+            }
         },
         navigator: {}, fetch: async () => { throw new Error('no fetch'); },
         console: { log() {}, warn() {}, error() {}, info() {} },
         performance: { now: () => 0 }, alert() {}, confirm: () => false, addEventListener() {},
-        matchMedia: () => ({ matches: false, addEventListener() {} })
+        matchMedia: () => ({ matches: systemDark, addEventListener() {} }), scrollTo() {}
     };
     env.window = env;
     if (bridge) env.NFLPicksApp = bridge;
@@ -52,7 +56,10 @@ function load(bridge) {
     const src = fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8')
         + '\nconst HISTORICAL_DATA_SEASON=2026,HISTORICAL_GAMES={},HISTORICAL_RESULTS={},HISTORICAL_PICKS={};\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
-        + `;return { setupAppSettingsButton, runAppAdminAction, appAdminInfo, appAlwaysShows, NFL_GAMES_BY_WEEK,
+        // Which tab is opened is what is tested; drawing it needs a real page.
+        + `;setActiveCategory = c => { currentCategory = c; };
+        return { setupAppSettingsButton, runAppAdminAction, appAdminInfo, appAlwaysShows, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
+            applyTheme, appThemeChanged, appOpeningTab, applyDefaultTab, __tab: () => currentCategory,
             displayGameTime, displayGameDay, cardKickoffLabel, detailsKickoff,
             __setState: s => { if ('allPicks' in s) allPicks = s.allPicks; if ('currentWeek' in s) currentWeek = s.currentWeek; } };`;
     const api = new Function('window', 'document', 'localStorage', 'navigator', 'fetch', 'console',
@@ -60,7 +67,7 @@ function load(bridge) {
         env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia,
         fixedClock('2026-10-07T16:00:00Z'));
-    return { api, node, body };
+    return { api, node, body, store, isDark: () => attrs['data-theme'] === 'dark' };
 }
 
 let failures = 0, total = 0;
@@ -221,6 +228,86 @@ check('each setting is read on its own', () => {
 check('a bridge that throws keeps the schedule', () => {
     const { api } = load({ alwaysShowLive: () => { throw new Error('gone'); } });
     assert.strictEqual(api.appAlwaysShows('alwaysShowLive'), false);
+});
+
+section('Theme (Settings > Theme, app 1.22+)');
+
+check('a browser: the saved theme, else the device', () => {
+    for (const [theme, systemDark, dark] of [['dark', false, true], ['light', true, false], [null, true, true], [null, false, false]]) {
+        const page = load(null, { saved: theme ? { theme } : {}, systemDark });
+        page.api.applyTheme();
+        assert.strictEqual(page.isDark(), dark, `${theme} on a ${systemDark ? 'dark' : 'light'} device`);
+    }
+});
+
+check('the app says whether the phone is dark, not the WebView', () => {
+    const page = load({ phoneDark: () => true }, { systemDark: false });
+    page.api.applyTheme();
+    assert.strictEqual(page.isDark(), true);
+});
+
+check('System clears a saved theme and follows the phone, both ways', () => {
+    let waiting = 'system', phone = true;
+    const page = load({ phoneDark: () => phone, takeTheme: () => { const t = waiting; waiting = ''; return t; } },
+        { saved: { theme: 'light' } });
+    page.api.appThemeChanged();
+    assert.strictEqual(page.store.has('theme'), false);
+    assert.strictEqual(page.isDark(), true);
+    phone = false;
+    page.api.appThemeChanged();
+    assert.strictEqual(page.isDark(), false);
+});
+
+check("nothing chosen in Settings leaves the header toggle's theme alone", () => {
+    const page = load({ phoneDark: () => false, takeTheme: () => '' }, { saved: { theme: 'dark' } });
+    page.api.appThemeChanged();
+    assert.strictEqual(page.store.get('theme'), 'dark');
+    assert.strictEqual(page.isDark(), true);
+});
+
+section('Opening tab (Settings > Opening tab, app 1.22+)');
+
+// A 1 PM ET Sunday game still to finish, asked about mid-afternoon.
+const sundayAt = Date.parse('2026-10-11T19:00:00Z');
+function onSunday(bridge) {
+    const { api } = load(bridge);
+    api.NFL_GAMES_BY_WEEK[api.CURRENT_NFL_WEEK] = [
+        { id: 1, away: 'Rams', home: 'Seahawks', day: 'Sunday', kickoff: '2026-10-11T17:00:00Z', status: 'STATUS_SCHEDULED' }];
+    return api;
+}
+
+check('a browser, an older app and an unknown tab stay automatic', () => {
+    for (const bridge of [null, { openSettings() {} }, { openingTab: () => 'history' }]) {
+        assert.strictEqual(load(bridge).api.appOpeningTab(), 'auto');
+    }
+});
+
+check('Automatic opens on Live on a Sunday', () => {
+    const api = onSunday({ openingTab: () => 'auto' });
+    api.applyDefaultTab(sundayAt);
+    assert.strictEqual(api.__tab(), 'live');
+});
+
+check('Make Picks stays put on a Sunday, on opening and on every poll', () => {
+    const api = onSunday({ openingTab: () => 'make-picks' });
+    api.applyDefaultTab(sundayAt);
+    api.applyDefaultTab(sundayAt + 60000);
+    assert.strictEqual(api.__tab(), 'make-picks');
+});
+
+check('Standings opens on Standings', () => {
+    const api = onSunday({ openingTab: () => 'standings' });
+    api.applyDefaultTab(sundayAt);
+    assert.strictEqual(api.__tab(), 'standings');
+});
+
+check('choosing Standings with the page open does not move it', () => {
+    let tab = 'make-picks';
+    const api = onSunday({ openingTab: () => tab });
+    api.applyDefaultTab(sundayAt);
+    tab = 'standings';
+    api.applyDefaultTab(sundayAt + 60000);
+    assert.strictEqual(api.__tab(), 'make-picks');
 });
 
 (async () => {

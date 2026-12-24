@@ -3252,43 +3252,70 @@ function appAdminInfo() {
 }
 
 /**
+ * Whether the phone or computer itself is set to dark. The Android app says so
+ * itself (phoneDark, 1.22+): its WebView always answers "light" to
+ * prefers-color-scheme, because the app's own window theme is a light one.
+ */
+function deviceIsDark() {
+    try {
+        const dark = window.NFLPicksApp?.phoneDark?.();
+        if (typeof dark === 'boolean') return dark;
+    } catch { /* the media query, then */ }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/** Draw the page in the saved theme ('dark' or 'light'), or the device's own with none saved. */
+function applyTheme() {
+    const saved = localStorage.getItem('theme');
+    const dark = saved === 'dark' || (saved !== 'light' && deviceIsDark());
+    const root = document.documentElement;
+    if (dark === (root.getAttribute('data-theme') === 'dark')) return;
+    if (dark) root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+
+    // Re-render the open tab's charts with the new colours. Only the
+    // Standings tab draws the dashboard: on History it un-hid the
+    // Standings sections inside the History tab, and switching back did
+    // not hide them again (the owner's catch, December 2026).
+    if (!initialLoadComplete) return;
+    if (currentCategory === 'standings' && (dashboardData || usingComputedStandings())) {
+        renderDashboard();
+    } else if (currentCategory === 'history') {
+        renderHistoryNetChart();
+    }
+}
+
+/**
+ * The app's Settings chose a theme, or the phone switched between light and
+ * dark (1.22+). takeTheme hands over a choice once - 'system', 'light' or
+ * 'dark', else '' - so the header's toggle can still change it afterwards.
+ * The app's start script takes it instead when no page was open to be told.
+ */
+function appThemeChanged() {
+    try {
+        const theme = window.NFLPicksApp?.takeTheme?.();
+        if (theme === 'system') localStorage.removeItem('theme');
+        else if (theme === 'dark' || theme === 'light') localStorage.setItem('theme', theme);
+    } catch { /* keep the theme there is */ }
+    applyTheme();
+}
+
+/**
  * Setup dark mode toggle
  */
 function setupDarkMode() {
     const toggle = document.getElementById('dark-mode-toggle');
     if (!toggle) return;
 
-    // Load saved preference
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme();
+    // With no theme saved, an open page follows the device as it changes.
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
-    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-    }
-
-    // Toggle handler
     toggle.addEventListener('click', () => {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-        if (newTheme === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-            document.documentElement.removeAttribute('data-theme');
-        }
-
+        const newTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         localStorage.setItem('theme', newTheme);
+        applyTheme();
         showToast(newTheme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
-
-        // Re-render the open tab's charts with the new colours. Only the
-        // Standings tab draws the dashboard: on History it un-hid the
-        // Standings sections inside the History tab, and switching back did
-        // not hide them again (the owner's catch, December 2026).
-        if (currentCategory === 'standings' && (dashboardData || usingComputedStandings())) {
-            renderDashboard();
-        } else if (currentCategory === 'history') {
-            renderHistoryNetChart();
-        }
     });
 }
 
@@ -7571,6 +7598,21 @@ function isLiveWindowOpen(now = Date.now(), week = CURRENT_NFL_WEEK) {
 // the app opening one, is never overridden.
 let tabChosenByReader = false;
 let liveByDefault = false;
+let openingTabDone = false;
+
+/**
+ * The tab the app's Settings has the site open on (1.22+): 'make-picks' or
+ * 'standings', and 'auto' for the Sunday rule above. Always 'auto' in a
+ * browser and in an older app, which have no such setting.
+ */
+function appOpeningTab() {
+    try {
+        const tab = window.NFLPicksApp?.openingTab?.();
+        return tab === 'make-picks' || tab === 'standings' ? tab : 'auto';
+    } catch {
+        return 'auto';
+    }
+}
 
 /** Whether the site opens on Live now: Sunday's stretch to the week's end, or a day of two or more games. */
 function isLiveStretch(now = Date.now(), week = CURRENT_NFL_WEEK) {
@@ -7590,9 +7632,20 @@ function isLiveStretch(now = Date.now(), week = CURRENT_NFL_WEEK) {
             && (now < kickoff + LIVE_WINDOW_GAME_MS || isGameInProgress(game))));
 }
 
-/** Make Picks to Live as a stretch of games starts (isLiveStretch), and back as it ends. */
+/**
+ * Make Picks to Live as a stretch of games starts (isLiveStretch), and back as it ends.
+ * A tab chosen in the app's Settings is opened once, as the page loads, and an
+ * open page then never moves on its own.
+ */
 function applyDefaultTab(now = Date.now()) {
+    const opening = !openingTabDone;
+    openingTabDone = true;
     if (tabChosenByReader) return;
+    const chosen = appOpeningTab();
+    if (chosen !== 'auto') {
+        if (opening && currentCategory !== chosen) setActiveCategory(chosen);
+        return;
+    }
     const live = isLiveStretch(now);
     if (live && currentCategory === 'make-picks') {
         liveByDefault = true;

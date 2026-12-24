@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
             // and the scores Settings > Stream delay.
             web.evaluateJavascript("window.appTabSettingsChanged && appTabSettingsChanged()", null)
             web.evaluateJavascript("window.appStreamDelayChanged && appStreamDelayChanged()", null)
+            web.evaluateJavascript("window.appThemeChanged && appThemeChanged()", null)
             val action = result.data?.getStringExtra(SettingsActivity.EXTRA_ADMIN_ACTION)
                 ?.takeIf { it in SettingsActivity.ADMIN_ACTIONS } ?: return@registerForActivityResult
             web.evaluateJavascript("window.runAppAdminAction && runAppAdminAction('$action')", null)
@@ -126,7 +128,8 @@ class MainActivity : ComponentActivity() {
             val page = runCatching { JSONTokener(json).nextValue() as? JSONObject }.getOrNull()
             val quota = page?.optString("quota").orEmpty()
             // The site's rule: its saved toggle, else the phone's setting.
-            if (page != null) prefs.siteDark = when (page.optString("theme")) {
+            // A choice the page has not taken yet is newer than what it has saved.
+            if (page != null && !prefs.themeWaiting) prefs.siteDark = when (page.optString("theme")) {
                 "dark" -> true
                 "light" -> false
                 else -> null
@@ -301,6 +304,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The phone went light or dark (the manifest keeps the activity through it): the page may follow. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.evaluateJavascript("window.appThemeChanged && appThemeChanged()", null)
+    }
+
     override fun onDestroy() {
         // Only our own: a recreated activity may already have lent a new one.
         if (PageBridge.runScript === pageRunner) PageBridge.runScript = null
@@ -379,6 +388,22 @@ class MainActivity : ComponentActivity() {
         /** Keep the Guess Lines tab up whatever the schedule (Settings > Tabs). */
         @JavascriptInterface
         fun alwaysShowGuess(): Boolean = prefs.alwaysShowGuess
+
+        /** The tab to open on: "auto", "make-picks" or "standings" (Settings > Opening tab). */
+        @JavascriptInterface
+        fun openingTab(): String = prefs.openingTab
+
+        /** A theme just chosen in Settings, handed over once; empty when there is none. */
+        @JavascriptInterface
+        fun takeTheme(): String = prefs.takeTheme()
+
+        /**
+         * Whether the phone is in dark mode. The page cannot tell by itself: a
+         * WebView's prefers-color-scheme follows the app's theme, a light one.
+         */
+        @JavascriptInterface
+        fun phoneDark(): Boolean =
+            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
         /** Tells the page that Settings has the admin actions, so it can drop its own buttons. */
         @JavascriptInterface
@@ -478,6 +503,12 @@ class MainActivity : ComponentActivity() {
                 try {
                     var picker = NFLPicksApp.picker();
                     if (picker) localStorage.setItem('selectedPicker', picker);
+                } catch (e) {}
+                // A theme chosen in Settings while no page was open to be told.
+                try {
+                    var theme = NFLPicksApp.takeTheme();
+                    if (theme === 'system') localStorage.removeItem('theme');
+                    else if (theme) localStorage.setItem('theme', theme);
                 } catch (e) {}
                 // The async Clipboard API is not reliable in a WebView, and the
                 // site copies through it (Export All Picks, the recap).

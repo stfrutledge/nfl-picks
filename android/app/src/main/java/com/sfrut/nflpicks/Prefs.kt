@@ -20,6 +20,9 @@ const val DEV_SITE_URL = "http://localhost:8000/"
 /** Everyone's phone subscribes to this one FCM topic, so a message to it reaches the group. */
 const val GROUP_TOPIC = "group"
 
+/** What Settings > Opening tab offers; the site's appOpeningTab knows the same ids. */
+val OPENING_TABS = listOf("auto", "make-picks", "standings")
+
 /** The longest stream delay, in seconds: 10 minutes (the site's STREAM_DELAY_MAX_S). */
 const val STREAM_DELAY_MAX = 600
 
@@ -128,6 +131,37 @@ class Prefs(context: Context) {
     var alwaysShowGuess: Boolean
         get() = prefs.getBoolean("alwaysShowGuess", false)
         set(value) = prefs.edit().putBoolean("alwaysShowGuess", value).apply()
+
+    /**
+     * The tab the site opens on (Settings > Opening tab): "auto" (Make Picks,
+     * or Live on a Sunday), "make-picks" or "standings". The page asks for it
+     * once as it loads (Bridge.openingTab).
+     */
+    var openingTab: String
+        get() = prefs.getString("openingTab", null)?.takeIf { it in OPENING_TABS } ?: OPENING_TABS.first()
+        set(value) = prefs.edit().putString("openingTab", value).apply()
+
+    /**
+     * A theme chosen in Settings that the page has not taken yet: "system",
+     * "light" or "dark". The page's own saved theme stays the record, so its
+     * header toggle and Settings change the same thing.
+     */
+    val themeWaiting: Boolean
+        get() = prefs.contains("themeForPage")
+
+    /** true dark, false light, null follows the phone. */
+    fun chooseTheme(dark: Boolean?) {
+        siteDark = dark
+        val theme = when (dark) { null -> "system"; true -> "dark"; false -> "light" }
+        prefs.edit().putString("themeForPage", theme).apply()
+    }
+
+    /** Hand the waiting theme over, once; empty when there is none. */
+    fun takeTheme(): String {
+        val theme = prefs.getString("themeForPage", null) ?: return ""
+        prefs.edit().remove("themeForPage").apply()
+        return theme
+    }
 
     /** Whether Settings has already shown the system's permission prompt. */
     var askedForNotifications: Boolean

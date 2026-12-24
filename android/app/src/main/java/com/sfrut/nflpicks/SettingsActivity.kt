@@ -222,6 +222,9 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var prefs: Prefs
     private var notificationsOn by mutableStateOf(false)
 
+    /** The site's theme (null follows the phone); state, so this screen changes colour as it is chosen. */
+    private var themeDark by mutableStateOf<Boolean?>(null)
+
     /** Close Settings and have the site run one of its admin actions. */
     private fun runOnSite(action: String) {
         setResult(RESULT_OK, Intent().putExtra(EXTRA_ADMIN_ACTION, action))
@@ -234,6 +237,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        themeDark = prefs.siteDark
         refreshNotifications()
         // Draw behind the bars: the black header runs up under the status bar.
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -242,7 +246,7 @@ class SettingsActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         setContent {
             // The site's theme, not just the phone's: its toggle can override.
-            val dark = prefs.siteDark ?: isSystemInDarkTheme()
+            val dark = themeDark ?: isSystemInDarkTheme()
             val view = LocalView.current
             SideEffect {
                 WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !dark
@@ -356,6 +360,10 @@ class SettingsActivity : ComponentActivity() {
 
                 if (NflPicksApp.pushConfigured && allOn) NotificationChoices()
 
+                ThemeChoice()
+
+                OpeningTabChoice()
+
                 TimeZoneChoice()
 
                 WeatherChoice()
@@ -454,6 +462,32 @@ class SettingsActivity : ComponentActivity() {
                     TimeBox("Until", quietEnd, Modifier.weight(1f)) { quietEnd = it; prefs.quietEnd = it }
                 }
             }
+        }
+    }
+
+    /** The site's theme and this screen's: the header's dark mode button changes the same thing. */
+    @Composable
+    private fun ThemeChoice() {
+        val choose = { dark: Boolean? -> themeDark = dark; prefs.chooseTheme(dark) }
+        Card {
+            Label("Theme")
+            PickerOption("System (same as this phone)", selected = themeDark == null) { choose(null) }
+            PickerOption("Light", selected = themeDark == false) { choose(false) }
+            PickerOption("Dark", selected = themeDark == true) { choose(true) }
+        }
+    }
+
+    /** The tab the app starts on. Read by the page as it loads, so it counts from the next start. */
+    @Composable
+    private fun OpeningTabChoice() {
+        var tab by remember { mutableStateOf(prefs.openingTab) }
+        val choose = { id: String -> tab = id; prefs.openingTab = id }
+        Card {
+            Label("Opening tab")
+            Body("The tab the app starts on. Automatic is Make Picks, or Live while games are on: from Sunday's first kickoff to the end of the week, and on any other day with two or more games.")
+            PickerOption("Automatic", selected = tab == "auto") { choose("auto") }
+            PickerOption("Make Picks", selected = tab == "make-picks") { choose("make-picks") }
+            PickerOption("Standings", selected = tab == "standings") { choose("standings") }
         }
     }
 

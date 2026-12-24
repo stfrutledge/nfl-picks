@@ -1175,7 +1175,7 @@ async function handleReminderCheck(url, env) {
   // The reminder's own week is the current one until well after its kickoff,
   // which is when the phone drops it anyway (expiresAt).
   const board = await fetchScoreboard();
-  if (board.season !== season || board.week !== week) return jsonResponse({ remind: false });
+  if (board.season !== season || siteWeekFor(board) !== week || !isPickedBoard(board)) return jsonResponse({ remind: false });
   const slate = reminderSlates(board.games).find(s => s.kind === kind);
   if (!slate || Date.now() >= slate.kickoff) return jsonResponse({ remind: false });
 
@@ -1286,8 +1286,11 @@ async function runAutomations(env, now = Date.now()) {
     return { skipped: 'not configured' };
   }
   const board = await scoreboardForAutomations(env, now);
-  const { season, week, games } = board;
-  if (!season || !week || games.length === 0) return { skipped: 'no games' };
+  const { season, games } = board;
+  if (!season || !board.week || games.length === 0) return { skipped: 'no games' };
+  // The site's week, which picks, lines and reminder ids go by: ESPN starts
+  // the playoffs again at week 1.
+  const week = siteWeekFor(board);
   const regularSeason = board.seasonType === 2;
   const done = [];
   // Betting splits to the sheet. Its own errors, reported in the result and
@@ -1306,7 +1309,7 @@ async function runAutomations(env, now = Date.now()) {
     && !(await alreadySent(env, blazinId));
 
   const dueSlates = [];
-  for (const slate of reminderSlates(games)) {
+  for (const slate of isPickedBoard(board) ? reminderSlates(games) : []) {
     if (now < slate.sendAt || now >= slate.kickoff) continue;
     if (!(await alreadySent(env, `reminder-${season}-${week}-${slate.kind}`))) dueSlates.push(slate);
   }
@@ -1643,6 +1646,23 @@ const SPLITS_ORIGIN = 'https://nfl-picks-proxy.stfrutledge.workers.dev';
 function siteWeekFor(board) {
   if (board.seasonType !== 3) return board.week;
   return Math.min(18 + board.week, 22);   // ESPN: 1 wild card ... 5 Super Bowl (4 is the Pro Bowl)
+}
+
+/**
+ * Whether the group picks this board's games. Preseason boards are numbered
+ * from week 1 too, and the Pro Bowl's (playoff week 4) counts as week 22, so a
+ * reminder for either would name the wrong games and, being marked sent, take
+ * the real week 1's or the Super Bowl's reminder with it.
+ */
+function isPickedBoard(board) {
+  return board.seasonType === 2 || (board.seasonType === 3 && board.week !== 4);
+}
+
+const PLAYOFF_ROUND_NAMES = { 19: 'Wild Card', 20: 'Divisional Round', 21: 'Conference Championship', 22: 'Super Bowl' };
+
+/** "Week 7", or a playoff week's round. */
+function weekLabel(week) {
+  return PLAYOFF_ROUND_NAMES[week] || `Week ${week}`;
 }
 
 function splitsRow(entry) {
@@ -3523,8 +3543,10 @@ const PREVIEWS = ['blazin_results', 'pick_reminders'];
 async function handlePreview(env, token, kind) {
   if (!env.APPS_SCRIPT_URL) return jsonResponse({ error: 'APPS_SCRIPT_URL is not configured' }, 500);
   const board = await fetchScoreboard();
-  const { season, week, games } = board;
-  if (!season || !week || games.length === 0) return jsonResponse({ error: 'ESPN has no games this week' }, 502);
+  const { season, games } = board;
+  if (!season || !board.week || games.length === 0) return jsonResponse({ error: 'ESPN has no games this week' }, 502);
+  if (!isPickedBoard(board)) return jsonResponse({ ok: true, sent: false, note: 'There are no games to pick this week.' });
+  const week = siteWeekFor(board);
   const seasonPicks = await fetchSeasonPicks(env, season);
   const picks = seasonPicks[week] || {};
 
@@ -3543,7 +3565,7 @@ async function handlePreview(env, token, kind) {
       records = gradeBlazin(weekGames, weekPicks, await fetchWeekSpreads(env, season, shownWeek));
       starred = Object.values(records).reduce((n, r) => n + r.starred, 0);
     }
-    if (starred === 0) return jsonResponse({ ok: true, sent: false, note: `Nobody has starred a Week ${week} game yet.` });
+    if (starred === 0) return jsonResponse({ ok: true, sent: false, note: `Nobody has starred a ${weekLabel(week)} game yet.` });
     const seasonRecords = await seasonBlazinRecords(env, season, shownWeek, seasonPicks, records);
     message = blazinMessage(season, shownWeek, records, seasonRecords);
     // The admin's phone shows the admin's own line, as the real one will.
@@ -3556,13 +3578,13 @@ async function handlePreview(env, token, kind) {
   } else {
     const slate = { kind: 'weekend', kickoff: 0, day: '' };
     const reminder = reminderMessage(season, week, slate, games, picks, board.seasonType === 2);
-    if (!reminder) return jsonResponse({ ok: true, sent: false, note: `Everyone's Week ${week} picks are in.` });
+    if (!reminder) return jsonResponse({ ok: true, sent: false, note: `Everyone's ${weekLabel(week)} picks are in.` });
     const lines = Object.entries(reminder.personal)
       .map(([picker, text]) => `${picker}: ${text.replace(/^You still have /, '').replace(/\.$/, '')}`);
     message = {
       category: 'pick_reminders',
       week,
-      title: `Still to pick - Week ${week}`,
+      title: `Still to pick - ${weekLabel(week)}`,
       body: lines.join(' · '),
     };
   }

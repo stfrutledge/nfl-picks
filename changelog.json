@@ -25,7 +25,8 @@
         "Live on a phone: the Group record now sits under its column.",
         "Guess the Lines: the games have light headers instead of black ones, and the banner's switch and Guessing as dropdown match the other pages.",
         "Switches inside a card are now light, and \"ATS\" now reads \"Line Picks\" everywhere except on the pick cards.",
-        "Standings: Patterns is gone from Records & Analysis until there is a more useful version."
+        "Standings: Patterns is gone from Records & Analysis until there is a more useful version.",
+        "App 1.22: two new choices in Settings. Theme is System, Light or Dark, and System now follows your phone (the app always started light before). Opening tab is Automatic, Make Picks or Standings."
       ]
     },
     {

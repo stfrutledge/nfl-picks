@@ -74,7 +74,14 @@ The page sees the app as `window.NFLPicksApp` (`picker()`, `copy(text)`,
 draws a temperature; an older app or a browser shows °F; and from 1.17
 `timeZone()`, the IANA id from Settings > Time zone that every kickoff time is
 drawn in, ET when it is missing or unknown. Settings returning with a new zone
-calls the page's `appTimeZoneChanged()` to redraw). The site's side is
+calls the page's `appTimeZoneChanged()` to redraw; and from 1.22
+`openingTab()`, "auto", "make-picks" or "standings" from Settings > Opening
+tab, asked once as the page loads; `takeTheme()`, a theme just chosen in
+Settings > Theme ("system", "light" or "dark"), handed over once and saved as
+the page's own `theme`, so the header's toggle and Settings change the same
+thing; and `phoneDark()`, because a WebView's `prefers-color-scheme` follows
+the app's light window theme, never the phone. Settings returning, or the
+phone changing, calls `appThemeChanged()`). The site's side is
 `setupAppSettingsButton()`: the header gear shows only when that bridge
 exists, and the page's admin buttons are hidden (`.app-admin-tools`) only when
 `hasAdminTools()` says so. The site and the APK ship separately, so a site
