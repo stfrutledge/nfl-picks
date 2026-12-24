@@ -804,7 +804,8 @@ function section(name) { console.log(`\n${name}`); }
     await check('a chart: the spread from the side favoured now, a step line, a dot at each point, the latest at the end', () => {
         site.__setLineHistory(MOVED);
         assert.deepStrictEqual(site.lineChartPoints(game, 'spread', 'home').map(p => p.v), [-1.5, -2.5, -3]);
-        assert.deepStrictEqual(site.lineChartPoints(game, 'total', 'home').map(p => p.v), [47.5, 47.5, 50.5]);
+        assert.deepStrictEqual(site.lineChartPoints(game, 'total', 'home').map(p => p.v), [47.5, 50.5],
+            'no point where only the spread moved');
         site.__setGames([game]);
         site.openGameDetails('patriots_bears');
         site.toggleLineChart('spread');

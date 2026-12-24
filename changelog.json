@@ -11,7 +11,10 @@
         "Fixed: Export All Picks now shows a locked pick at the line it was locked at, not the current one.",
         "Standings and History now show Straight Up ties in the record, like 145-76-2. Win percentages are unchanged.",
         "Playoff over/unders: a locked pick shows the total it was locked at, and picks can no longer be made after kickoff on a page left open.",
-        "Behind the scenes: Cowherd's picks are no longer lost if saving them fails, and the end-of-season export keeps kickoff times and totals."
+        "App 1.22: two new choices in Settings. Theme is System, Light or Dark, and System now follows your phone (the app always started light before). Opening tab is Automatic, Make Picks or Standings.",
+        "Game Details: the spread and total charts now only mark the moments that number changed. Before, a dot on the spread chart could be the total moving.",
+        "Behind the scenes: Cowherd's picks are no longer lost if saving them fails, and the end-of-season export keeps kickoff times and totals.",
+        "Behind the scenes: pick reminders are ready for the playoffs, and skip preseason and the Pro Bowl."
       ]
     },
     {
@@ -25,8 +28,7 @@
         "Live on a phone: the Group record now sits under its column.",
         "Guess the Lines: the games have light headers instead of black ones, and the banner's switch and Guessing as dropdown match the other pages.",
         "Switches inside a card are now light, and \"ATS\" now reads \"Line Picks\" everywhere except on the pick cards.",
-        "Standings: Patterns is gone from Records & Analysis until there is a more useful version.",
-        "App 1.22: two new choices in Settings. Theme is System, Light or Dark, and System now follows your phone (the app always started light before). Opening tab is Automatic, Make Picks or Standings."
+        "Standings: Patterns is gone from Records & Analysis until there is a more useful version."
       ]
     },
     {

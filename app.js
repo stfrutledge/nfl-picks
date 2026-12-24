@@ -14547,12 +14547,17 @@ function spreadText(n) {
 /**
  * The points a chart draws, oldest first: { at, v }, the spread read from
  * `side` (the side favoured now, as the Line table reads it) or the total.
+ *
+ * Only the points where this number moved: the worker keeps one whenever the
+ * spread OR the total changes, so each chart had dots along a flat line where
+ * only the other had moved.
  */
 function lineChartPoints(game, which, side) {
     const points = lineHistory.get(currentWeek)?.games?.[pickKey(game)] || [];
     return points
         .map(p => ({ at: p.at, v: which === 'total' ? Number(p.total) : spreadNumber(p[side]) }))
-        .filter(p => p.at && Number.isFinite(p.v));
+        .filter(p => p.at && Number.isFinite(p.v))
+        .filter((p, i, all) => i === 0 || p.v !== all[i - 1].v);
 }
 
 // The chart's own coordinates; the SVG scales to the popup's width.
