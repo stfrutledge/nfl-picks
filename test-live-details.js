@@ -52,7 +52,7 @@ function loadSite() {
         'performance', 'alert', 'confirm', 'addEventListener', 'matchMedia', 'Date', 'location',
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
-        + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isSundayLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
+        + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
             recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
@@ -261,13 +261,41 @@ async function test(name, fn) {
             { away: 'Jets', home: 'Bills', day: 'Monday', kickoff: '2026-12-08T01:15:00Z' }
         ];
         site.NFL_GAMES_BY_WEEK[site.CURRENT_NFL_WEEK] = games;
-        const at = iso => site.isSundayLiveStretch(Date.parse(iso));
-        assert.strictEqual(at('2026-12-04T02:00:00Z'), false, 'Thursday night is not Sunday');
+        const at = iso => site.isLiveStretch(Date.parse(iso));
+        assert.strictEqual(at('2026-12-04T02:00:00Z'), false, 'a lone Thursday night game');
         assert.strictEqual(at('2026-12-06T17:59:00Z'), false, 'Sunday before 1 PM');
         assert.strictEqual(at('2026-12-06T18:00:00Z'), true, 'Sunday 1 PM');
         assert.strictEqual(at('2026-12-07T15:00:00Z'), true, 'Monday, the night game still to play');
         games.forEach(g => { g.status = 'STATUS_FINAL'; });
         assert.strictEqual(at('2026-12-08T05:00:00Z'), false, 'every game over');
+    });
+
+    await test('a day of two or more games is Live from its first kickoff until its last game ends', () => {
+        // 2026 week 16: Thursday night, three on Christmas Day, two on Saturday, then Sunday.
+        const game = (day, kickoff) => ({ away: 'Rams', home: 'Bills', day, kickoff });
+        const thu = game('Thursday', '2026-12-25T01:15:00Z');
+        const fri = ['2026-12-25T18:00:00Z', '2026-12-25T21:30:00Z', '2026-12-26T01:15:00Z'].map(k => game('Friday', k));
+        const sat = ['2026-12-26T21:30:00Z', '2026-12-27T01:00:00Z'].map(k => game('Saturday', k));
+        const sun = game('Sunday', '2026-12-27T18:00:00Z');
+        site.NFL_GAMES_BY_WEEK[site.CURRENT_NFL_WEEK] = [thu, ...fri, ...sat, sun];
+        const at = iso => site.isLiveStretch(Date.parse(iso));
+        const over = (...games) => games.forEach(g => { g.status = 'STATUS_FINAL'; });
+
+        assert.strictEqual(at('2026-12-25T02:00:00Z'), false, 'a lone Thursday night game');
+        over(thu);
+        assert.strictEqual(at('2026-12-25T17:59:00Z'), false, 'Friday before the first kickoff');
+        assert.strictEqual(at('2026-12-25T18:00:00Z'), true, 'Friday 1 PM');
+        over(fri[0], fri[1]);
+        assert.strictEqual(at('2026-12-26T01:00:00Z'), true, 'between games, the night one still to come');
+        fri[2].status = 'STATUS_IN_PROGRESS';
+        assert.strictEqual(at('2026-12-26T06:00:00Z'), true, 'a long night game still being played');
+        over(fri[2]);
+        assert.strictEqual(at('2026-12-26T04:30:00Z'), false, 'Friday over');
+        assert.strictEqual(at('2026-12-26T21:30:00Z'), true, 'Saturday 4:30 PM');
+        over(sat[0]);
+        assert.strictEqual(at('2026-12-27T04:59:00Z'), true, 'Saturday night');
+        assert.strictEqual(at('2026-12-27T06:00:00Z'), false, 'a game that never goes final does not hold it');
+        assert.strictEqual(at('2026-12-27T18:00:00Z'), true, 'Sunday as before');
     });
 
     await test("the app's stream delay shows each scoreboard that much later", () => {

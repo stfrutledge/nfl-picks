@@ -4,7 +4,8 @@
     {
       "date": "2026-12-24",
       "items": [
-        "Fixed: on a page with little on it, the black footer now sits at the bottom of the screen instead of partway up."
+        "Fixed: on a page with little on it, the black footer now sits at the bottom of the screen instead of partway up.",
+        "On any day with two or more games, like Christmas Day or a Saturday doubleheader, the site now opens on Live from the first kickoff until that day's last game ends. Sundays work as before."
       ]
     },
     {

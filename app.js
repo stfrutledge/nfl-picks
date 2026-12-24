@@ -2266,15 +2266,16 @@ function areAllGamesCompleted(week) {
     const games = NFL_GAMES_BY_WEEK[week];
     if (!games || games.length === 0) return false;
 
-    return games.every(game => {
-        // Check embedded status from ESPN schedule data
-        if (game.status === 'STATUS_FINAL' || game.completed) {
-            return true;
-        }
-        // Check live scores cache
-        const liveData = getLiveGameStatus(game);
-        return liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed);
-    });
+    return games.every(gameHasFinished);
+}
+
+/** Whether one game is over, by the schedule's own status or the live scores. */
+function gameHasFinished(game) {
+    // Check embedded status from ESPN schedule data
+    if (game.status === 'STATUS_FINAL' || game.completed) return true;
+    // Check live scores cache
+    const liveData = getLiveGameStatus(game);
+    return Boolean(liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed));
 }
 
 /**
@@ -2526,8 +2527,8 @@ async function pollLiveScores(run, first) {
         // The first fetch can land before the page has finished loading, and
         // the load draws the page itself once the odds are in.
         if (!first || initialLoadComplete) renderActiveTab();
-        // A page left open moves to Live at Sunday's first kickoff, and back
-        // to Make Picks when the last game ends.
+        // A page left open moves to Live at a busy day's first kickoff, and
+        // back to Make Picks when its last game ends.
         if (initialLoadComplete) applyDefaultTab();
         // An open Live Game Details follows the game on the same beat.
         refreshLiveGameDetails();
@@ -7561,24 +7562,37 @@ function isLiveWindowOpen(now = Date.now(), week = CURRENT_NFL_WEEK) {
 // From Sunday's first kickoff (ET) until the week's last game is over, the
 // site opens on the Live tab rather than Make Picks (the owner's ask,
 // December 2026), and a page left open moves across on its own both ways.
+// Any other day with two or more games (Christmas, Thanksgiving, a Saturday
+// doubleheader) does the same from its own first kickoff to its own last game,
+// then goes back to Make Picks, as most of the week is still to be picked. A
+// lone game, a normal Thursday night, leaves the site on Make Picks.
 // Only while the reader has not chosen a tab themselves: a tap on a tab, or
 // the app opening one, is never overridden.
 let tabChosenByReader = false;
 let liveByDefault = false;
 
-/** Whether it is Sunday's stretch: the first Sunday kickoff has passed and a game of the week is still to finish. */
-function isSundayLiveStretch(now = Date.now(), week = CURRENT_NFL_WEEK) {
+/** Whether the site opens on Live now: Sunday's stretch to the week's end, or a day of two or more games. */
+function isLiveStretch(now = Date.now(), week = CURRENT_NFL_WEEK) {
     const games = getGamesForWeekAndSeason(week, currentSeason) || [];
-    const sunday = games.filter(game => game.day === 'Sunday')
-        .map(game => Date.parse(game.kickoff)).filter(Number.isFinite);
-    if (!sunday.length || now < Math.min(...sunday)) return false;
-    return !areAllGamesCompleted(week);
+    const days = new Map();
+    games.forEach(game => {
+        const kickoff = Date.parse(game.kickoff);
+        if (Number.isFinite(kickoff)) days.set(game.day, [...(days.get(game.day) || []), { game, kickoff }]);
+    });
+    const started = day => day.some(({ kickoff }) => now >= kickoff);
+
+    if (started(days.get('Sunday') || [])) return !areAllGamesCompleted(week);
+    // A game that never goes final (postponed) stops counting once it should
+    // have ended, or it would hold the site on Live until Sunday.
+    return [...days.values()].some(day => day.length >= 2 && started(day)
+        && day.some(({ game, kickoff }) => !gameHasFinished(game)
+            && (now < kickoff + LIVE_WINDOW_GAME_MS || isGameInProgress(game))));
 }
 
-/** Make Picks to Live as Sunday starts, and back once the week's last game ends. */
+/** Make Picks to Live as a stretch of games starts (isLiveStretch), and back as it ends. */
 function applyDefaultTab(now = Date.now()) {
     if (tabChosenByReader) return;
-    const live = isSundayLiveStretch(now);
+    const live = isLiveStretch(now);
     if (live && currentCategory === 'make-picks') {
         liveByDefault = true;
         setActiveCategory('live');
