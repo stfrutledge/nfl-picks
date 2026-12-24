@@ -120,6 +120,8 @@ An entry stays until the sheet confirms the write: a failure retries on a 15s �
 
 That last rule only holds if a batch is **complete**, so `syncPicksToGoogleSheets` sends a snapshot of the whole week — one row per game in the schedule, blank where there is no pick — rather than only the games currently holding one. A game omitted from the newest batch has no newest row, so the reader falls back to an older one and a deselected pick returns from the dead. The week's schedule drives the payload, and a sync is skipped entirely when the schedule has not loaded: writing blanks for games the client cannot see would tombstone real picks. The cost is a row per game per sync instead of a row per pick; at 0.26% of the sheet's cell cap that is not worth optimising.
 
+**Clear My Picks marks a week cleared only when nothing is left in it** (December 2026). The cleared flag covers a picker's whole week, so with a started or locked pick kept, the next load threw that pick away everywhere and the next save blanked it. When something is kept, the whole-week snapshot's blanks do the clearing. Anything that makes a pick calls `liftClearedFlag`. `node test-review-fixes.js` runs this, and the other December 2026 review fixes, through the real Apps Script.
+
 Endpoints beyond the originals:
 
 - `GET ?action=allpicks&season=YYYY` — only that season's rows. The client passes `CURRENT_SEASON`. Without it the response grows by a whole season every year and the client discards the surplus.

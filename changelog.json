@@ -5,7 +5,13 @@
       "date": "2026-12-24",
       "items": [
         "Fixed: on a page with little on it, the black footer now sits at the bottom of the screen instead of partway up.",
-        "On any day with two or more games, like Christmas Day or a Saturday doubleheader, the site now opens on Live from the first kickoff until that day's last game ends. Sundays work as before."
+        "On any day with two or more games, like Christmas Day or a Saturday doubleheader, the site now opens on Live from the first kickoff until that day's last game ends. Sundays work as before.",
+        "Fixed: Clear My Picks now really does keep picks for games that have started or that you locked. Before, they could disappear the next time the site opened.",
+        "Fixed: scrolling down inside Game Details on a phone no longer sets off the page refresh.",
+        "Fixed: Export All Picks now shows a locked pick at the line it was locked at, not the current one.",
+        "Standings and History now show Straight Up ties in the record, like 145-76-2. Win percentages are unchanged.",
+        "Playoff over/unders: a locked pick shows the total it was locked at, and picks can no longer be made after kickoff on a page left open.",
+        "Behind the scenes: Cowherd's picks are no longer lost if saving them fails, and the end-of-season export keeps kickoff times and totals."
       ]
     },
     {

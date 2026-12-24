@@ -4479,7 +4479,7 @@ function historyStandingsRowsHtml(sorted) {
                 <td class="picker-name"><span class="history-place">${index + 1}</span>${stats.name}</td>
                 ${historyRecordCell(stats.lineWins, stats.lineLosses, stats.linePushes, best.line)}
                 ${historyRecordCell(stats.blazinWins, stats.blazinLosses, stats.blazinPushes, best.blazin)}
-                ${historyRecordCell(stats.suWins, stats.suLosses, 0, best.su)}
+                ${historyRecordCell(stats.suWins, stats.suLosses, stats.suPushes || 0, best.su)}
             </tr>
         `).join('');
 }
@@ -5016,7 +5016,7 @@ function historyStandingsStats(season, week = null) {
         pickerStats[picker] = {
             name: picker,
             lineWins: 0, lineLosses: 0, linePushes: 0,
-            suWins: 0, suLosses: 0,
+            suWins: 0, suLosses: 0, suPushes: 0,
             blazinWins: 0, blazinLosses: 0, blazinPushes: 0,
             totalWins: 0, totalLosses: 0, totalPushes: 0
         };
@@ -5078,6 +5078,7 @@ function historyStandingsStats(season, week = null) {
                     stats.suLosses++;
                     stats.totalLosses++;
                 } else if (straightUp === 'pushes') {
+                    stats.suPushes++;
                     stats.totalPushes++;
                 }
             });
@@ -5095,7 +5096,7 @@ function historyStandingsStats(season, week = null) {
         pickerStats[COWHERD] = {
             name: COWHERD,
             lineWins: 0, lineLosses: 0, linePushes: 0,
-            suWins: 0, suLosses: 0,
+            suWins: 0, suLosses: 0, suPushes: 0,
             blazinWins: cowherdTotal.wins || 0,
             blazinLosses: cowherdTotal.losses || 0,
             blazinPushes: cowherdTotal.pushes || 0,
@@ -9993,7 +9994,8 @@ function standingsFromComputed(computed, category, prior = null) {
             wins: rec.wins,
             losses: rec.losses,
             pushes: rec.pushes,
-            draws: 0,
+            // The tables read a straight-up tie as a draw.
+            draws: rec.pushes,
             percentage: recordPercentage(rec),
             totalPicks: rec.wins + rec.losses + rec.pushes,
             last3WeekPct: last3Pct,
@@ -12522,7 +12524,7 @@ function renderInsights(consensus) {
         const pct = consensus.percentage;
         // formatPercent, not toFixed: a consensus game that is all pushes has
         // no percentage, and `null?.toFixed(1)` renders the word "undefined".
-        const pctClass = typeof pct !== 'number' ? '' : (pct >= 50 ? 'positive' : 'negative');
+        const pctClass = statValueClass(pct);
 
         const what = currentSubcategory === 'winner' ? 'the same winner'
             : currentSubcategory === 'blazin' ? "the same Blazin' 5 pick"
@@ -12825,8 +12827,7 @@ function renderGroupStats(groupOverall) {
         // pushes has no percentage, and calling it 0.0% paints the group red
         // for a set of picks none of which lost.
         const percentage = data.percentage;
-        const pctClass = typeof percentage !== 'number' ? ''
-            : (percentage >= 50 ? 'positive' : 'negative');
+        const pctClass = statValueClass(percentage);
         const pushText = data.pushes > 0 ? `-${data.pushes}` : '';
 
         return `
@@ -16351,7 +16352,11 @@ function renderGames() {
 
         // Over/Under pick data (for playoffs)
         const ouPick = gamePicks.overUnder;
-        const ouLine = game.overUnder || gamePicks.totalLine || 0;
+        // A locked pick shows, and is coloured by, the total it was locked at,
+        // which is what gradePick scores. The backup carries that number in
+        // totalLine alone.
+        const ouLine = (isPickFrozen(gamePicks) && ouPick && (gamePicks.frozenOverUnder || gamePicks.totalLine))
+            || game.overUnder || gamePicks.totalLine || 0;
         let ouOverResult = '', ouUnderResult = '';
         if (isPlayoff && gameCompleted && ouPick && ouLine > 0) {
             const result = getResultsForWeek(currentWeek)[game.id] || (liveData && isFinal ? {
@@ -16704,6 +16709,18 @@ function refusePickEdit(key, week = currentWeek, picker = currentPicker) {
     return false;
 }
 
+/**
+ * Drop a week's "intentionally cleared" flag, because it holds picks again.
+ * True when there was one. While it stands, a load skips the picker's whole
+ * week, so every way of making a pick has to lift it.
+ */
+function liftClearedFlag(week, picker) {
+    if (!clearedPicks[week]?.[picker]) return false;
+    delete clearedPicks[week][picker];
+    localStorage.setItem(CLEARED_PICKS_KEY, JSON.stringify(clearedPicks));
+    return true;
+}
+
 // Track last selected pick for animation
 let lastSelectedPick = null;
 
@@ -16802,12 +16819,7 @@ function handlePickSelect(e) {
         }
     }
 
-    // Clear the "intentionally cleared" flag since user is making new picks
-    // This allows future backup restores
-    if (clearedPicks[currentWeek]?.[currentPicker]) {
-        delete clearedPicks[currentWeek][currentPicker];
-        localStorage.setItem(CLEARED_PICKS_KEY, JSON.stringify(clearedPicks));
-    }
+    liftClearedFlag(currentWeek, currentPicker);
 
     // Save to localStorage. The debounced sync reads the flag deleted just
     // above, so it carries the lift to the sheet with the picks.
@@ -16995,6 +17007,7 @@ function handleOUSelect(e) {
     const value = btn.dataset.value; // 'over' or 'under'
 
     if (!key || btn.disabled) return;
+    if (refusePickEdit(key)) return;
 
     // The game object is still needed to record the O/U line at time of pick
     const weekGames = getGamesForWeek(currentWeek);
@@ -17026,6 +17039,8 @@ function handleOUSelect(e) {
             allPicks[currentWeek][currentPicker][key].totalLine = game.overUnder;
         }
     }
+
+    liftClearedFlag(currentWeek, currentPicker);
 
     // Save to localStorage
     savePicksToStorage(false, false, currentWeek, currentPicker, [key]);
@@ -17640,6 +17655,7 @@ function clearCurrentPickerPicks() {
             // Only the games actually cleared get a sync line, here and on
             // undo - a locked or kicked-off pick is untouched by either.
             let clearedKeys = Object.keys(savedPicks);
+            let keptPicks = false;
 
             if (allPicks[currentWeek] && allPicks[currentWeek][currentPicker]) {
                 const games = getGamesForWeek(currentWeek);
@@ -17658,17 +17674,29 @@ function clearCurrentPickerPicks() {
 
                 allPicks[currentWeek][currentPicker] = preservedPicks;
                 clearedKeys = clearedKeys.filter(key => !(key in preservedPicks));
+                keptPicks = Object.keys(preservedPicks).length > 0;
             }
 
-            // Mark picks as intentionally cleared (prevents backup restore)
-            if (!clearedPicks[currentWeek]) {
-                clearedPicks[currentWeek] = {};
-            }
-            clearedPicks[currentWeek][currentPicker] = true;
-            localStorage.setItem(CLEARED_PICKS_KEY, JSON.stringify(clearedPicks));
+            // Mark picks as intentionally cleared (prevents backup restore) -
+            // but only a week with nothing left in it. The flag covers the
+            // whole week, so with a started or locked pick kept, the next load
+            // threw that pick away on every device, and the next save then
+            // blanked it in the backup. The blank rows of the save below clear
+            // the other games on their own.
+            if (keptPicks) {
+                if (liftClearedFlag(currentWeek, currentPicker)) {
+                    syncClearedStatusToGoogleSheets(currentWeek, currentPicker, false);
+                }
+            } else {
+                if (!clearedPicks[currentWeek]) {
+                    clearedPicks[currentWeek] = {};
+                }
+                clearedPicks[currentWeek][currentPicker] = true;
+                localStorage.setItem(CLEARED_PICKS_KEY, JSON.stringify(clearedPicks));
 
-            // Sync cleared status to Google Sheets
-            syncClearedStatusToGoogleSheets(currentWeek, currentPicker, true);
+                // Sync cleared status to Google Sheets
+                syncClearedStatusToGoogleSheets(currentWeek, currentPicker, true);
+            }
 
             savePicksToStorage(false, false, currentWeek, currentPicker, clearedKeys);
             renderGames();
@@ -17895,7 +17923,8 @@ function exportAllPicksText() {
 
                 // Line pick with spread
                 const lineTeam = gamePicks.line === 'away' ? game.away : game.home;
-                const spreadStr = signedSpreadDisplay(game, gamePicks.line);
+                // at the pick's own line: a locked pick keeps its number
+                const spreadStr = signedSpreadDisplay({ ...game, ...lineForPick(game, gamePicks) }, gamePicks.line);
                 parts.push(spreadStr ? `${lineTeam} (${spreadStr})` : lineTeam);
 
                 // Winner pick
@@ -19175,7 +19204,10 @@ function loadPicksFromStorage() {
                         allPicks[weekNum] = {};
                     }
                     Object.keys(parsed[week]).forEach(picker => {
-                        if (PICKERS.includes(picker)) {
+                        // Cowherd's come from the backup, except a week whose
+                        // save has not landed: this is then the only copy, and
+                        // without it the retry sends blanks over his five.
+                        if (PICKERS.includes(picker) || (picker === COWHERD && isUnsynced(weekNum, picker))) {
                             allPicks[weekNum][picker] = parsed[week][picker];
                         }
                     });
@@ -19659,8 +19691,9 @@ function setupPullToRefresh() {
     let isRefreshing = false;
 
     function canPull() {
-        // Only allow pull when at top of page
-        return window.scrollY <= 0;
+        // Only allow pull when at top of page - and never under an open popup,
+        // where a downward drag is scrolling the popup, not the page.
+        return window.scrollY <= 0 && !document.querySelector('.modal-overlay.show');
     }
 
     function handleTouchStart(e) {
@@ -19804,7 +19837,10 @@ window.exportHistoricalData = function() {
                 // null, not 0: an archived season must not come back with its
                 // missing lines indistinguishable from its pick'ems.
                 spread: hasUsableLine(g.spread) ? Number(g.spread) : null,
-                favorite: hasUsableLine(g.spread) ? (g.favorite || null) : null
+                favorite: hasUsableLine(g.spread) ? (g.favorite || null) : null,
+                // The Record Book orders games by kickoff to count streaks.
+                ...(g.kickoff ? { kickoff: g.kickoff } : {}),
+                ...(Number(g.overUnder) > 0 ? { overUnder: Number(g.overUnder) } : {})
             }));
         }
     }
