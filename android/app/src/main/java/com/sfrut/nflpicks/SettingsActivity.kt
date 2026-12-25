@@ -58,13 +58,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -123,6 +126,21 @@ private val HeaderBlack = Color(0xFF0A0A0A)   // --bg-dark
 private val NflBlue = Color(0xFF013369)       // --nfl-blue
 
 private val LocalSite = staticCompositionLocalOf { LightColors }
+
+/** A game clock out of typed digits: "206" is "2:06", "45" is "45" until there is a minute. */
+internal fun clockText(typed: String): String {
+    val digits = typed.filter { it in '0'..'9' }.trimStart('0').take(4)
+    return if (digits.length < 3) digits else digits.dropLast(2) + ":" + digits.takeLast(2)
+}
+
+/** Seconds left on a clock as clockText writes it, or null when it is not one. */
+internal fun clockSeconds(text: String): Int? {
+    if (text.isEmpty()) return null
+    val parts = text.split(":")
+    val seconds = parts.last().toIntOrNull()?.takeIf { it < 60 } ?: return null
+    val minutes = if (parts.size > 1) parts[0].toIntOrNull() ?: return null else 0
+    return minutes * 60 + seconds
+}
 
 /** `.picker-selector label`: small, uppercase, letter-spaced, grey. */
 @Composable
@@ -532,13 +550,15 @@ class SettingsActivity : ComponentActivity() {
     }
 
     /**
-     * How far behind live scores run, for watching on a stream: − and + in
-     * 30-second steps, Off to 10 minutes. App only; the website is real time.
+     * How far behind live scores run, for watching on a stream: worked out by
+     * Sync to my stream, or − and + to the next 30 seconds, Off to 10 minutes.
+     * App only; the website is real time.
      */
     @Composable
     private fun StreamDelayChoice() {
         val site = LocalSite.current
         var delay by remember { mutableStateOf(prefs.streamDelay) }
+        var syncing by remember { mutableStateOf(false) }
         val set = { seconds: Int -> delay = seconds.coerceIn(0, STREAM_DELAY_MAX); prefs.streamDelay = delay }
         Card {
             Label("Stream delay")
@@ -548,13 +568,145 @@ class SettingsActivity : ComponentActivity() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SmallButton("−", enabled = delay > 0) { set(delay - 30) }
+                SmallButton("−", enabled = delay > 0) { set((delay - 1) / 30 * 30) }
                 Text(
                     if (delay == 0) "Off (real time)" else "%d:%02d behind".format(delay / 60, delay % 60),
                     style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = site.text)
                 )
-                SmallButton("+", enabled = delay < STREAM_DELAY_MAX) { set(delay + 30) }
+                SmallButton("+", enabled = delay < STREAM_DELAY_MAX) { set((delay / 30 + 1) * 30) }
             }
+            if (syncing) StreamSync { set(it) }
+            else PrimaryButton("Sync to my stream", modifier = Modifier.fillMaxWidth()) { syncing = true }
+        }
+    }
+
+    /**
+     * Works out the delay: type a game clock, tap Now as the stream reaches
+     * it. The page behind Settings knows when it was sent that clock.
+     */
+    @Composable
+    private fun StreamSync(onSynced: (Int) -> Unit) {
+        val site = LocalSite.current
+        val scope = rememberCoroutineScope()
+        var found by remember { mutableStateOf<SyncGames?>(null) }
+        var gameId by remember { mutableStateOf<String?>(null) }
+        var quarter by remember { mutableStateOf<Int?>(null) }
+        var clock by remember { mutableStateOf(TextFieldValue("")) }
+        var busy by remember { mutableStateOf(false) }
+        var problem by remember { mutableStateOf<String?>(null) }
+        var status by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+        // Asked again every few seconds: that is what has the page read the scores often.
+        LaunchedEffect(Unit) {
+            while (true) {
+                PageBridge.streamSyncGames { reply ->
+                    when (reply) {
+                        PageBridge.Reply.NoPage ->
+                            problem = "The site isn't open behind Settings. Close Settings, let the page load, then come back."
+                        PageBridge.Reply.OldPage ->
+                            problem = "The site on this phone is out of date. Close Settings, reload the page, then come back."
+                        is PageBridge.Reply.Ok -> { problem = null; found = reply.value }
+                    }
+                }
+                delay(5_000)
+            }
+        }
+
+        val games = found?.games.orEmpty()
+        val game = games.firstOrNull { it.id == gameId } ?: games.singleOrNull()
+        val time = clockSeconds(clock.text)?.takeIf { it <= if (quarter == 5) 600 else 900 }
+
+        fun sync(id: String, q: Int, text: String) {
+            val pressedAt = System.currentTimeMillis()
+            busy = true
+            status = null
+            scope.launch {
+                // The scores may be a few seconds from that clock: ask again until they are there.
+                var answer: SyncAnswer? = null
+                var failed: String? = null
+                for (attempt in 1..6) {
+                    PageBridge.streamSync(id, q, text, pressedAt) { reply ->
+                        when (reply) {
+                            is PageBridge.Reply.Ok -> answer = reply.value
+                            else -> failed = "The site closed. Reopen it and try again."
+                        }
+                    }
+                    delay(if (attempt == 1) 500 else 4_000)
+                    if (failed != null || answer?.wait == false) break
+                }
+                busy = false
+                val got = answer
+                status = when {
+                    failed != null -> false to failed.orEmpty()
+                    got == null || got.wait ->
+                        false to "ESPN isn't at that time yet, so either your stream is ahead of it and needs no delay, or the quarter or clock is wrong."
+                    !got.ok -> false to got.message
+                    else -> {
+                        onSynced(got.seconds)
+                        true to if (got.seconds == 0) "Synced. Your stream isn't behind, so there's no delay."
+                        else "Synced. Your stream is ${got.seconds / 60}:${"%02d".format(got.seconds % 60)} behind."
+                    }
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when {
+                problem != null -> Body(problem.orEmpty(), color = site.red)
+                found?.loaded != true -> Body("Loading the games…")
+                games.isEmpty() -> Body("No games are being played right now. You can sync once one is.")
+                else -> {
+                    if (games.size > 1) {
+                        Label("The game you're watching")
+                        games.forEach { g ->
+                            PickerOption(g.name, selected = g.id == game?.id) { gameId = g.id; status = null }
+                        }
+                    }
+                    Body("Type a game clock a little ahead of your stream, then tap Now when your stream gets to it. It works best while the clock is running.")
+                    Label("Quarter")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("1st", "2nd", "3rd", "4th", "OT").forEachIndexed { i, name ->
+                            val chosen = quarter == i + 1
+                            Text(
+                                name,
+                                Modifier
+                                    .weight(1f)
+                                    .background(if (chosen) site.hover else site.card, RoundedCornerShape(4.dp))
+                                    .border(2.dp, if (chosen) site.text else site.border, RoundedCornerShape(4.dp))
+                                    .clickable { quarter = i + 1 }
+                                    .padding(vertical = 12.dp),
+                                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, textAlign = TextAlign.Center,
+                                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold, color = site.text)
+                            )
+                        }
+                    }
+                    Label("Clock (minutes and seconds)")
+                    BasicTextField(
+                        value = clock,
+                        // Digits only, as a number pad has no colon: 206 reads 2:06.
+                        onValueChange = { typed ->
+                            val text = clockText(typed.text)
+                            clock = TextFieldValue(text, TextRange(text.length))
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = site.text),
+                        cursorBrush = SolidColor(site.text),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(site.card, RoundedCornerShape(4.dp))
+                            .border(2.dp, site.border, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    )
+                    val q = quarter
+                    PrimaryButton(
+                        if (busy) "Working it out…" else "Now",
+                        enabled = !busy && game != null && q != null && time != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { if (game != null && q != null) sync(game.id, q, "${(time ?: 0) / 60}:${"%02d".format((time ?: 0) % 60)}") }
+                }
+            }
+            status?.let { (ok, text) -> StatusLine(on = ok, text) }
         }
     }
 

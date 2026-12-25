@@ -4,6 +4,7 @@
     {
       "date": "2026-12-25",
       "items": [
+        "App 1.23: Settings > Stream delay has a new button, Sync to my stream. Type a game clock, tap Now when your stream gets to it, and the app works out your delay.",
         "Live: when no game is being played, the next one now shows with a countdown to kickoff. If several kick off together, they all show.",
         "Fixed: with a stream delay set, a game being played no longer sits under Upcoming while it catches up, and reopening the app within a few minutes no longer starts the wait again.",
         "Fixed: with a stream delay set, Plays and Stats in Game Details no longer make you wait out the delay for each game you open.",

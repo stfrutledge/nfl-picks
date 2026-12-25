@@ -576,7 +576,7 @@ let streamCatchingUp = false;
 let streamDelayApplied = 0;
 const STREAM_HISTORY_KEY = 'nfl_stream_history';
 
-/** The delay in ms: the app's setting, in 30-second steps up to 10 minutes; 0 in a browser. */
+/** The delay in ms: the app's setting, in seconds up to 10 minutes (any number since Sync, 1.23+); 0 in a browser. */
 function streamDelayMs() {
     let seconds = 0;
     try {
@@ -587,7 +587,7 @@ function streamDelayMs() {
         const asked = Number(new URLSearchParams(location.search || '').get('delay'));
         if (asked > 0) seconds = asked;
     }
-    return Math.max(0, Math.min(STREAM_DELAY_MAX_S, Math.round(seconds / 30) * 30)) * 1000;
+    return Math.max(0, Math.min(STREAM_DELAY_MAX_S, Math.round(seconds))) * 1000;
 }
 
 /** Keep a fresh scoreboard, and show it now or once it is the delay old. */
@@ -598,9 +598,9 @@ function recordLiveSnapshot(scores, at = Date.now()) {
     while (liveScoresHistory.length > 1 && liveScoresHistory[1].at <= oldest) liveScoresHistory.shift();
     applyStreamDelay(at);
     const delay = streamDelayMs();
-    if (!delay) return;
-    setTimeout(streamDelayTick, delay + 50);
-    if (streamHistoryIsDemo()) return;
+    if (delay) setTimeout(streamDelayTick, delay + 50);
+    // Kept with no delay set too, in the app: a sync (appStreamSync) reads it.
+    if (streamHistoryIsDemo() || !(delay || window.NFLPicksApp)) return;
     try {
         localStorage.setItem(STREAM_HISTORY_KEY, JSON.stringify(liveScoresHistory));
     } catch { /* storage full: a reload waits out the delay, as it used to */ }
@@ -616,8 +616,7 @@ function streamHistoryIsDemo() {
  * to matter, each still waiting out the delay from when it was fetched.
  */
 function restoreStreamHistory(now = Date.now()) {
-    const delay = streamDelayMs();
-    if (!delay) return;
+    if (!streamDelayMs() && !window.NFLPicksApp) return;
     if (!streamHistoryIsDemo()) {
         try {
             const kept = JSON.parse(localStorage.getItem(STREAM_HISTORY_KEY) || '[]');
@@ -626,9 +625,81 @@ function restoreStreamHistory(now = Date.now()) {
         } catch { /* unreadable: start afresh */ }
     }
     applyStreamDelay(now);
+    scheduleStreamTicks(now);
+}
+
+/** A redraw for each scoreboard on hand still waiting out the delay. */
+function scheduleStreamTicks(now = Date.now()) {
+    if (!streamDelayApplied) return;
     for (const { at } of liveScoresHistory) {
-        if (at + delay > now) setTimeout(streamDelayTick, at + delay - now + 50);
+        if (at + streamDelayApplied > now) setTimeout(streamDelayTick, at + streamDelayApplied - now + 50);
     }
+}
+
+// ---------------------------------------------------------------------------
+// Sync to my stream (the app's Settings > Stream delay, 1.23+; December 2026,
+// the owner's idea). The viewer types a game clock and taps Now as their
+// stream reaches it; the delay is how long ago the app was sent that clock.
+// A clock, not a play: a list of plays would give away the ones to come. The
+// app calls these two on the page behind Settings and stores the answer itself.
+// ---------------------------------------------------------------------------
+const STREAM_SYNC_POLL_MS = 10000;
+// Two scoreboards further apart than this say too little about the time between.
+const STREAM_SYNC_MAX_GAP_MS = 60000;
+let streamSyncFetching = false;
+
+/** Fetch the scoreboard now if the last is old: closer together, a sync is more exact. */
+function streamSyncFetch(now = Date.now()) {
+    if (streamSyncFetching || now - liveScoresLastFetchAt < STREAM_SYNC_POLL_MS) return;
+    streamSyncFetching = true;
+    fetchLiveScores().finally(() => { streamSyncFetching = false; });
+}
+
+/** The games under way, for Settings to offer. Asked every few seconds while its sync is open. */
+function appStreamSyncGames() {
+    streamSyncFetch();
+    return {
+        loaded: Object.keys(liveScoresLatest).length > 0,
+        games: Object.values(liveScoresLatest)
+            .filter(e => LIVE_IN_PROGRESS_STATUSES.includes(e.status))
+            .map(e => ({ id: String(e.espnId), name: `${e.awayTeam} @ ${e.homeTeam}` }))
+    };
+}
+
+/**
+ * The delay of a stream that showed `clock` ("2:06") of `period` at `pressedAt`.
+ * `{ ok, seconds, message }`, or `{ wait: true }` when the scoreboard has not
+ * got there yet and the next one may.
+ *
+ * The clock reached the app between two scoreboards: the first at or past it,
+ * and the one before. It cannot have run faster than time, so it was no
+ * earlier than the one before plus the clock run since; that earliest moment is
+ * used, as a delay a few seconds long spoils nothing and a short one does.
+ */
+function appStreamSync(espnId, period, clock, pressedAt) {
+    const target = liveGameSeconds(period, clock);
+    const seen = liveScoresHistory
+        .map(({ at, scores }) => ({ at, entry: Object.values(scores).find(e => String(e.espnId) === String(espnId)) }))
+        .filter(h => h.entry)
+        .map(({ at, entry }) => ({ at, secs: entry.completed ? Infinity : liveGameSeconds(entry.period, entry.clock) }));
+    const i = seen.findIndex(h => h.secs >= target);
+    if (i === -1) {
+        streamSyncFetch();
+        return { wait: true };
+    }
+    if (i === 0) {
+        return { ok: false, message: 'The app hasn\u2019t been following the game long enough to measure that. Keep this open for a minute or two, then try a new time.' };
+    }
+    const before = seen[i - 1];
+    const reached = Math.min(seen[i].at, before.at + (target - before.secs) * 1000);
+    if (seen[i].at - reached > STREAM_SYNC_MAX_GAP_MS) {
+        return { ok: false, message: 'The app was closed when the game got to that time, so it can\u2019t tell. Try a new time.' };
+    }
+    const seconds = Math.max(0, Math.ceil((pressedAt - reached) / 1000));
+    if (seconds > STREAM_DELAY_MAX_S) {
+        return { ok: false, message: 'That comes to more than 10 minutes, the longest delay there is. Check the quarter and the clock.' };
+    }
+    return { ok: true, seconds };
 }
 
 /** The scoreboard as the viewer should see it at `now`. */
@@ -660,7 +731,10 @@ function streamDelayTick() {
 
 /** The app's Settings changed the delay: show the scoreboard as of the new one. */
 function appStreamDelayChanged() {
-    if (applyStreamDelay() && initialLoadComplete) {
+    const was = streamDelayApplied;
+    const changed = applyStreamDelay();
+    if (streamDelayApplied !== was) scheduleStreamTicks();
+    if (changed && initialLoadComplete) {
         renderActiveTab();
         refreshGameDetails();
     }

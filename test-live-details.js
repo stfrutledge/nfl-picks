@@ -54,7 +54,7 @@ function loadSite(kept = null, fetcher = async () => ({ ok: false, json: async (
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, liveGameRank, renderBlazinGameBox, liveSummaries, liveSummaryData, preloadDelayedSummaries, streamDelayText, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
+            recordLiveSnapshot, appStreamSync, appStreamSyncGames, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, liveGameRank, renderBlazinGameBox, liveSummaries, liveSummaryData, preloadDelayedSummaries, streamDelayText, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -305,8 +305,8 @@ async function test(name, fn) {
             espnId: '777', awayTeam: 'Detroit Lions', homeTeam: 'Atlanta Falcons', status,
             awayScore: a, homeScore: h, completed: status === 'STATUS_FINAL' } });
         assert.strictEqual(site.streamDelayMs(), 0, 'no delay set: real time');
-        appStreamDelay = 45;
-        assert.strictEqual(site.streamDelayMs(), 60000, 'rounded to a 30-second step');
+        appStreamDelay = 47;
+        assert.strictEqual(site.streamDelayMs(), 47000, 'to the second, as a sync sets it');
         appStreamDelay = 60;
         const t0 = Date.parse('2026-12-06T19:00:00Z');
         site.recordLiveSnapshot(board('STATUS_IN_PROGRESS', 7, 0), t0);
@@ -386,6 +386,32 @@ async function test(name, fn) {
             live.applyStreamDelay(now);
             assert.ok(live.liveSummaryData('777').drives, 'over on the delayed scoreboard: the newest');
         } finally { appStreamDelay = 0; }
+    });
+
+    await test('sync to my stream: the delay is how long ago the app was sent that clock', () => {
+        const live = loadSite();
+        const t0 = Date.parse(TEST_NOW);
+        const at = (secs, period, clock, extra = {}) => live.recordLiveSnapshot({
+            a: { espnId: '777', awayTeam: 'Packers', homeTeam: 'Bears', status: 'STATUS_IN_PROGRESS', period, clock, ...extra },
+            b: { espnId: '888', status: 'STATUS_SCHEDULED' }
+        }, t0 + secs * 1000);
+        at(0, 1, '3:00');
+        at(30, 1, '2:30');      // ran the whole time
+        at(60, 1, '2:20');      // then stopped
+        at(90, 1, '2:20');
+        at(120, 2, '15:00');
+        assert.deepStrictEqual(live.appStreamSyncGames().games, [{ id: '777', name: 'Packers @ Bears' }]);
+        const sync = (q, clock, pressed) => live.appStreamSync('777', q, clock, t0 + pressed * 1000);
+        assert.deepStrictEqual(sync(1, '2:45', 60), { ok: true, seconds: 45 }, 'between two scoreboards');
+        assert.deepStrictEqual(sync(1, '2:30', 60), { ok: true, seconds: 30 }, 'on one');
+        assert.deepStrictEqual(sync(1, '2:20', 100), { ok: true, seconds: 60 }, 'the clock stopped between: the earliest it can have been, never short');
+        assert.deepStrictEqual(sync(1, '0:00', 130), { ok: true, seconds: 10 }, "a quarter's end is the next one's start");
+        assert.deepStrictEqual(sync(1, '2:45', 10), { ok: true, seconds: 0 }, 'a stream ahead of ESPN has no delay');
+        assert.deepStrictEqual(sync(2, '14:00', 130), { wait: true }, 'not there yet');
+        assert.match(sync(1, '3:30', 60).message, /long enough/, 'before the app was watching');
+        at(600, 2, '10:00');
+        assert.match(sync(2, '14:00', 610).message, /was closed/, 'a gap too wide to say');
+        assert.match(sync(1, '2:45', 700).message, /10 minutes/);
     });
 
     await test('the line section: live, with no live line, and gone once final', () => {

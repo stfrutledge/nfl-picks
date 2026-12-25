@@ -107,13 +107,13 @@ class Prefs(context: Context) {
     /**
      * Seconds to hold back live scores, for someone watching on a stream that
      * runs behind the broadcast (Settings > Stream delay): 0 (real time, the
-     * default) to 10 minutes in 30-second steps. The page asks for it
+     * default) to 10 minutes, set by hand or by Sync to my stream. The page asks for it
      * (Bridge.streamDelay) and is told when Settings changes it. App only: the
      * website is always real time.
      */
     var streamDelay: Int
-        get() = (prefs.getInt("streamDelay", 0) / 30 * 30).coerceIn(0, STREAM_DELAY_MAX)
-        set(value) = prefs.edit().putInt("streamDelay", (value / 30 * 30).coerceIn(0, STREAM_DELAY_MAX)).apply()
+        get() = prefs.getInt("streamDelay", 0).coerceIn(0, STREAM_DELAY_MAX)
+        set(value) = prefs.edit().putInt("streamDelay", value.coerceIn(0, STREAM_DELAY_MAX)).apply()
 
     /**
      * Keep the site's Live tab up all the time (Settings > Tabs), instead of

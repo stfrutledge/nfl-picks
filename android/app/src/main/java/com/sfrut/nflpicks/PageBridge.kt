@@ -16,6 +16,15 @@ data class LockedGroup(val picker: String, val picks: List<LockedPick>)
 /** The week's locked picks, or why there are none to show. */
 data class LockedWeek(val week: Int, val label: String, val historical: Boolean, val groups: List<LockedGroup>)
 
+/** A game being played, to sync a stream to: ESPN's id and "Green Bay Packers @ Chicago Bears". */
+data class SyncGame(val id: String, val name: String)
+
+/** The games being played, and whether the page has any scores yet to tell from. */
+data class SyncGames(val loaded: Boolean, val games: List<SyncGame>)
+
+/** A sync's answer: `wait` for the next scores, the delay in seconds, or what went wrong. */
+data class SyncAnswer(val wait: Boolean, val ok: Boolean, val seconds: Int, val message: String)
+
 /**
  * Settings and the site's page live in different activities. This is how
  * Settings reaches the page still open behind it: MainActivity lends it a way
@@ -86,6 +95,37 @@ object PageBridge {
             onResult(
                 if (page == null) Reply.OldPage
                 else Reply.Ok(page.optBoolean("ok") to page.optString("message"))
+            )
+        }
+    }
+
+    /**
+     * The games to sync a stream to (site's appStreamSyncGames). Asking also
+     * has the page read the scores more often, which makes the sync closer.
+     */
+    fun streamSyncGames(onResult: (Reply<SyncGames>) -> Unit) {
+        val run = runScript ?: return onResult(Reply.NoPage)
+        run("window.appStreamSyncGames ? appStreamSyncGames() : null") { json ->
+            val page = runCatching { JSONTokener(json).nextValue() as? JSONObject }.getOrNull()
+            if (page == null) return@run onResult(Reply.OldPage)
+            val games = page.optJSONArray("games") ?: JSONArray()
+            onResult(Reply.Ok(SyncGames(
+                page.optBoolean("loaded"),
+                (0 until games.length()).map { games.getJSONObject(it) }.map { SyncGame(it.optString("id"), it.optString("name")) }
+            )))
+        }
+    }
+
+    /** The delay of a stream that showed this clock at `pressedAt` (site's appStreamSync). */
+    fun streamSync(gameId: String, quarter: Int, clock: String, pressedAt: Long, onResult: (Reply<SyncAnswer>) -> Unit) {
+        val run = runScript ?: return onResult(Reply.NoPage)
+        val script = "window.appStreamSync ? appStreamSync(${JSONObject.quote(gameId)}, $quarter, " +
+            "${JSONObject.quote(clock)}, $pressedAt) : null"
+        run(script) { json ->
+            val page = runCatching { JSONTokener(json).nextValue() as? JSONObject }.getOrNull()
+            onResult(
+                if (page == null) Reply.OldPage
+                else Reply.Ok(SyncAnswer(page.optBoolean("wait"), page.optBoolean("ok"), page.optInt("seconds"), page.optString("message")))
             )
         }
     }
