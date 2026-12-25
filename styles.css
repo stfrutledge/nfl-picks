@@ -5455,54 +5455,6 @@ footer a:hover {
     font-size: 0.8rem;
 }
 
-/* Individual Game Lock Countdown */
-.game-lock-countdown {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 12px;
-    font-size: 0.8rem;
-}
-
-.game-lock-countdown .countdown-label {
-    color: var(--text-light);
-    font-weight: 500;
-}
-
-.game-lock-countdown .countdown-time {
-    color: var(--text-primary);
-    font-weight: 700;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.game-lock-countdown.urgent {
-    background: rgba(220, 38, 38, 0.1);
-    border: 1px solid rgba(220, 38, 38, 0.2);
-}
-
-.game-lock-countdown.urgent .countdown-label {
-    color: #dc2626;
-}
-
-.game-lock-countdown.urgent .countdown-time {
-    color: #dc2626;
-    animation: pulse 1s infinite;
-}
-
-.game-lock-countdown.locked {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-}
-
-.game-lock-countdown .countdown-locked {
-    color: var(--text-light);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-size: 0.75rem;
-}
-
 /* Error State */
 .error-state {
     display: flex;
@@ -5732,7 +5684,7 @@ footer a:hover {
     }
 
     header, footer, .category-tabs, .picks-actions,
-    .share-picks-container, .dark-mode-toggle, .game-lock-countdown,
+    .share-picks-container, .dark-mode-toggle,
     .week-nav-btn, .data-actions {
         display: none !important;
     }
@@ -8409,6 +8361,33 @@ body.live-provisional #as-is-standings-table {
     opacity: 0.6;
 }
 
+/* The next kickoff's games, at the top while nothing is being played: the
+   ones to look at, so not faded. */
+#live-games-list .live-game-box.upcoming {
+    opacity: 1;
+}
+
+.next-games-heading {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.next-kickoff {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.next-kickoff strong {
+    font-size: 1.125rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-green);
+}
+
 .live-game-header {
     display: flex;
     flex-wrap: wrap;
@@ -11048,7 +11027,7 @@ body.live-provisional #as-is-standings-table {
 }
 
 /* Make Picks' and Live's sections under the games are titled like every other card. */
-:is(.make-picks-section, .live-completed) .section-header-title {
+:is(.make-picks-section, .live-completed, .next-games-heading) .section-header-title {
     font-size: 1.1rem;
     letter-spacing: 0.03em;
 }
@@ -11114,7 +11093,7 @@ body.live-provisional #as-is-standings-table {
         padding: 0 0 14px;
     }
 
-    :is(.make-picks-section, .live-completed) .section-header-title {
+    :is(.make-picks-section, .live-completed, .next-games-heading) .section-header-title {
         font-size: 1rem;
     }
 

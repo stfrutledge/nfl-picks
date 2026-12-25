@@ -105,7 +105,7 @@ function makeAppEnv({ withDom = false, now = TEST_NOW, fetch = null, timers = nu
         LIVE_WINDOW_BUFFER_MS, LIVE_WINDOW_GAME_MS,
         LIVE_REFRESH_PLAYING_MS, LIVE_REFRESH_WAITING_MS,
         pickLineDiffers, signedLineForPick, renderBlazinGameBoxes, renderBlazinGameBox,
-        liveEntryFromEvent, liveCacheEntry,
+        liveEntryFromEvent, liveCacheEntry, countdownText,
         rankStandings,
         renderAsIsStandings, CURRENT_NFL_WEEK,
         toggleAsIsDetail, asIsPickDetail, asIsExpanded,
@@ -1489,7 +1489,7 @@ check('each section counts what it holds', () => {
     assert.strictEqual(api.__written['live-upcoming-count:text'], '(1)');
 });
 
-check('with nothing being played, the main list says so', () => {
+check('with nothing being played or still to come, the main list says so', () => {
     const games = [finalGame(1, 'Rams', 'Seahawks', 20, 24)];
     const api = setup({
         games, withDom: true,
@@ -1499,6 +1499,74 @@ check('with nothing being played, the main list says so', () => {
     api.renderBlazinGameBoxes();
     assert.ok((api.__written['live-games-list'] || '').includes('No games in progress'));
     assert.ok((api.__written['live-completed-list'] || '').includes('live-game-box'));
+});
+
+section('With nothing being played, the next kickoff takes its place');
+
+// TEST_NOW is 2026-09-09T16:00:00Z.
+const starred = (...keys) => ({ Stephen: Object.fromEntries(keys.map(k => [k, b5('home')])) });
+const boxCount = html => (html.match(/class="live-game-box/g) || []).length;
+
+check('the next game is on the page with its countdown, and out of Upcoming', () => {
+    const api = setup({
+        games: [
+            game(2, 'Bills', 'Chiefs', { kickoff: '2026-09-13T17:00:00Z' }),
+            game(1, 'Rams', 'Seahawks', { kickoff: '2026-09-09T17:24:30Z' })
+        ],
+        withDom: true, picks: starred('rams_seahawks', 'bills_chiefs')
+    });
+    api.renderBlazinGameBoxes();
+    const top = api.__written['live-games-list'];
+    assert.ok(top.includes('Next Game<') && top.includes('Kickoff in <strong>1h 24m</strong>'), top.slice(0, 400));
+    assert.ok(top.includes('alt="Rams logo"') && boxCount(top) === 1);
+    assert.ok(!top.includes('No games in progress'));
+    const soon = api.__written['live-upcoming-list'];
+    assert.ok(soon.includes('alt="Bills logo"') && !soon.includes('alt="Rams logo"'));
+    assert.strictEqual(api.__written['live-upcoming-count:text'], '(1)');
+});
+
+check('every picked game sharing the kickoff is shown, and nothing unpicked', () => {
+    const at = { kickoff: '2026-09-13T17:00:00Z' };
+    const api = setup({
+        games: [game(1, 'Rams', 'Seahawks', at), game(2, 'Bills', 'Chiefs', { kickoff: '2026-09-13T17:00Z' }),
+            game(3, 'Jets', 'Dolphins', { kickoff: '2026-09-10T00:00:00Z' })],
+        withDom: true, picks: starred('rams_seahawks', 'bills_chiefs')
+    });
+    api.renderBlazinGameBoxes();
+    const top = api.__written['live-games-list'];
+    assert.ok(top.includes('Next 2 Games') && top.includes('4d 1h'), 'the unpicked Jets game is not next');
+    assert.strictEqual(boxCount(top), 2);
+});
+
+check('a game being played keeps the place to itself', () => {
+    const api = setup(threeStates());
+    api.renderBlazinGameBoxes();
+    assert.ok(!api.__written['live-games-list'].includes('next-games-heading'));
+});
+
+check('just past kickoff it is kicking off; long past, it stops blocking the next one', () => {
+    const late = kickoff => {
+        const api = setup({
+            games: [game(1, 'Rams', 'Seahawks', { kickoff }), game(2, 'Bills', 'Chiefs', { kickoff: '2026-09-13T17:00:00Z' })],
+            withDom: true, picks: starred('rams_seahawks', 'bills_chiefs')
+        });
+        api.renderBlazinGameBoxes();
+        return api.__written['live-games-list'];
+    };
+    const now = late('2026-09-09T15:59:00Z');
+    assert.ok(now.includes('Kicking off now') && now.includes('alt="Rams logo"'));
+    const postponed = late('2026-09-09T12:00:00Z');
+    assert.ok(postponed.includes('alt="Bills logo"') && !postponed.includes('alt="Rams logo"'));
+});
+
+check('the countdown reads in its two largest units', () => {
+    const { countdownText } = setup({ games: [] });
+    const S = 1000, M = 60 * S, H = 60 * M;
+    assert.strictEqual(countdownText(52 * H), '2d 4h');
+    assert.strictEqual(countdownText(24 * H), '1d 0h');
+    assert.strictEqual(countdownText(3 * H + 12 * M), '3h 12m');
+    assert.strictEqual(countdownText(12 * M + 5 * S), '12m 05s');
+    assert.strictEqual(countdownText(45 * S), '45s');
 });
 
 section('In progress first, then finished, then still to come');

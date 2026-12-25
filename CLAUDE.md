@@ -320,6 +320,8 @@ What the group watches on a Sunday: every game somebody starred this week, who i
 
 It is then drawn by `renderStandingsTable`, which takes `tableId`/`tbodyId`/`category`/`setTitle`/`columns`, so the Live tab keeps the Standings tab's styling and sort while carrying its own narrower column set. `category` matters because the as-is table is always the Blazin' 5 one whatever the Standings tab happens to be showing.
 
+**With nothing being played, the next kickoff takes the boxes' place** (December 2026, the owner's pick of four mockups; it said "No games in progress."): "Next Game" or "Next 4 Games", a countdown (`kickoffCountdownHtml`, ticked in place each second), and the normal box for every game at that kickoff, which then leaves Upcoming. It is the next game **picked** on the switch's terms, like the rest of the tab. A game more than 15 minutes past a kickoff ESPN never started (`NEXT_GAME_GRACE_MS`, a postponement) stops counting as next. The old message shows only once nothing is left to play.
+
 **A row opens onto that picker’s week.** Clicking a name shows their Blazin’ 5 picks for the current week only - the table above is a season record, and the reason to open a row is to see what is behind today’s movement in it. Each pick shows the line it is graded against, so a locked or Cowherd pick shows its own number. A game in progress is scored as it stands and marked provisional, the same claim the table makes about the record.
 
 The detail **reuses the Team Records expansion wholesale** - `team-details-row`, `game-detail-row` and its slots, the `outcome-*` colours - so the two read as one thing rather than two takes on it. Only `outcome-provisional` and `outcome-pending` are new, for the two states a settled season record cannot have.
