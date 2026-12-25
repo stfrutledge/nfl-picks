@@ -22,6 +22,7 @@ fs.writeFileSync(tmp, SOURCE + '\nexport { trimLiveSummary, liveElapsed, liveOdd
 
 // The app's Settings > Stream delay, in seconds, as the site's bridge reads it.
 let appStreamDelay = 0;
+let appStreamDelayReads = 0;
 
 function loadSite() {
     const el = () => ({
@@ -44,7 +45,7 @@ function loadSite() {
         addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} })
     };
     env.window = env;
-    env.NFLPicksApp = { streamDelay: () => appStreamDelay };
+    env.NFLPicksApp = { streamDelay: () => { appStreamDelayReads++; return appStreamDelay; } };
     // The live site's address: LIVE_DETAILS_ENABLED must read false here.
     env.location = { search: '', hostname: 'stfrutledge.github.io' };
     const snapshot = `const HISTORICAL_DATA_SEASON = 0; const HISTORICAL_GAMES = {}; const HISTORICAL_RESULTS = {}; const HISTORICAL_PICKS = {};`;
@@ -324,6 +325,12 @@ async function test(name, fn) {
 
         site.applyStreamDelay(t0 + 125000);
         assert.strictEqual(site.getGameResult(g, stored).awayScore, 21, 'then the final shows');
+
+        // Grading reads the delay already applied: asking the app is a blocking
+        // native call, and thousands of them froze the popup's Picks tab.
+        const before = appStreamDelayReads;
+        for (let i = 0; i < 100; i++) { site.getGameResult(g, stored); site.getLiveGameStatus(g); }
+        assert.strictEqual(appStreamDelayReads, before, 'no native call a game');
 
         appStreamDelay = 0;
         site.applyStreamDelay(t0 + 61000);

@@ -653,6 +653,8 @@ A Live tab box's **Game Details** on a game under way opens the popup in live mo
 - **Stream delay** (app 1.21+, Settings > Stream delay, 0 to 10 min in 30 s steps; **the website is always real time**, by the owner's rule): every scoreboard fetched is kept (`liveScoresHistory`) and `liveScoresCache`, which everything reads, is the one from `delay` ago (`recordLiveSnapshot`, `applyStreamDelay`); `liveScoresLatest` is the newest and only drives the poll itself. Until a snapshot is that old, a game under way is held ("Catching up to your delay", no score), and a stored result waits while the delayed scoreboard still has the game going (`streamHidesResult`). The popup's summaries are delayed the same way (`liveSummaryData`). Push notifications are not delayed.
 - **Demo**: `?demo=live` on the local server (`demo-live.js`, the owner asked for it) puts a made-up game in progress that moves a play every 8 s; `&delay=30` tries the stream delay in a browser (localhost only). Neither touches picks or the sheet.
 
+- **Never ask the app for a setting once a game** (25 December 2026). A `window.NFLPicksApp` call blocks on native code, and `getGameResult` asking for the stream delay made 23,680 of them on one tap of the popup's Picks tab, which froze the app. Grading reads `streamDelayApplied`, set by `applyStreamDelay`. The Picks tab also keeps each archived season's graded picks (`archivedTeamPicks`), and `gradedPicks` takes an archived season's results from the archive alone.
+
 `node test-live-details.js` covers it.
 
 ## Lucky & Cruel (live 25 December 2026)

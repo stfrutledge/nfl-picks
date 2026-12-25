@@ -102,6 +102,15 @@ check('best first, ties share a place, the next place skips', () => {
     assert.deepStrictEqual(r.map(e => [e.picker, e.place]), [['A', 1], ['C', 1], ['B', 3], ['D', 4]]);
 });
 
+check('a long list is ranked without rescanning it for every entry', () => {
+    // The worst-pick card ranks thousands; comparing each with all of them froze History for seconds.
+    let reads = 0;
+    const list = Array.from({ length: 2000 }, (_, i) => ({ picker: 'A', get value() { reads++; return i % 50; } }));
+    const r = site.recordBookRank(list);
+    assert.strictEqual(r[40].place, 41, 'after the 40 that share first');
+    assert.ok(reads < 200000, `${reads} reads of 2,000 values`);
+});
+
 check('lower is better for the worst-of records; a picker with nothing is left out', () => {
     const r = site.recordBookRank([{ picker: 'A', value: 0.44 }, null, { picker: 'B', value: 0.47 }], true);
     assert.deepStrictEqual(r.map(e => e.picker), ['A', 'B']);

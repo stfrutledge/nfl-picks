@@ -567,6 +567,11 @@ const STREAM_HOLD_STATUS = 'STATUS_STREAM_HOLD';
 let liveScoresLatest = {};
 const liveScoresHistory = [];
 let streamCatchingUp = false;
+// The delay liveScoresCache was last put in place with (applyStreamDelay).
+// getGameResult and getLiveGameStatus read this, never streamDelayMs(): in the
+// app that is a blocking call into native code, and one tap on the popup's
+// Picks tab made 23,680 of them (December 2026).
+let streamDelayApplied = 0;
 
 /** The delay in ms: the app's setting, in 30-second steps up to 10 minutes; 0 in a browser. */
 function streamDelayMs() {
@@ -604,6 +609,7 @@ function delayedLiveScores(now = Date.now()) {
 
 /** Put the delayed scoreboard in place; true when that changed what is shown. */
 function applyStreamDelay(now = Date.now()) {
+    streamDelayApplied = streamDelayMs();
     const view = delayedLiveScores(now);
     const changed = view.scores !== liveScoresCache || view.catchingUp !== streamCatchingUp;
     liveScoresCache = view.scores;
@@ -644,7 +650,7 @@ function streamHoldsGame(game) {
  * scoreboard but not over as the viewer sees it (still going, or held).
  */
 function streamHidesResult(game) {
-    if (!streamDelayMs() || !liveEntryIn(liveScoresLatest, game)) return false;
+    if (!streamDelayApplied || !liveEntryIn(liveScoresLatest, game)) return false;
     if (streamHoldsGame(game)) return true;
     const shown = liveEntryIn(liveScoresCache, game);
     return Boolean(shown && !(shown.status === 'STATUS_FINAL' || shown.completed));
@@ -777,7 +783,7 @@ function getLiveGameStatus(game) {
             completed: false, held: true
         };
     }
-    if (streamDelayMs() && liveEntryIn(liveScoresLatest, game)) return null;
+    if (streamDelayApplied && liveEntryIn(liveScoresLatest, game)) return null;
 
     if (game.status && game.status !== 'STATUS_SCHEDULED') {
         return {
@@ -3654,7 +3660,14 @@ function recordBookRank(entries, lowerIsBetter = false) {
     const live = entries.filter(e => e && e.value !== null && e.value !== undefined);
     const sign = lowerIsBetter ? 1 : -1;
     live.sort((a, b) => sign * (a.value - b.value) || (a.tiebreak ?? 0) - (b.tiebreak ?? 0) || (b.recency ?? 0) - (a.recency ?? 0));
-    return live.map(e => ({ ...e, place: 1 + live.filter(o => sign * (o.value - e.value) < 0).length }));
+    // Sorted, so a place is where its value first appears. Counting the better
+    // entries for each one instead rescanned the list every time: seconds on
+    // opening History, with thousands of losing picks in the worst-pick card.
+    let place = 1;
+    return live.map((e, i) => {
+        if (i && e.value !== live[i - 1].value) place = i + 1;
+        return { ...e, place };
+    });
 }
 
 /**
@@ -9517,6 +9530,9 @@ function gradedPicks(firstWeek, lastWeek, { pickers = PICKERS, season = currentS
 
         const weekResults = getResultsForWeekAndSeason(week, season);
         const seasonPicks = getPicksForWeekAndSeason(week, season) || {};
+        // An archived season's results come from the archive alone: the live
+        // scoreboard can hold the same two teams.
+        const archived = Number(season) !== CURRENT_SEASON;
         // The sheet cache holds the live season only, so it must not be merged
         // into an archived one - its keys would land on the wrong games.
         const cachedWeek = Number(season) === CURRENT_SEASON
@@ -9525,7 +9541,7 @@ function gradedPicks(firstWeek, lastWeek, { pickers = PICKERS, season = currentS
 
         weekGames.forEach(game => {
             const result = liveOnly ? liveProvisionalResult(game)
-                : (getGameResult(game, weekResults)
+                : ((archived ? (weekResults[game.id] || weekResults[String(game.id)]) : getGameResult(game, weekResults))
                     || (includeLive ? liveProvisionalResult(game) : null));
             if (!result) return;
 
@@ -11336,6 +11352,8 @@ function winlessBlazinWeeksAllTime() {
 
 // One load of the archives for the all-time cards, shared by every render.
 let archivesLoading = null;
+// Whether that load has finished, so a caller need not redraw for it.
+let archivesSettled = false;
 
 // Which pickers' rows on the 5-0 and 0-5 cards are open onto their weeks.
 // Outside the render, as asIsExpanded is: the cards are redrawn when the
@@ -11400,6 +11418,7 @@ function ensureArchivesLoaded() {
         archivesLoading = Promise.all(AVAILABLE_SEASONS
             .filter(s => s !== CURRENT_SEASON && !getSeasonData(s))
             .map(s => loadSeasonData(s, { quiet: true }).catch(() => null)));
+        archivesLoading.then(() => { archivesSettled = true; });
     }
     return archivesLoading;
 }
@@ -15153,7 +15172,7 @@ function setGameDetailsTab(tab) {
     const game = gameDetailsKey && gameForDetails(gameDetailsKey);
     // Head to head and the all-seasons records read the archives, loaded on
     // demand as for the 5-0 card; Players and Matchup read ESPN's summary.
-    if (tab === 'matchup' || tab === 'picks') ensureArchivesLoaded().then(() => refreshGameDetails());
+    if ((tab === 'matchup' || tab === 'picks') && !archivesSettled) ensureArchivesLoaded().then(() => refreshGameDetails());
     if (game && (tab === 'players' || tab === 'matchup')) loadGameSummary(game);
     refreshGameDetails();
 }
@@ -15425,6 +15444,27 @@ function playersPanelHtml(game) {
         + gdSection('Leaders', `<div class="gd-cols">${leaders('away')}${leaders('home')}</div>`, 'this season');
 }
 
+// An archived season's graded line picks a picker, by the season's data: it
+// never changes, and the Picks tab reads every season on each redraw.
+const archivedTeamPicks = new WeakMap();   // season data -> { picker: [{ took, other, outcome }] }
+
+/** One picker's graded line picks in a season: the team taken, the one they played, the outcome. */
+function pickerTeamPicks(picker, season) {
+    const archive = Number(season) === CURRENT_SEASON ? null : getSeasonData(season);
+    const kept = archive && archivedTeamPicks.get(archive);
+    if (kept?.[picker]) return kept[picker];
+    const { first, last } = regularSeasonWeekRangeFor(season);
+    const picks = gradedPicks(first, last, { pickers: [picker], season })
+        .filter(row => row.lineOutcome)
+        .map(row => ({
+            took: normalizeTeamName(row.game[row.pick.line]),
+            other: normalizeTeamName(row.game[row.pick.line === 'home' ? 'away' : 'home']),
+            outcome: row.lineOutcome
+        }));
+    if (archive) archivedTeamPicks.set(archive, { ...kept, [picker]: picks });
+    return picks;
+}
+
 /**
  * One picker's line picks over the given seasons: wins, losses and pushes
  * when they took `teamName` (or, with `against`, took whoever `teamName`
@@ -15436,15 +15476,11 @@ function pickerTeamRecord(picker, teamName, seasons, { against = false } = {}) {
     for (const season of seasons) {
         if (Number(season) !== CURRENT_SEASON && !getSeasonData(season)) continue;
         if (!getPickersForSeason(season).includes(picker)) continue;
-        const { first, last } = regularSeasonWeekRangeFor(season);
-        for (const row of gradedPicks(first, last, { pickers: [picker], season })) {
-            if (!row.lineOutcome) continue;
-            const took = normalizeTeamName(row.game[row.pick.line]);
-            const other = normalizeTeamName(row.game[row.pick.line === 'home' ? 'away' : 'home']);
+        for (const { took, other, outcome } of pickerTeamPicks(picker, season)) {
             // Taking the team, or (against) taking whoever they played.
             if ((against ? other : took) !== team) continue;
-            if (row.lineOutcome === 'wins') rec.w++;
-            else if (row.lineOutcome === 'losses') rec.l++;
+            if (outcome === 'wins') rec.w++;
+            else if (outcome === 'losses') rec.l++;
             else rec.p++;
         }
     }
@@ -16317,7 +16353,7 @@ function openGameDetails(key, { live = false } = {}) {
     const logged = pickMoments.get(`${currentWeek}|${currentPicker}`)?.games?.[key];
     loadPickMoments(currentWeek, currentPicker, { force: Boolean(held) && logged?.side !== held });
     loadGameSummary(game);
-    if (gameDetailsTab === 'matchup' || gameDetailsTab === 'picks') ensureArchivesLoaded().then(() => refreshGameDetails());
+    if ((gameDetailsTab === 'matchup' || gameDetailsTab === 'picks') && !archivesSettled) ensureArchivesLoaded().then(() => refreshGameDetails());
 }
 
 // Whether the popup's history entry is on the stack (see openGameDetails).
