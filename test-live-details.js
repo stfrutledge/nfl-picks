@@ -24,7 +24,7 @@ fs.writeFileSync(tmp, SOURCE + '\nexport { trimLiveSummary, liveElapsed, liveOdd
 let appStreamDelay = 0;
 let appStreamDelayReads = 0;
 
-function loadSite(kept = null) {
+function loadSite(kept = null, fetcher = async () => ({ ok: false, json: async () => ({}) })) {
     const el = () => ({
         style: {}, dataset: {}, innerHTML: '',
         classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
@@ -39,7 +39,7 @@ function loadSite(kept = null) {
             body: { appendChild() {}, classList: { add() {}, remove() {}, toggle() {} } },
             documentElement: { setAttribute() {}, classList: { add() {}, remove() {} } }
         },
-        navigator: {}, fetch: async () => ({ ok: false, json: async () => ({}) }),
+        navigator: {}, fetch: fetcher,
         console: { log() {}, warn() {}, error() {}, info() {} },
         performance: { now: () => 0 }, alert() {}, confirm: () => false,
         addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} })
@@ -54,7 +54,7 @@ function loadSite(kept = null) {
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, liveGameRank, renderBlazinGameBox, streamDelayText, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
+            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, liveGameRank, renderBlazinGameBox, liveSummaries, liveSummaryData, preloadDelayedSummaries, streamDelayText, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -354,6 +354,37 @@ async function test(name, fn) {
             assert.strictEqual(again.getLiveGameStatus(g).awayScore, 7, 'and the newest still waits');
             const old = loadSite([{ at: now - 3600000, scores: board(3) }]);
             assert.strictEqual(old.getLiveGameStatus(g).held, true, "an hour-old one is dropped, and the schedule's own score is not shown");
+        } finally { appStreamDelay = 0; }
+    });
+
+    await test('with a delay, plays and stats are fetched before the popup is opened', async () => {
+        const board = status => ({
+            a: { espnId: '777', status, completed: status === 'STATUS_FINAL' },
+            b: { espnId: '888', status: 'STATUS_SCHEDULED' }
+        });
+        const now = Date.parse(TEST_NOW), asked = [];
+        const fetcher = async url => {
+            if (String(url).includes('/espn-live')) asked.push(String(url).split('event=')[1]);
+            return { ok: true, json: async () => ({ drives: [] }) };
+        };
+        const settle = () => new Promise(done => setTimeout(done, 20));
+        const live = loadSite(null, fetcher);
+        live.recordLiveSnapshot(board('STATUS_IN_PROGRESS'), now);
+        live.preloadDelayedSummaries();
+        await settle();
+        assert.deepStrictEqual(asked, [], 'no delay: only the open game is fetched');
+
+        appStreamDelay = 30;
+        try {
+            live.preloadDelayedSummaries();
+            await settle();
+            assert.deepStrictEqual(asked, ['777'], 'the game under way, not the one to come');
+            assert.strictEqual(live.liveSummaryData('777'), null, 'not shown before its time');
+            live.liveSummaries.get('777').history.unshift({ at: now - 40000, data: { old: true } });
+            assert.strictEqual(live.liveSummaryData('777').old, true, 'the copy old enough is');
+            live.recordLiveSnapshot(board('STATUS_FINAL'), now - 40000);
+            live.applyStreamDelay(now);
+            assert.ok(live.liveSummaryData('777').drives, 'over on the delayed scoreboard: the newest');
         } finally { appStreamDelay = 0; }
     });
 

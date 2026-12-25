@@ -2584,6 +2584,7 @@ async function pollLiveScores(run, first) {
         if (initialLoadComplete) applyDefaultTab();
         // An open Live Game Details follows the game on the same beat.
         refreshLiveGameDetails();
+        preloadDelayedSummaries();
         // With a stream delay, the pulse waits for the snapshot to be shown.
         if (liveScoresLastFetchOk && !streamDelayMs()) pulseLiveUpdate();
 
@@ -15725,9 +15726,66 @@ function liveOddsFromCore(core, fallback = null) {
     };
 }
 
+// ---------------------------------------------------------------------------
+// With a stream delay, a summary can be shown only once a copy is that old, so
+// Plays and Stats used to wait out the delay at every game opened. While a
+// delay is set, every game under way is fetched on the score poll, popup open
+// or not (about 3 KB each), and the copies are kept on the device for a
+// reload: in Cache Storage, whose space is not localStorage's, which picks need.
+// ---------------------------------------------------------------------------
+const STREAM_SUMMARY_CACHE = 'nfl-stream-summaries';
+const streamSummaryUrl = id => `/stream-summary/${encodeURIComponent(id)}`;
+
+/** The copies of a game's summary an earlier visit kept, read once a visit. */
+async function restoreLiveSummary(id, now = Date.now()) {
+    if (typeof caches === 'undefined' || streamHistoryIsDemo()) return;
+    try {
+        const kept = await (await caches.open(STREAM_SUMMARY_CACHE)).match(streamSummaryUrl(id));
+        const history = ((await kept?.json()) || []).filter(h => h?.data && h.at <= now
+            && h.at > now - STREAM_DELAY_MAX_S * 1000 - 60000);
+        if (!history.length || liveSummaries.has(id)) return;
+        const last = history[history.length - 1];
+        liveSummaries.set(id, { at: last.at, data: last.data, history });
+        history.forEach(h => redrawWhenDelayed(id, h.at));
+    } catch { /* none kept, or unreadable: start afresh */ }
+}
+
+function keepLiveSummary(id, history) {
+    if (typeof caches === 'undefined' || streamHistoryIsDemo()) return;
+    caches.open(STREAM_SUMMARY_CACHE)
+        .then(cache => cache.put(streamSummaryUrl(id), new Response(JSON.stringify(history))))
+        .catch(() => { /* a reload waits out the delay, then */ });
+}
+
+/** Redraw the open popup the moment a copy fetched at `at` comes due. */
+function redrawWhenDelayed(id, at) {
+    const due = at + streamDelayMs() - Date.now();
+    if (due < 0) return;
+    setTimeout(() => {
+        if (gameDetailsLive && String(gameForDetails(gameDetailsKey)?.espnId) === String(id)) refreshGameDetails();
+    }, due + 50);
+}
+
+/** On the score poll, with a delay set: every game under way, and once more as each ends. */
+function preloadDelayedSummaries() {
+    if (!streamDelayMs() || !LIVE_DETAILS_ENABLED || streamHistoryIsDemo()) return;
+    for (const entry of Object.values(liveScoresLatest)) {
+        const have = liveSummaries.get(entry.espnId);
+        if (LIVE_IN_PROGRESS_STATUSES.includes(entry.status) || (entry.completed && have?.data)) {
+            loadLiveSummary({ espnId: entry.espnId });
+        }
+    }
+}
+
 async function loadLiveSummary(game) {
     const id = game?.espnId;
     if (!id || liveSummariesInFlight.has(id)) return;
+    if (!liveSummaries.has(id) && streamDelayMs()) {
+        liveSummariesInFlight.add(id);
+        await restoreLiveSummary(id);
+        liveSummariesInFlight.delete(id);
+        if (liveSummaries.has(id) && gameDetailsLive) refreshGameDetails();
+    }
     const have = liveSummaries.get(id);
     // A finished game's summary does not change again.
     if (have?.data?.completed) return;
@@ -15748,6 +15806,10 @@ async function loadLiveSummary(game) {
         // Every copy is kept for a stream delay's sake (liveSummaryData).
         const history = [...(have?.history || []), { at, data }].filter(h => h.at > at - STREAM_DELAY_MAX_S * 1000 - 60000);
         liveSummaries.set(id, { at, data, history });
+        if (streamDelayMs()) {
+            keepLiveSummary(id, history);
+            redrawWhenDelayed(id, at);
+        }
     } catch (error) {
         console.warn('[Live details] Could not load the game:', error.message);
         // A copy already on screen stays there; it is asked for again next poll.
@@ -15771,6 +15833,8 @@ function liveSummaryData(id) {
     if (!summary?.data) return null;
     const delay = streamDelayMs();
     if (!delay || !summary.history) return summary.data;
+    // Over on the delayed scoreboard too: nothing left to give away.
+    if (liveEntryIn(liveScoresCache, { espnId: id })?.completed) return summary.data;
     let shown = null;
     for (const h of summary.history) if (h.at <= Date.now() - delay) shown = h.data;
     return shown;

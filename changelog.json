@@ -5,6 +5,7 @@
       "date": "2026-12-25",
       "items": [
         "Fixed: with a stream delay set, a game being played no longer sits under Upcoming while it catches up, and reopening the app within a few minutes no longer starts the wait again.",
+        "Fixed: with a stream delay set, Plays and Stats in Game Details no longer make you wait out the delay for each game you open.",
         "Fixed: the site freezing when switching tabs in Game Details, most of all in the app, and when opening History.",
         "New: Lucky & Cruel, under Winnings in Insights on Standings. Each picker's score is the picks they won in the last two minutes or overtime, minus the picks they lost the same way. Tap a picker to see the games.",
         "Winnings, under Insights on Standings, has a new look: everyone's overall figure up front. Tap a picker for the teams they have made and lost the most on, and every week."
