@@ -57,6 +57,8 @@ function makeEnv() {
         profitPerDollar, profitForOutcome, profitForRecord,
         getWinningsStake, setWinningsStake, calculateWinnings,
         formatCurrency, formatStake, formatSignedPercent, profitTone,
+        formatWinnings, winningsByTeam, renderWinningsCard, toggleWinningsPicker,
+        __setCategory: c => { currentSubcategory = c; }, __document: document,
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK, weeklyPicksCache,
         __setState: s => {
             if ('allPicks' in s) allPicks = s.allPicks;
@@ -351,6 +353,78 @@ check('calculateWinnings defaults to the remembered stake', () => {
     const w = api.calculateWinnings(undefined, { firstWeek: 1, lastWeek: 1 }).Stephen.line;
     near(w.profit, 100);
     assert.strictEqual(w.staked, 110);
+});
+
+section('The section on the page');
+
+const TWO_PICKERS = { 1: {
+    Stephen: {
+        rams_seahawks: { line: 'home', blazin: true },  // win on the Seahawks
+        bills_chiefs: { line: 'home' },                 // loss on the Chiefs
+        jets_dolphins: { line: 'home' }                 // push on the Dolphins
+    },
+    Sean: { rams_seahawks: { line: 'away' } }           // loss on the Rams
+} };
+
+// The section's own element; everything else on the page stays absent.
+function withCard(api) {
+    const classes = new Set();
+    const card = { innerHTML: '', hidden: () => classes.has('hidden'),
+        classList: { toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); } } };
+    api.__document.getElementById = id => (id === 'winnings-card' ? card : null);
+    return card;
+}
+
+check('the figure is whole dollars, with cents only at a small stake', () => {
+    const api = setup();
+    assert.strictEqual(api.formatWinnings(47.27, 20), '+$47');
+    assert.strictEqual(api.formatWinnings(-161.82, 20), '-$162');
+    assert.strictEqual(api.formatWinnings(-0.3, 20), '$0');
+    assert.strictEqual(api.formatWinnings(1234.5, 20), '+$1,235');
+    assert.strictEqual(api.formatWinnings(0.91, 1), '+$0.91');
+});
+
+check('money by team is the team taken, best first, and adds up to the total', () => {
+    const api = setup({ weeks: { 1: WEEK_1 }, picks: TWO_PICKERS });
+    const teams = api.winningsByTeam('Stephen', 'line', 20);
+    assert.deepStrictEqual(teams.map(t => t.team), ['Seahawks', 'Dolphins', 'Chiefs']);
+    near(teams.reduce((sum, t) => sum + t.profit, 0),
+        api.calculateWinnings(20, { firstWeek: 1, lastWeek: 1 }).Stephen.line.profit);
+    assert.deepStrictEqual(api.winningsByTeam('Stephen', 'blazin', 20).map(t => t.team), ['Seahawks'],
+        "only the starred pick counts for the Blazin' 5");
+    assert.deepStrictEqual(api.winningsByTeam('Sean', 'line', 20).map(t => t.team), ['Rams'], 'the away side');
+});
+
+check('a tile a picker with picks, best first, and nothing open', () => {
+    const api = setup({ weeks: { 1: WEEK_1 }, picks: TWO_PICKERS });
+    const card = withCard(api);
+    api.__setCategory('line');
+    api.renderWinningsCard();
+    const names = [...card.innerHTML.matchAll(/data-winnings-picker="(\w+)"/g)].map(m => m[1]);
+    assert.deepStrictEqual(names, ['Stephen', 'Sean']);
+    assert.ok(!card.innerHTML.includes('winnings-detail'));
+});
+
+check('a tap opens one picker, survives a redraw, and closes again', () => {
+    const api = setup({ weeks: { 1: WEEK_1 }, picks: TWO_PICKERS });
+    const card = withCard(api);
+    api.__setCategory('line');
+    api.toggleWinningsPicker('Stephen');
+    api.renderWinningsCard();
+    assert.ok(card.innerHTML.includes("Stephen's teams"));
+    api.toggleWinningsPicker('Sean');
+    assert.ok(card.innerHTML.includes("Sean's teams") && !card.innerHTML.includes("Stephen's teams"));
+    assert.ok(card.innerHTML.includes('None yet'), 'nothing made on any team yet');
+    api.toggleWinningsPicker('Sean');
+    assert.ok(!card.innerHTML.includes("Sean's teams"));
+});
+
+check('Straight Up hides the section: it has no price', () => {
+    const api = setup({ weeks: { 1: WEEK_1 }, picks: TWO_PICKERS });
+    const card = withCard(api);
+    api.__setCategory('winner');
+    api.renderWinningsCard();
+    assert.ok(card.hidden());
 });
 
 if (failures > 0) {

@@ -11521,21 +11521,31 @@ function renderBlazinWeeksCard({ cardId, record, image, allTime, expanded, sort,
 }
 
 // ============================================================================
-// Winnings card
+// Winnings
 // ============================================================================
+//
+// Each picker's overall figure first, the detail on a tap (the owner's ask,
+// December 2026): a tile a picker, and the open one's teams and weeks under
+// its row. It has a row of its own under the Insights cards, so opening a
+// tile never stretches them.
 
-/** Which Winnings rows are open onto their weeks. */
-const winningsExpanded = new Set();
+/** Whose detail is open, or null. Outside the render, which every load of
+ *  data repeats. */
+let winningsOpen = null;
 
-function toggleWinningsRow(picker) {
-    if (winningsExpanded.has(picker)) winningsExpanded.delete(picker);
-    else winningsExpanded.add(picker);
+/** Teams listed each side of a picker's detail. */
+const WINNINGS_TEAMS_SHOWN = 3;
+
+function toggleWinningsPicker(picker) {
+    winningsOpen = winningsOpen === picker ? null : picker;
     renderWinningsCard();
+    // The redraw replaced the tile that was pressed.
+    document.querySelector(`#winnings-card [data-winnings-picker="${picker}"]`)?.focus({ preventScroll: true });
 }
 
 /**
- * A new stake from the card's input. Everything that shows money is redrawn:
- * the card itself and the profit line on every leaderboard card.
+ * A new stake from the section's input. Everything that shows money is
+ * redrawn: the section itself and the profit line on every leaderboard card.
  */
 function changeWinningsStake(value) {
     const stake = setWinningsStake(value);
@@ -11559,14 +11569,84 @@ function bettingWinningsHtml(picker) {
         </div>`;
 }
 
+/** '+$47' / '-$162' / '$0': whole dollars, with cents only at a stake under
+ *  $10, where rounding would hide most of the figure. */
+function formatWinnings(amount, stake = getWinningsStake()) {
+    if (stake < 10) return formatCurrency(amount);
+    const dollars = Math.round(amount);
+    const sign = dollars > 0 ? '+' : dollars < 0 ? '-' : '';
+    return `${sign}$${Math.abs(dollars).toLocaleString('en-US')}`;
+}
+
 /**
- * The Winnings card on the Insights panel: every picker's profit at a flat
- * stake on each pick of the sub-tab's category, best first, with the stake
- * itself editable in the header. Blazin' 5 and Line Picks only - straight up
- * has no price - and hidden on the others.
- *
- * One line a picker: name over record and ROI, the profit on the right. A
- * row opens onto its weeks, newest first.
+ * What a picker has made or lost backing each team, best first: the team
+ * they took, at the line each pick is graded at, so the teams add up to the
+ * picker's overall figure.
+ */
+function winningsByTeam(picker, category, stake = getWinningsStake()) {
+    const rows = gradedLinePicks([picker], currentSeason, { blazinOnly: category === 'blazin' });
+    const byTeam = bucketRecords(rows, row => {
+        const name = row.pick.line === 'home' ? row.game.home : row.game.away;
+        return TEAM_NAME_MAP[name] || name;
+    });
+    return Object.entries(byTeam)
+        .map(([team, rec]) => ({
+            team, wins: rec.wins, losses: rec.losses, pushes: rec.pushes, profit: profitForRecord(rec, stake)
+        }))
+        .sort((a, b) => (b.profit - a.profit) || a.team.localeCompare(b.team));
+}
+
+function winningsTeamHtml(t) {
+    return `
+        <div class="winnings-team">
+            <img class="winnings-logo-light" src="${getTeamLogo(t.team)}" alt="" loading="lazy" onerror="handleLogoError(this, '${t.team}')">
+            <img class="winnings-logo-dark" src="${getTeamLogoOnDark(t.team)}" alt="" loading="lazy" onerror="handleDarkLogoError(this, '${t.team}')">
+            <div>
+                <span class="winnings-team-name">${t.team}</span>
+                <span class="winnings-team-line"><span class="winnings-amount ${profitTone(t.profit)}">${formatWinnings(t.profit)}</span>
+                    <span class="winnings-record">${t.wins}-${t.losses}-${t.pushes}</span></span>
+            </div>
+        </div>`;
+}
+
+/** The open tile's detail: the teams behind the figure, then every week, newest first. */
+function winningsDetailHtml(r, category) {
+    const teams = winningsByTeam(r.picker, category);
+    const made = teams.filter(t => t.profit > 0).slice(0, WINNINGS_TEAMS_SHOWN);
+    const lost = teams.filter(t => t.profit < 0).slice(-WINNINGS_TEAMS_SHOWN).reverse();
+    const column = (title, list) => `
+        <div>
+            <div class="winnings-teams-title">${title}</div>
+            ${list.map(winningsTeamHtml).join('') || '<span class="winnings-record">None yet</span>'}
+        </div>`;
+    return `
+        <div class="winnings-detail" id="winnings-detail">
+            <div>
+                <h4 class="winnings-detail-title">${r.picker}'s teams</h4>
+                <div class="winnings-teams">
+                    ${column('Made the most on', made)}
+                    ${column('Lost the most on', lost)}
+                </div>
+            </div>
+            <div>
+                <h4 class="winnings-detail-title">${r.picker}'s weeks</h4>
+                <div class="winnings-weeks">
+                    ${[...r.byWeek].reverse().map(w => `
+                    <div class="winnings-week">
+                        <span>Week ${w.week}</span>
+                        <span class="winnings-amount ${profitTone(w.profit)}">${formatWinnings(w.profit)}</span>
+                        <span class="winnings-record">${w.wins}-${w.losses}-${w.pushes}</span>
+                    </div>`).join('')}
+                </div>
+            </div>
+        </div>`;
+}
+
+/**
+ * The Winnings section: every picker's profit at a flat stake on each pick of
+ * the sub-tab's category, best first, with the stake editable in the header.
+ * Blazin' 5 and Line Picks only - straight up has no price - and hidden on
+ * the others.
  */
 function renderWinningsCard() {
     const card = document.getElementById('winnings-card');
@@ -11583,51 +11663,36 @@ function renderWinningsCard() {
         .map(p => ({ picker: p, ...all[p][category] }))
         .sort((a, b) => (b.profit - a.profit) || ((b.roi || 0) - (a.roi || 0)) || a.picker.localeCompare(b.picker));
 
-    const best = rows.length ? rows[0].profit : 0;
-    const what = category === 'blazin' ? "Blazin' 5 pick" : 'line pick';
-
-    const list = rows.map(r => {
-        const tone = profitTone(r.profit);
-        const leader = r.profit > 0 && r.profit === best;
-        const open = winningsExpanded.has(r.picker);
-        const detail = open ? `
-            <div class="winnings-detail">
-                ${[...r.byWeek].reverse().map(w => `
-                    <span class="winnings-week-chip ${profitTone(w.profit)}" title="${w.wins}-${w.losses}-${w.pushes}">Wk ${w.week} ${formatCurrency(w.profit)}</span>`).join('')}
-            </div>` : '';
+    // The detail follows its own tile; the grid's dense flow puts it under
+    // that tile's row and closes the row up behind it.
+    const tiles = rows.map(r => {
+        const open = winningsOpen === r.picker;
         return `
-            <div class="winnings-row ${leader ? 'leader' : ''} openable ${open ? 'open' : ''}"
-                onclick="toggleWinningsRow('${r.picker}')" title="Show the weeks">
-                <div class="winnings-who">
-                    <span class="lone-wolf-name">${r.picker}</span>
-                    <span class="winnings-record">${r.wins}-${r.losses}-${r.pushes}
-                        <span class="winnings-roi ${tone}">${formatSignedPercent(r.roi)} ROI</span></span>
-                </div>
-                <span class="winnings-profit ${tone}">${formatCurrency(r.profit)}</span>
-            </div>${detail}`;
+            <button type="button" class="winnings-tile" data-winnings-picker="${r.picker}"
+                aria-expanded="${open}" ${open ? 'aria-controls="winnings-detail"' : ''}
+                onclick="toggleWinningsPicker('${r.picker}')">
+                <span class="winnings-name">${r.picker}</span>
+                <span class="winnings-total ${profitTone(r.profit)}">${formatWinnings(r.profit)}</span>
+                <span class="winnings-record">${r.wins}-${r.losses}-${r.pushes}</span>
+            </button>${open ? winningsDetailHtml(r, category) : ''}`;
     }).join('');
 
     card.innerHTML = `
-        <div class="insight-header winnings-header">
+        <div class="winnings-header">
             <div>
                 <span class="insight-title">Winnings</span>
-                <p class="insight-subtitle">${formatStake(stake)} on every ${what}, at -110</p>
+                <p class="insight-subtitle">The same stake on every ${category === 'blazin' ? "Blazin' 5" : 'line'} pick, <span style="white-space: nowrap">at -110</span></p>
             </div>
-            <label class="winnings-stake" onclick="event.stopPropagation()">
-                <span class="winnings-stake-label">Stake</span>
-                <span class="winnings-stake-field">
-                    <span aria-hidden="true">$</span>
-                    <input type="number" id="winnings-stake-input" class="winnings-stake-input"
-                        min="1" step="5" value="${stake}" inputmode="decimal"
-                        aria-label="Stake per pick, in dollars"
-                        onchange="changeWinningsStake(this.value)">
-                </span>
+            <label class="winnings-stake-field">
+                <span aria-hidden="true">$</span><input type="number" id="winnings-stake-input" class="winnings-stake-input"
+                    min="1" step="5" value="${stake}" inputmode="decimal"
+                    aria-label="Stake per pick, in dollars"
+                    onchange="changeWinningsStake(this.value)">a pick
             </label>
         </div>
-        <div class="winnings-list">
-            ${list || '<p class="insight-description">Nothing scored yet.</p>'}
-        </div>
-        <p class="insight-description winnings-note">A win pays ${formatCurrency(profitForOutcome(stake, 'win'))}, a loss costs ${formatStake(stake)}, a push returns it. Straight-up picks are not priced.</p>
+        ${rows.length
+            ? `<div class="winnings-tiles" style="--winnings-tiles: ${rows.length}">${tiles}</div>`
+            : '<p class="insight-description">Nothing scored yet.</p>'}
     `;
 }
 

@@ -1937,56 +1937,52 @@ header h1 {
     background: var(--bg-tertiary);
 }
 
-/* Winnings: one line a picker - name over record and ROI, the profit on the
-   right - best first. The stake is edited in the header; the header keeps
-   the lone wolf card's rule beneath it. */
+/* Winnings: a tile a picker with their overall figure, and the open one's
+   teams and weeks under its row. A row of its own under the Insights cards.
+   Sized by its own width (container queries), not the window's. */
+.insight-card.winnings {
+    margin-bottom: 24px;
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+}
+
+.insight-card.winnings:hover {
+    transform: none;
+}
+
 .winnings-header {
+    display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.winnings-stake {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    flex-shrink: 0;
-}
-
-.winnings-stake-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
 .winnings-stake-field {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 4px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    background: var(--bg-secondary);
+    flex: none;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    font-size: 0.8rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .winnings-stake-field:focus-within {
-    border-color: var(--accent-green);
+    outline: 2px solid var(--accent-green);
 }
 
 .winnings-stake-input {
-    width: 4.5em;
+    width: 3em;
     border: none;
     background: none;
     padding: 0;
     font: inherit;
     color: var(--text-primary);
-    text-align: right;
+    text-align: center;
+    appearance: textfield;
     -moz-appearance: textfield;
 }
 
@@ -2000,106 +1996,244 @@ header h1 {
     outline: none;
 }
 
-.winnings-list {
-    display: flex;
-    flex-direction: column;
-    margin-top: 16px;
-}
-
-.winnings-row {
+.winnings-tiles {
     display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--border-color);
-    cursor: pointer;
-    transition: background 0.15s ease;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 10px;
 }
 
-.winnings-row:last-child {
-    border-bottom: none;
+.winnings-tile,
+.winnings-detail {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
 }
 
-.winnings-row:hover {
-    background: var(--bg-secondary);
+[data-theme="dark"] .winnings-tile,
+[data-theme="dark"] .winnings-detail {
+    background: var(--bg-primary);
 }
 
-.winnings-row.open {
-    border-bottom: none;
-}
-
-.winnings-who {
+.winnings-tile {
+    position: relative;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 2px;
     min-width: 0;
+    padding: 12px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.winnings-tile:hover {
+    border-color: var(--text-light);
+}
+
+.winnings-tile:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 2px;
+}
+
+.winnings-tile[aria-expanded="true"] {
+    border-color: var(--accent-green);
+    box-shadow: 0 0 0 1px var(--accent-green);
+}
+
+/* The chevron: down, and up while open. */
+.winnings-tile::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border: solid var(--text-light);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.winnings-tile[aria-expanded="true"]::after {
+    top: 21px;
+    transform: rotate(225deg);
+}
+
+.winnings-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.winnings-total {
+    font-size: 1.7rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
 }
 
 .winnings-record {
     font-size: 0.75rem;
+    font-weight: 400;
     color: var(--text-secondary);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.winnings-roi {
-    margin-left: 6px;
-    font-weight: 600;
-}
-
-.winnings-profit {
-    font-weight: 800;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    text-align: right;
 }
 
-.winnings-row.leader .lone-wolf-name {
+.winnings-amount {
+    font-weight: 800;
+}
+
+.winnings-total.positive,
+.winnings-amount.positive {
     color: var(--accent-green);
 }
 
-.winnings-profit.positive,
-.winnings-roi.positive,
-.winnings-week-chip.positive {
-    color: var(--accent-green);
-}
-
-.winnings-profit.negative,
-.winnings-roi.negative,
-.winnings-week-chip.negative {
+.winnings-total.negative,
+.winnings-amount.negative {
     color: var(--accent-red);
 }
 
-.winnings-profit.neutral,
-.winnings-roi.neutral,
-.winnings-week-chip.neutral {
+.winnings-total.neutral,
+.winnings-amount.neutral {
     color: var(--text-secondary);
 }
 
 .winnings-detail {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px;
+}
+
+.winnings-detail-title {
+    margin: 0 0 10px;
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.winnings-teams {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.winnings-teams-title {
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.winnings-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+}
+
+.winnings-team img {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    object-fit: contain;
+}
+
+.winnings-logo-dark,
+[data-theme="dark"] .winnings-logo-light {
+    display: none;
+}
+
+[data-theme="dark"] .winnings-logo-dark {
+    display: block;
+}
+
+.winnings-team-name {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.winnings-team-line {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    padding: 2px 8px 10px;
-    border-bottom: 1px solid var(--border-color);
+    align-items: baseline;
+    column-gap: 5px;
+    font-size: 0.75rem;
 }
 
-.winnings-detail:last-child {
-    border-bottom: none;
+.winnings-weeks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
 }
 
-.winnings-week-chip {
-    font-size: 0.72rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--bg-secondary);
+.winnings-week {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 7px 0;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.82rem;
     white-space: nowrap;
 }
 
+.winnings-week .winnings-record {
+    grid-column: 1 / -1;
+}
+
+@container (min-width: 480px) {
+    .winnings-tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .winnings-tile {
+        padding: 14px 16px;
+    }
+
+    .winnings-total {
+        font-size: 1.9rem;
+    }
+
+    .winnings-detail {
+        padding: 20px;
+    }
+
+    .winnings-weeks {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 20px;
+    }
+
+    .winnings-team img {
+        width: 32px;
+        height: 32px;
+    }
+
+    .winnings-team-name {
+        font-size: 0.9rem;
+    }
+
+    .winnings-team-line {
+        font-size: 0.8rem;
+    }
+}
+
+@container (min-width: 760px) {
+    .winnings-detail {
+        grid-template-columns: 5fr 6fr;
+        gap: 40px;
+        padding: 24px;
+    }
+}
+
+@container (min-width: 960px) {
+    .winnings-tiles {
+        grid-template-columns: repeat(var(--winnings-tiles, 6), minmax(0, 1fr));
+    }
+}
+
+/* The small print under the Lucky & Cruel card. */
 .winnings-note {
     margin-top: 12px;
 }

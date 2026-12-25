@@ -668,13 +668,15 @@ An Insights card on the Line Picks and Blazin' 5 sub-tabs (`#lucky-card`, `rende
 
 ## Winnings
 
-The Winnings card (Insights panel, Blazin' 5 and Line Picks sub-tabs) and the profit line on every leaderboard card answer one question: what would a flat stake on each pick have returned? `calculateWinnings(stake)` is the whole engine, and it is `calculateStatsForWeeks` with money on it - the same picks, results, frozen lines and season scoping as the standings, with `profitForRecord` applied to each week's record. The card and the leaderboard lines are the same call, so the two places money appears cannot disagree.
+The Winnings section (Insights panel, Blazin' 5 and Line Picks sub-tabs) and the profit line on every leaderboard card answer one question: what would a flat stake on each pick have returned? `calculateWinnings(stake)` is the whole engine, and it is `calculateStatsForWeeks` with money on it - the same picks, results, frozen lines and season scoping as the standings, with `profitForRecord` applied to each week's record. The card and the leaderboard lines are the same call, so the two places money appears cannot disagree.
 
 **Every line pick is priced at -110.** The odds feed's spread `price` is thrown away in `applyOddsData` (only the point is kept, in memory, in the saved-spreads store and on the sheet), so the real juice on a given side is unknowable after the fact. A win returns 10/11 of the stake, a loss costs the stake, a push returns it. Straight-up picks are not scored: they have no price either, and pricing them properly means keeping the `h2h` moneylines the worker already fetches (`homeMoneyline`/`awayMoneyline` are set on the game object but never persisted). That is the natural next step if the feature grows.
 
-The stake is per device (`nfl_winnings_stake` in localStorage, $20 by default) and edited in the card's header; changing it redraws the dashboard so the cards follow. ROI is profit over money staked, pushes included in the stake.
+**The overall figure first, the detail on a tap** (December 2026, the owner's ask, after several rounds of mockups): a tile a picker with their total and record, best first (`renderWinningsCard`). A tap opens that picker's detail under the tile's row, one picker at a time (`winningsOpen`, kept across redraws): the three teams they have made and lost the most backing (`winningsByTeam`, over `gradedLinePicks`, so the teams add up to the total) and every week. It is a full-width row of its own **outside** `#insights-grid`, because cards in the grid share a height and an opened one stretched the rest. Turned down on the way: bar charts and sparklines (hard to read), a black header (it shouted over the quiet cards beside it), and a popup. Tiles are whole dollars (`formatWinnings`), with cents only at a stake under $10.
 
-`node test-winnings.js` covers the arithmetic, the engine's agreement with the standings, Cowherd's column and the stake setting.
+The stake is per device (`nfl_winnings_stake` in localStorage, $20 by default) and edited in the section's header; changing it redraws the dashboard so the leaderboard cards follow. ROI (`roi`) is profit over money staked, pushes included in the stake; nothing shows it now.
+
+`node test-winnings.js` covers the arithmetic, the engine's agreement with the standings, Cowherd's column, the stake setting, the money by team and the tiles.
 
 ## The game list redraws without blinking
 
