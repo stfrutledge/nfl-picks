@@ -2233,11 +2233,6 @@ header h1 {
     }
 }
 
-/* The small print under the Lucky & Cruel card. */
-.winnings-note {
-    margin-top: 12px;
-}
-
 .lone-wolf-details {
     background: var(--bg-secondary);
     border-radius: 6px;
@@ -9993,74 +9988,63 @@ body.live-provisional #as-is-standings-table {
     }
 }
 
-/* Lucky & Cruel card (local server only until LUCKY_COVERS_ENABLED goes live). */
-.lucky-list {
+/* Lucky & Cruel: the Winnings section's tiles, with the open picker's late games as rows. */
+.lucky-game {
     display: flex;
-    flex-direction: column;
-    margin-top: 16px;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-color);
 }
 
-.lucky-row {
+.lucky-game img {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    object-fit: contain;
+}
+
+.lucky-game-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.lucky-game-top {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--border-color);
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.85rem;
+    white-space: nowrap;
 }
 
-.lucky-row:last-child {
-    border-bottom: none;
-}
-
-.lucky-row.openable {
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-
-.lucky-row.openable:hover {
-    background: var(--bg-secondary);
-}
-
-.lucky-line {
-    display: grid;
-    grid-template-columns: 5.5em 1fr;
-    column-gap: 8px;
-    row-gap: 1px;
-    font-size: 0.82rem;
-}
-
-.lucky-tag {
-    grid-row: span 2;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding-top: 2px;
-}
-
-.lucky-line.lucky .lucky-tag {
-    color: var(--accent-green);
-}
-
-.lucky-line.cruel .lucky-tag {
-    color: var(--accent-red);
-}
-
-.lucky-what {
+.lucky-pick {
     font-weight: 700;
-    color: var(--text-primary);
-}
-
-.lucky-week {
-    margin-left: 4px;
-    font-weight: 600;
-    font-size: 0.72rem;
-    color: var(--text-secondary);
 }
 
 .lucky-how {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    line-height: 1.4;
     color: var(--text-secondary);
-    font-size: 0.76rem;
+}
+
+.lucky-more {
+    padding: 8px 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-green);
+    cursor: pointer;
+}
+
+@container (min-width: 600px) {
+    .lucky-detail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+    }
 }
 
 /* ---- Live tab game box: team columns -----------------------------------

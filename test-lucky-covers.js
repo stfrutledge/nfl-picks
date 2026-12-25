@@ -5,8 +5,7 @@
 // serves a stored game without asking ESPN again; a pick is turned at the line
 // it is graded at (a locked or Cowherd pick at its own number); a dog that
 // never trailed the number has no turn; a timeline that does not end on the
-// final score never ranks; pushes are left out; and the card stays off on the
-// live site until LUCKY_COVERS_ENABLED is switched on.
+// final score never ranks; and pushes are left out.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -47,14 +46,14 @@ function loadSite() {
         addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} })
     };
     env.window = env;
-    // The live site's address: LUCKY_COVERS_ENABLED must read false here.
+    // The live site's address: the section is on there, not only on localhost.
     env.location = { search: '', hostname: 'stfrutledge.github.io' };
     const snapshot = `const HISTORICAL_DATA_SEASON = 0; const HISTORICAL_GAMES = {}; const HISTORICAL_RESULTS = {}; const HISTORICAL_PICKS = {};`;
     const fn = new Function('window', 'document', 'localStorage', 'navigator', 'fetch', 'console',
         'performance', 'alert', 'confirm', 'addEventListener', 'matchMedia', 'Date', 'location',
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
-        + `;return ({ coverTurn, coverMargin, gameSecondsElapsed, turnClockText, coverMarginText, luckyPicks, luckyLineHtml, renderLuckyCard,
+        + `;return ({ coverTurn, coverMargin, gameSecondsElapsed, turnClockText, turnedLate, luckyPicks, luckScores, luckyGameHtml, luckyDetailHtml, toggleLuckyList, renderLuckyCard,
             LUCKY_COVERS_ENABLED, NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
             __setTimelines: t => { scoringTimelines = new Map(Object.entries(t)); },
             __setPicks: p => { allPicks = p; },
@@ -155,12 +154,17 @@ async function check(name, fn) {
     console.log('\nSite: when a cover turned');
     const site = loadSite();
 
-    await check('the card is off on the live site', () => {
-        assert.strictEqual(site.LUCKY_COVERS_ENABLED, false);
+    await check('the section is on on the live site, and hidden on Straight Up', () => {
+        const card = site.__elements['lucky-card'];
+        assert.strictEqual(site.LUCKY_COVERS_ENABLED, true);
         site.__setSubcategory('blazin');
         site.renderLuckyCard();
-        assert.ok(site.__elements['lucky-card'].classList.contains('hidden'));
-        assert.strictEqual(site.__elements['lucky-card'].innerHTML, '');
+        assert.ok(!card.classList.contains('hidden'));
+        assert.match(card.innerHTML, /Lucky &amp; Cruel/);
+        site.__setSubcategory('winner');
+        site.renderLuckyCard();
+        assert.ok(card.classList.contains('hidden'));
+        site.__setSubcategory('blazin');
     });
 
     const dog = { spread: 10.5, favorite: 'home' };
@@ -202,14 +206,21 @@ async function check(name, fn) {
 
     await check('overtime counts after the fourth', () => {
         assert.strictEqual(site.gameSecondsElapsed(5, 300), 3600 + 300);
-        assert.strictEqual(site.turnClockText(play(5, 300, 0, 0)), 'with 5:00 left in overtime');
-        assert.strictEqual(site.turnClockText(play(5, 0, 0, 0)), 'to end overtime');
-        assert.strictEqual(site.turnClockText(play(4, 100, 0, 0)), 'with 1:40 left');
-        assert.strictEqual(site.turnClockText(play(4, 0, 0, 0)), 'as time ran out');
-        assert.strictEqual(site.turnClockText(play(2, 0, 0, 0)), 'at the end of the 2nd');
-        assert.strictEqual(site.turnClockText(play(3, 5, 0, 0)), 'with 0:05 left in the 3rd');
-        assert.strictEqual(site.coverMarginText(0.5), 'half a point');
-        assert.strictEqual(site.coverMarginText(1), '1 point');
+        assert.strictEqual(site.turnClockText(play(5, 300, 0, 0)), '5:00 left in OT');
+        assert.strictEqual(site.turnClockText(play(4, 100, 0, 0)), '1:40 left');
+        assert.strictEqual(site.turnClockText(play(4, 5, 0, 0)), '0:05 left');
+    });
+
+    await check('late is the last two minutes of the 4th, or overtime', () => {
+        const late = (q, left) => site.turnedLate({ play: play(q, left, 0, 0) });
+        assert.deepStrictEqual([late(4, 120), late(4, 0), late(5, 599)], [true, true, true]);
+        assert.deepStrictEqual([late(4, 121), late(2, 0), late(3, 30)], [false, false, false]);
+    });
+
+    await check('the turn names who scored it, a try returned the other way included', () => {
+        assert.strictEqual(site.coverTurn('away', dog, BACKDOOR, true).scorer, 'away');
+        const returned = { away: 6, home: 2, plays: [play(4, 60, 6, 2)] };
+        assert.strictEqual(site.coverTurn('away', { spread: 3, favorite: 'away' }, returned, true).scorer, 'away');
     });
 
     console.log('\nSite: the season’s picks');
@@ -250,12 +261,27 @@ async function check(name, fn) {
         assert.ok(!lucky.concat(cruel).some(e => e.row.game.away === 'Lions'));
     });
 
-    await check('the card line reads the pick, the week and how it turned', () => {
-        const { lucky, cruel } = site.luckyPicks('line');
-        assert.strictEqual(text(site.luckyLineHtml(lucky[0], 'lucky')),
-            'Luckiest Bears +10.5 Wk 1 Losing until a touchdown with 1:40 left; covered by 3.5 points');
-        assert.strictEqual(text(site.luckyLineHtml(cruel[2], 'cruel', 1)),
-            '2nd Rams +6.5 Wk 1 Covering until a touchdown with 0:30 left in the 3rd; lost by half a point');
+    await check('the score is late wins minus late losses, best first; an earlier turn counts for neither', () => {
+        const scores = site.luckScores('line').map(s => [s.picker, s.score, s.lucky.length, s.cruel.length]);
+        assert.deepStrictEqual(scores, [['Stephen', 1, 1, 0], ['Jason', 0, 0, 0], ['Dylan', -1, 0, 1]],
+            'Jason turned with 8:20 left and Stephen’s Rams in the 3rd');
+    });
+
+    await check('a game reads the pick, the clock, the score that turned it and the final', () => {
+        const { lucky } = site.luckyPicks('line');
+        assert.strictEqual(text(site.luckyGameHtml(lucky[0], 'lucky')),
+            'Bears +10.5 1:40 left Week 1 · Bears touchdown Bears 24, Packers 31');
+    });
+
+    await check('a long list shows three until asked for all of it; an empty one says so', () => {
+        const [stephen] = site.luckScores('line');
+        const long = { ...stephen, lucky: Array(5).fill(stephen.lucky[0]) };
+        const games = () => site.luckyDetailHtml(long).split('class="lucky-game"').length - 1;
+        assert.strictEqual(games(), 3);
+        assert.match(text(site.luckyDetailHtml(long)), /Show all 5 Stephen's cruel losses None yet/);
+        site.toggleLuckyList('lucky');
+        assert.strictEqual(games(), 5);
+        assert.match(text(site.luckyDetailHtml(long)), /Show fewer/);
     });
 
     fs.unlinkSync(tmp);

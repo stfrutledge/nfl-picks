@@ -11700,21 +11700,24 @@ function renderWinningsCard() {
 // Lucky & Cruel card
 // ============================================================================
 //
-// For every decided line pick this season, the moment its result turned for
-// good: a win's luck is how late it stopped losing, a loss's cruelty how late
-// it stopped covering. Read off each game's scoring plays (the worker's
+// Each picker's luck score (the owner's pick of three designs, December 2026):
+// line picks won in the last two minutes or overtime, minus picks lost the
+// same way. For every decided pick this season, the moment its result turned
+// for good: a win's is when it stopped losing, a loss's when it stopped
+// covering. A tile a picker, like Winnings, opening onto those games. Read off each game's scoring plays (the worker's
 // /scoring, kept in KV once final) against the line the pick is graded at, so
 // a locked or Cowherd pick turns at its own number.
 //
-// NOT LIVE YET (November 2026, the owner's ask): only the local server shows
-// it. Set LUCKY_COVERS_ENABLED to true to put it live, with the worker's
-// /scoring deployed first.
+// Live since 25 December 2026. LUCKY_COVERS_ENABLED false hides it and asks
+// the worker for nothing.
 
-const LUCKY_COVERS_ENABLED = IS_LOCALHOST;
+const LUCKY_COVERS_ENABLED = true;
 const LUCKY_CATEGORIES = ['line', 'blazin'];
 const SCORING_BATCH = 16;
 const SCORING_STORAGE_KEY = season => `nfl_scoring_${season}`;
-/** How many of each a picker's open row lists. */
+/** A pick is late, and counts, when it turned with this many seconds or fewer left in the 4th, or in overtime. */
+const LUCKY_LATE_SECONDS = 120;
+/** How many of each an open picker lists before "Show all". */
 const LUCKY_LIST_LENGTH = 3;
 
 /** ESPN event id -> { away, home, plays } for finished games; filled as /scoring answers. */
@@ -11722,7 +11725,11 @@ let scoringTimelines = null;
 /** Event ids already asked for this session and not final then. */
 const scoringAsked = new Set();
 let scoringLoading = null;
-const luckyExpanded = new Set();
+/** True while more than a batch is on its way: a score counted now would be short. */
+let scoringMostlyMissing = false;
+/** Whose games are open, or null, and which of their lists show in full. */
+let luckyOpen = null;
+const luckyShowAll = new Set();
 
 function readScoringTimelines() {
     if (scoringTimelines) return scoringTimelines;
@@ -11761,6 +11768,7 @@ function loadScoringTimelines() {
     }
     if (ids.length === 0) return Promise.resolve(false);
 
+    scoringMostlyMissing = ids.length > SCORING_BATCH;
     scoringLoading = (async () => {
         let added = 0;
         for (let i = 0; i < ids.length; i += SCORING_BATCH) {
@@ -11780,7 +11788,12 @@ function loadScoringTimelines() {
         if (added > 0) saveScoringTimelines();
         return added > 0;
     })().finally(() => { scoringLoading = null; });
-    return scoringLoading.then(changed => { if (changed) renderLuckyCard(); return changed; });
+    return scoringLoading.then(changed => {
+        const waiting = scoringMostlyMissing;
+        scoringMostlyMissing = false;
+        if (changed || waiting) renderLuckyCard();
+        return changed;
+    });
 }
 
 /** The picked side's line as a number added to its own margin: -3.5 for the favourite, +3.5 for the dog, 0 for a pick'em. */
@@ -11819,8 +11832,10 @@ function coverTurn(side, line, timeline, won) {
     margins.forEach((m, i) => { if (otherSide(m)) lastOther = i; });
     if (lastOther === -1) return null;
     const play = plays[lastOther];
+    const was = plays[lastOther - 1] || { away: 0, home: 0 };
     return {
         play,
+        scorer: play.home - was.home > play.away - was.away ? 'home' : 'away',
         elapsed: gameSecondsElapsed(play.q, play.left),
         before: margins[lastOther],
         finalMargin: margins[margins.length - 1]
@@ -11853,49 +11868,92 @@ function luckyPicks(category = currentSubcategory) {
     return out;
 }
 
-/** "with 1:40 left", "with 1:40 left in the 3rd", "as time ran out", "with 4:12 left in overtime". */
+/** Whether a pick turned in the last two minutes of the 4th, or in overtime. */
+function turnedLate({ play }) {
+    return play.q >= 5 || (play.q === 4 && play.left <= LUCKY_LATE_SECONDS);
+}
+
+/** "0:23 left", "1:34 left in OT". */
 function turnClockText(play) {
-    const m = Math.floor(play.left / 60), s = String(play.left % 60).padStart(2, '0');
-    if (play.q >= 5) return play.left > 0 ? `with ${m}:${s} left in overtime` : 'to end overtime';
-    const quarter = ['1st', '2nd', '3rd', '4th'][play.q - 1];
-    if (play.left === 0) return play.q === 4 ? 'as time ran out' : `at the end of the ${quarter}`;
-    return play.q === 4 ? `with ${m}:${s} left` : `with ${m}:${s} left in the ${quarter}`;
-}
-
-/** A margin as a reader says it: "3.5", "a half point". */
-function coverMarginText(margin) {
-    const m = Math.abs(margin);
-    return m === 0.5 ? 'half a point' : `${m} point${m === 1 ? '' : 's'}`;
-}
-
-/** One turned pick as a line on the card. */
-function luckyLineHtml(entry, kind, rank = 0) {
-    const { row, play, before, finalMargin } = entry;
-    const what = describeLineForSide(row.game, row.pick.line, row.pick);
-    // Just before the turn the pick was losing (or covering), or level with the number.
-    const state = before === 0 ? 'Level with the number' : (kind === 'lucky' ? 'Losing' : 'Covering');
-    const how = kind === 'lucky'
-        ? `${state} until a ${play.kind} ${turnClockText(play)}; covered by ${coverMarginText(finalMargin)}`
-        : `${state} until a ${play.kind} ${turnClockText(play)}; lost by ${coverMarginText(finalMargin)}`;
-    const tag = rank === 0 ? (kind === 'lucky' ? 'Luckiest' : 'Cruelest') : (['', '2nd', '3rd'][rank] || `${rank + 1}th`);
-    return `
-        <div class="lucky-line ${kind}">
-            <span class="lucky-tag">${tag}</span>
-            <span class="lucky-what">${what} <span class="lucky-week">Wk ${row.week}</span></span>
-            <span class="lucky-how">${how}</span>
-        </div>`;
-}
-
-function toggleLuckyRow(picker) {
-    if (luckyExpanded.has(picker)) luckyExpanded.delete(picker);
-    else luckyExpanded.add(picker);
-    renderLuckyCard();
+    const clock = `${Math.floor(play.left / 60)}:${String(play.left % 60).padStart(2, '0')}`;
+    return play.q >= 5 ? `${clock} left in OT` : `${clock} left`;
 }
 
 /**
- * The Lucky & Cruel card on the Insights panel: each picker's latest-turning
- * win and loss this season, on the Line Picks and Blazin' 5 sub-tabs. A row
- * opens onto their top three of each.
+ * Each picker's late wins and losses, latest first, and their score: wins
+ * minus losses. Best score first, then more lucky wins. A picker with no
+ * decided pick on hand is left out.
+ */
+function luckScores(category = currentSubcategory) {
+    const { lucky, cruel } = luckyPicks(category);
+    const pickers = [...new Set([...lucky, ...cruel].map(e => e.row.picker))];
+    return pickers.map(picker => {
+        const late = entries => entries.filter(e => e.row.picker === picker && turnedLate(e));
+        const mine = { picker, lucky: late(lucky), cruel: late(cruel) };
+        return { ...mine, score: mine.lucky.length - mine.cruel.length };
+    }).sort((a, b) => (b.score - a.score) || (b.lucky.length - a.lucky.length) || a.picker.localeCompare(b.picker));
+}
+
+/** One late pick: the pick and the clock, then the score that turned it, then the final. */
+function luckyGameHtml(entry, kind) {
+    const { row, play, scorer } = entry;
+    const name = side => TEAM_NAME_MAP[row.game[side]] || row.game[side];
+    const team = name(row.pick.line);
+    return `
+        <div class="lucky-game">
+            <img class="winnings-logo-light" src="${getTeamLogo(team)}" alt="" loading="lazy" onerror="handleLogoError(this, '${team}')">
+            <img class="winnings-logo-dark" src="${getTeamLogoOnDark(team)}" alt="" loading="lazy" onerror="handleDarkLogoError(this, '${team}')">
+            <div class="lucky-game-text">
+                <div class="lucky-game-top">
+                    <span class="lucky-pick">${describeLineForSide(row.game, row.pick.line, row.pick)}</span>
+                    <span class="winnings-amount ${kind === 'lucky' ? 'positive' : 'negative'}">${turnClockText(play)}</span>
+                </div>
+                <div class="lucky-how">Week ${row.week} · ${name(scorer)} ${play.kind}</div>
+                <div class="lucky-how">${name('away')} ${row.result.awayScore}, ${name('home')} ${row.result.homeScore}</div>
+            </div>
+        </div>`;
+}
+
+/** The open tile's detail: their lucky wins beside their cruel losses. */
+function luckyDetailHtml(entry) {
+    const column = (kind, title) => {
+        const games = entry[kind];
+        const all = luckyShowAll.has(kind);
+        return `
+            <div>
+                <h4 class="winnings-detail-title">${title}</h4>
+                ${(all ? games : games.slice(0, LUCKY_LIST_LENGTH)).map(e => luckyGameHtml(e, kind)).join('')
+                    || '<span class="winnings-record">None yet</span>'}
+                ${games.length > LUCKY_LIST_LENGTH ? `
+                <button type="button" class="lucky-more" data-lucky-more="${kind}" aria-expanded="${all}"
+                    onclick="toggleLuckyList('${kind}')">${all ? 'Show fewer' : `Show all ${games.length}`}</button>` : ''}
+            </div>`;
+    };
+    return `
+        <div class="winnings-detail lucky-detail" id="lucky-detail">
+            ${column('lucky', `${entry.picker}'s lucky wins`)}
+            ${column('cruel', `${entry.picker}'s cruel losses`)}
+        </div>`;
+}
+
+function toggleLuckyPicker(picker) {
+    luckyOpen = luckyOpen === picker ? null : picker;
+    luckyShowAll.clear();
+    renderLuckyCard();
+    // The redraw replaced the tile that was pressed.
+    document.querySelector(`#lucky-card [data-lucky-picker="${picker}"]`)?.focus({ preventScroll: true });
+}
+
+function toggleLuckyList(kind) {
+    if (!luckyShowAll.delete(kind)) luckyShowAll.add(kind);
+    renderLuckyCard();
+    document.querySelector(`#lucky-card [data-lucky-more="${kind}"]`)?.focus({ preventScroll: true });
+}
+
+/**
+ * The Lucky & Cruel section, on the Line Picks and Blazin' 5 sub-tabs: a tile
+ * a picker with their luck score, best first. It wears the Winnings section's
+ * tiles, so the two read as one design.
  */
 function renderLuckyCard() {
     const card = document.getElementById('lucky-card');
@@ -11906,44 +11964,29 @@ function renderLuckyCard() {
     if (!show) return;
 
     loadScoringTimelines();
-    const { lucky, cruel } = luckyPicks(category);
-    const pickers = [...new Set([...lucky, ...cruel].map(e => e.row.picker))];
-    // Whoever holds the luckiest of all first.
-    pickers.sort((a, b) => {
-        const la = lucky.findIndex(e => e.row.picker === a), lb = lucky.findIndex(e => e.row.picker === b);
-        return (la === -1 ? Infinity : la) - (lb === -1 ? Infinity : lb) || a.localeCompare(b);
-    });
-
-    const list = pickers.map(picker => {
-        const mine = entries => entries.filter(e => e.row.picker === picker);
-        const myLucky = mine(lucky), myCruel = mine(cruel);
-        const open = luckyExpanded.has(picker);
-        const shown = open ? LUCKY_LIST_LENGTH : 1;
-        const lines = [
-            ...myLucky.slice(0, shown).map((e, i) => luckyLineHtml(e, 'lucky', i)),
-            ...myCruel.slice(0, shown).map((e, i) => luckyLineHtml(e, 'cruel', i))
-        ].join('');
-        const more = myLucky.length > 1 || myCruel.length > 1;
+    const scores = scoringMostlyMissing ? [] : luckScores(category);
+    const tiles = scores.map(s => {
+        const open = luckyOpen === s.picker;
         return `
-            <div class="lucky-row ${more ? 'openable' : ''} ${open ? 'open' : ''}"
-                ${more ? `onclick="toggleLuckyRow('${picker}')" title="${open ? 'Show fewer' : `Show the top ${LUCKY_LIST_LENGTH}`}"` : ''}>
-                <span class="lone-wolf-name">${picker}</span>
-                ${lines}
-            </div>`;
+            <button type="button" class="winnings-tile" data-lucky-picker="${s.picker}"
+                aria-expanded="${open}" ${open ? 'aria-controls="lucky-detail"' : ''}
+                onclick="toggleLuckyPicker('${s.picker}')">
+                <span class="winnings-name">${s.picker}</span>
+                <span class="winnings-total ${profitTone(s.score)}">${s.score > 0 ? '+' : ''}${s.score}</span>
+                <span class="winnings-record">${s.lucky.length} lucky, ${s.cruel.length} cruel</span>
+            </button>${open ? luckyDetailHtml(s) : ''}`;
     }).join('');
 
-    const what = category === 'blazin' ? "Blazin' 5 picks" : 'line picks';
     card.innerHTML = `
-        <div class="insight-header">
+        <div class="winnings-header">
             <div>
                 <span class="insight-title">Lucky &amp; Cruel</span>
-                <p class="insight-subtitle">The ${what} that turned latest this season</p>
+                <p class="insight-subtitle">${category === 'blazin' ? "Blazin' 5" : 'Line'} picks won in the last two minutes or overtime, minus picks lost the same way</p>
             </div>
         </div>
-        <div class="lucky-list">
-            ${list || `<p class="insight-description">${scoringLoading ? 'Reading the scoring plays…' : 'Nothing to show yet.'}</p>`}
-        </div>
-        <p class="insight-description winnings-note">Each pick at the line it is graded at. A win's turn is the score that put it ahead of the number for good; a loss's, the score that put it behind.</p>
+        ${scores.length
+            ? `<div class="winnings-tiles" style="--winnings-tiles: ${scores.length}">${tiles}</div>`
+            : `<p class="insight-description">${scoringLoading ? 'Reading the scoring plays…' : 'Nothing to show yet.'}</p>`}
     `;
 }
 

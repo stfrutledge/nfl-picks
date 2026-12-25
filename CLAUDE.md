@@ -655,11 +655,13 @@ A Live tab box's **Game Details** on a game under way opens the popup in live mo
 
 `node test-live-details.js` covers it.
 
-## Lucky & Cruel (built November 2026, NOT LIVE)
+## Lucky & Cruel (live 25 December 2026)
 
-**Off on the live site until the owner says so**: `LUCKY_COVERS_ENABLED` is `IS_LOCALHOST`, so only the local server shows the card. Going live = deploy the worker (it carries `/scoring`), set the constant to `true`, add a changelog entry, push to master. `node test-lucky-covers.js` checks it is off on the live address.
+`LUCKY_COVERS_ENABLED` is `true`; `false` hides the section and asks the worker for nothing. `node test-lucky-covers.js` covers it.
 
-An Insights card on the Line Picks and Blazin' 5 sub-tabs (`#lucky-card`, `renderLuckyCard`): each picker's season pick whose cover **turned latest**. A win's turn is the score that put it ahead of the number for good (Luckiest), a loss's the score that put it behind for good (Cruelest); latest turn first, the thinner final margin breaking a tie. A row opens onto the top three of each. Pushes are left out. Kickoff counts as 0-0, so a favourite always has a turn and a dog that never trailed the number has none.
+**A luck score a picker** (December 2026, the owner's pick of three mockups; group "headline" scoreboards and a time-left card a picker were turned down): line picks won in the last two minutes or overtime, minus picks lost the same way (`luckScores`, `turnedLate`, `LUCKY_LATE_SECONDS`). It is a section on the Line Picks and Blazin' 5 sub-tabs (`#lucky-card`, `renderLuckyCard`) directly under Winnings, outside `#insights-grid` and wearing its tiles (the `.winnings-*` classes), so a change to those changes both. A tap opens that picker's lucky wins and cruel losses, latest first, three of each until "Show all" (`luckyOpen`, `luckyShowAll`, kept across redraws).
+
+A win's turn is the score that put it ahead of the number for good, a loss's the score that put it behind for good (`coverTurn`). Pushes are left out. Kickoff counts as 0-0, so a favourite always has a turn and a dog that never trailed the number has none. While more than a batch of games is still being read, the section says so rather than show a short count (`scoringMostlyMissing`).
 
 - **The plays come from the worker's `GET /scoring?events=ID,...`** (up to 16): ESPN's game summary trimmed to the final score and each scoring play (`q`, seconds `left`, `kind`, the score after it; `trimScoringPlays`), stored in KV (`scoring:<id>`, the `NOTIFY_STATE` namespace) **once final and for good**, so a stored game never asks ESPN again and outlives ESPN serving it. A game not final comes back null and is not stored. About 270 games a season.
 - **The site keeps them per season in localStorage** (`nfl_scoring_<season>`), asks only for finished games it does not have (`loadScoringTimelines`), and redraws when they land.
