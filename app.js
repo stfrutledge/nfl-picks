@@ -560,6 +560,8 @@ let liveScoresLastFetchAt = 0;
 // (streamCatchingUp) a game under way is held: neither score nor result
 // shown, "Catching up" for its clock. And a result already in the Results
 // sheet is not shown while the delayed scoreboard still has the game going.
+// The history is also kept on the device (STREAM_HISTORY_KEY), so a reload or
+// reopening the app within a few minutes does not start that wait again.
 // The popup's plays and stats are delayed the same way (liveSummaryData).
 // ---------------------------------------------------------------------------
 const STREAM_DELAY_MAX_S = 600;
@@ -572,6 +574,7 @@ let streamCatchingUp = false;
 // app that is a blocking call into native code, and one tap on the popup's
 // Picks tab made 23,680 of them (December 2026).
 let streamDelayApplied = 0;
+const STREAM_HISTORY_KEY = 'nfl_stream_history';
 
 /** The delay in ms: the app's setting, in 30-second steps up to 10 minutes; 0 in a browser. */
 function streamDelayMs() {
@@ -595,7 +598,37 @@ function recordLiveSnapshot(scores, at = Date.now()) {
     while (liveScoresHistory.length > 1 && liveScoresHistory[1].at <= oldest) liveScoresHistory.shift();
     applyStreamDelay(at);
     const delay = streamDelayMs();
-    if (delay) setTimeout(streamDelayTick, delay + 50);
+    if (!delay) return;
+    setTimeout(streamDelayTick, delay + 50);
+    if (streamHistoryIsDemo()) return;
+    try {
+        localStorage.setItem(STREAM_HISTORY_KEY, JSON.stringify(liveScoresHistory));
+    } catch { /* storage full: a reload waits out the delay, as it used to */ }
+}
+
+/** The local server's made-up game must not be kept for a real visit. */
+function streamHistoryIsDemo() {
+    return IS_LOCALHOST && /[?&]demo=/.test(location.search || '');
+}
+
+/**
+ * As the page loads: the scoreboards the last visit kept, where recent enough
+ * to matter, each still waiting out the delay from when it was fetched.
+ */
+function restoreStreamHistory(now = Date.now()) {
+    const delay = streamDelayMs();
+    if (!delay) return;
+    if (!streamHistoryIsDemo()) {
+        try {
+            const kept = JSON.parse(localStorage.getItem(STREAM_HISTORY_KEY) || '[]');
+            liveScoresHistory.push(...kept.filter(h => h && h.scores && h.at <= now
+                && h.at > now - STREAM_DELAY_MAX_S * 1000 - 60000));
+        } catch { /* unreadable: start afresh */ }
+    }
+    applyStreamDelay(now);
+    for (const { at } of liveScoresHistory) {
+        if (at + delay > now) setTimeout(streamDelayTick, at + delay - now + 50);
+    }
 }
 
 /** The scoreboard as the viewer should see it at `now`. */
@@ -638,9 +671,13 @@ function appStreamDelayChanged() {
  * within the last few hours) is held: it may have changed in the gap.
  */
 function streamHoldsGame(game) {
-    if (!streamCatchingUp) return false;
-    const real = liveEntryIn(liveScoresLatest, game);
-    if (!real || real.status === 'STATUS_SCHEDULED') return false;
+    if (!streamDelayApplied) return false;
+    // Before the first scoreboard lands, the schedule's own score is as new
+    // as one, and would give the game away just the same.
+    const noneYet = Object.keys(liveScoresLatest).length === 0;
+    if (!streamCatchingUp && !noneYet) return false;
+    const real = noneYet ? game : liveEntryIn(liveScoresLatest, game);
+    if (!real || !real.status || real.status === 'STATUS_SCHEDULED') return false;
     const kickoff = Date.parse(game.kickoff);
     return !(real.completed && Number.isFinite(kickoff) && Date.now() - kickoff > 6 * 60 * 60 * 1000);
 }
@@ -650,11 +687,20 @@ function streamHoldsGame(game) {
  * scoreboard but not over as the viewer sees it (still going, or held).
  */
 function streamHidesResult(game) {
-    if (!streamDelayApplied || !liveEntryIn(liveScoresLatest, game)) return false;
-    if (streamHoldsGame(game)) return true;
+    if (!streamDelayApplied) return false;
     const shown = liveEntryIn(liveScoresCache, game);
-    return Boolean(shown && !(shown.status === 'STATUS_FINAL' || shown.completed));
+    if (shown) return !(shown.status === 'STATUS_FINAL' || shown.completed);
+    return streamHoldsGame(game);
 }
+
+/** The delay in words: "30 sec", "2 min", "1 min 30 sec". */
+function streamDelayText() {
+    const seconds = streamDelayApplied / 1000;
+    const min = Math.floor(seconds / 60), sec = seconds % 60;
+    return [min ? `${min} min` : '', sec ? `${sec} sec` : ''].filter(Boolean).join(' ');
+}
+
+restoreStreamHistory();
 
 /**
  * Fetch live scores from ESPN API
@@ -7501,7 +7547,9 @@ function signedLineForPick(game, pick, side) {
  * each. What is happening now is what the tab is for.
  */
 function liveGameRank(game, weekResults) {
-    if (isGameInProgress(game)) return 0;
+    // A game the stream delay is holding has kicked off: it belongs with the
+    // games being played, not under Upcoming.
+    if (isGameInProgress(game) || getLiveGameStatus(game)?.held) return 0;
     return getGameResult(game, weekResults) ? 1 : 2;
 }
 
@@ -9350,7 +9398,8 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
         status = 'Final';
     } else if (live?.held) {
         // The app's stream delay, not yet as old as the game's latest news.
-        status = 'Catching up to your delay';
+        state = 'in-progress';
+        status = `Score shows after your ${streamDelayText()} delay`;
     }
 
     // Who has the ball, shown as a football under their logo. Not spelled out:
@@ -15791,6 +15840,8 @@ function liveDetailsHtml(game) {
     const data = liveSummaryData(game.espnId);
     const inProgress = isGameInProgress(game);
     const final = !inProgress && Boolean(live.status === 'STATUS_FINAL' || live.completed || data?.completed);
+    // Held by the stream delay: no score yet, and never a 0-0 that isn't one.
+    const held = Boolean(live.held);
     const score = side => Number(live[`${side}Score`] ?? data?.[side]?.score ?? 0);
     const other = side => side === 'away' ? 'home' : 'away';
 
@@ -15807,7 +15858,7 @@ function liveDetailsHtml(game) {
             <div class="gd-team${won ? ' gd-won' : ''}">
                 <img class="gd-logo" src="${getTeamLogoOnDark(game[side])}" alt="${game[side]} logo" onerror="handleDarkLogoError(this, '${game[side]}')">
                 <div class="gd-team-name">${game[side]}</div>
-                <div class="gd-score">${score(side)}</div>
+                <div class="gd-score">${held ? '&ndash;' : score(side)}</div>
                 <div class="gd-ball-slot">${ball ? `<span title="${game[side]} have the ball">&#127944;</span>` : ''}</div>
                 ${timeouts(side)}
             </div>`;
@@ -15823,7 +15874,8 @@ function liveDetailsHtml(game) {
     const waiting = !summary ? gdEmpty('Loading from ESPN&hellip;')
         : !data && summary.failed ? gdEmpty('Couldn’t load from ESPN. It will try again.')
         : !data ? gdEmpty('Catching up to your stream delay&hellip;') : null;
-    const panel = liveDetailsTab === 'plays' ? (waiting || livePlaysPanelHtml(game, data))
+    const panel = held && liveDetailsTab !== 'picks' ? gdEmpty(`Scores and plays show after your ${streamDelayText()} stream delay.`)
+        : liveDetailsTab === 'plays' ? (waiting || livePlaysPanelHtml(game, data))
         : liveDetailsTab === 'stats' ? (waiting || liveStatsPanelHtml(game, data))
         : liveDetailsTab === 'picks' ? picksPanelHtml(game, { live: true })
         : liveNowPanelHtml(game, data, { inProgress, final, score, detail });
