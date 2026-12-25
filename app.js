@@ -5860,80 +5860,44 @@ function setupPicksActions() {
     document.getElementById('export-all-picks-btn')?.addEventListener('click', exportAllPicksToClipboard);
 }
 
-// Countdown interval reference
+// The Live tab's "Kickoff in 1h 24m" (nextGamesHeadingHtml), ticked in place
+// once a second between redraws.
 let countdownInterval = null;
 
-/**
- * Update individual game countdowns
- */
-function updateGameCountdowns() {
-    const countdownElements = document.querySelectorAll('.game-lock-countdown');
-    const now = new Date();
-
-    countdownElements.forEach(el => {
-        const kickoff = el.dataset.kickoff;
-        if (!kickoff) return;
-
-        const kickoffTime = new Date(kickoff);
-        const diff = kickoffTime - now;
-
-        if (diff <= 0) {
-            // Game has started - hide countdown, will be updated on next render
-            el.innerHTML = '<span class="countdown-locked">Locked</span>';
-            el.classList.add('locked');
-            return;
-        }
-
-        const hours = Math.floor(diff / (1000 * 60 * 60));
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-        let timeStr;
-        if (hours > 24) {
-            const days = Math.floor(hours / 24);
-            timeStr = `${days}d ${hours % 24}h`;
-        } else if (hours > 0) {
-            timeStr = `${hours}h ${minutes}m`;
-        } else if (minutes > 0) {
-            timeStr = `${minutes}m ${seconds}s`;
-        } else {
-            timeStr = `${seconds}s`;
-        }
-
-        // Check if urgent (less than 1 hour)
-        const isUrgent = diff < 60 * 60 * 1000;
-        el.classList.toggle('urgent', isUrgent);
-
-        el.innerHTML = `<span class="countdown-label">Game begins in</span> <span class="countdown-time">${timeStr}</span>`;
-    });
+/** Time left, in the two largest units: "2d 4h", "3h 12m", "12m 05s", "45s". */
+function countdownText(ms) {
+    const total = Math.floor(ms / 1000);
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor(total / 3600) % 24;
+    const minutes = Math.floor(total / 60) % 60;
+    const seconds = total % 60;
+    if (days) return `${days}d ${hours}h`;
+    if (hours) return `${hours}h ${minutes}m`;
+    if (minutes) return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+    return `${seconds}s`;
 }
 
-/**
- * Start the countdown timer for individual games
- */
-function startCountdownTimer() {
-    // Clear existing interval
-    if (countdownInterval) {
-        clearInterval(countdownInterval);
-    }
-
-    // Update immediately
-    updateGameCountdowns();
-
-    // Update every second
-    countdownInterval = setInterval(() => {
-        updateGameCountdowns();
-    }, 1000);
+/** What the countdown says. The kickoff passes a little before ESPN has the game under way. */
+function kickoffCountdownHtml(kickoff) {
+    const left = Date.parse(kickoff) - Date.now();
+    return left >= 1000
+        ? `Kickoff in <strong>${countdownText(left)}</strong>`
+        : '<strong>Kicking off now</strong>';
 }
 
-/**
- * Stop the countdown timer
- */
-function stopCountdownTimer() {
-    if (countdownInterval) {
+/** Redraw the countdown on the page; with none left, the timer stops itself. */
+function updateKickoffCountdown() {
+    const els = document.querySelectorAll('.next-kickoff[data-kickoff]');
+    if (els.length === 0) {
         clearInterval(countdownInterval);
         countdownInterval = null;
+        return;
     }
+    els.forEach(el => { el.innerHTML = kickoffCountdownHtml(el.dataset.kickoff); });
+}
+
+function startKickoffCountdown() {
+    if (!countdownInterval) countdownInterval = setInterval(updateKickoffCountdown, 1000);
 }
 
 
@@ -9248,6 +9212,33 @@ function weekRecordTone(record) {
     return 'level';
 }
 
+// How long past its kickoff a game ESPN does not yet have under way still
+// counts as next. Covers the poll and the longest stream delay (10 minutes); a
+// postponed game then stops standing in front of the one after it.
+const NEXT_GAME_GRACE_MS = 15 * 60 * 1000;
+
+/**
+ * The next kickoff's games, out of those still to come: every one sharing the
+ * earliest kickoff, in the order given. Empty when nothing is left to play.
+ */
+function nextKickoffGames(upcoming) {
+    const kickoffOf = entry => Date.parse(entry.game.kickoff || '');
+    const ahead = upcoming.filter(e => kickoffOf(e) > Date.now() - NEXT_GAME_GRACE_MS);
+    if (ahead.length === 0) return [];
+    const first = Math.min(...ahead.map(kickoffOf));
+    return ahead.filter(e => kickoffOf(e) === first);
+}
+
+/** "Next 4 Games" on the left, the countdown on the right. */
+function nextGamesHeadingHtml(next) {
+    const kickoff = next[0].game.kickoff;
+    return `
+        <div class="next-games-heading">
+            <h3 class="section-header-title">${next.length === 1 ? 'Next Game' : `Next ${next.length} Games`}</h3>
+            <span class="next-kickoff" data-kickoff="${kickoff}">${kickoffCountdownHtml(kickoff)}</span>
+        </div>`;
+}
+
 /**
  * The starred games, in three groups: being played, done, and still to come.
  *
@@ -9256,6 +9247,10 @@ function weekRecordTone(record) {
  * are the whole list between them, and burying the two games actually running
  * underneath a dozen of them is the wrong way round. Each gets a section of
  * its own - open by default, and collapsing one is remembered.
+ *
+ * With nothing being played, the next kickoff's games take the top place under
+ * a countdown, and leave the upcoming section (December 2026, the owner's pick
+ * of four mockups).
  */
 function renderBlazinGameBoxes(category = liveSubcategory) {
     const list = document.getElementById('live-games-list');
@@ -9276,17 +9271,23 @@ function renderBlazinGameBoxes(category = liveSubcategory) {
         .sort(byKickoff);
     const playing = inRank(0);
     const finished = inRank(1);
-    const upcoming = inRank(2);
+    const toCome = inRank(2);
+    const next = playing.length === 0 ? nextKickoffGames(toCome) : [];
+    const upcoming = toCome.filter(e => !next.includes(e));
+    const boxes = group => group.map(entry => renderBlazinGameBox(entry, weekResults, category)).join('');
 
     if (entries.length === 0) {
         const nothing = category === 'blazin' ? 'Nobody has starred a game this week yet.'
             : category === 'winner' ? 'No straight-up picks this week yet.'
             : 'No line picks this week yet.';
         list.innerHTML = `<p class="no-data-message">${nothing}</p>`;
+    } else if (next.length > 0) {
+        list.innerHTML = nextGamesHeadingHtml(next) + boxes(next);
+        startKickoffCountdown();
     } else if (playing.length === 0) {
         list.innerHTML = '<p class="no-data-message">No games in progress.</p>';
     } else {
-        list.innerHTML = playing.map(entry => renderBlazinGameBox(entry, weekResults, category)).join('');
+        list.innerHTML = boxes(playing);
     }
 
     renderGameSection('live-completed', finished, weekResults, category);
@@ -16781,9 +16782,6 @@ function renderGames() {
     // Cowherd's entry panel is keyed to the same week and schedule, so it is
     // redrawn here rather than needing its own week-change hook.
     renderCowherdPanel();
-
-    // Start countdown timer
-    startCountdownTimer();
 
     refreshCardSyncLines();
 }
