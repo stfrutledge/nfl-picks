@@ -24,13 +24,13 @@ fs.writeFileSync(tmp, SOURCE + '\nexport { trimLiveSummary, liveElapsed, liveOdd
 let appStreamDelay = 0;
 let appStreamDelayReads = 0;
 
-function loadSite() {
+function loadSite(kept = null) {
     const el = () => ({
         style: {}, dataset: {}, innerHTML: '',
         classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
         setAttribute() {}, addEventListener() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => []
     });
-    const store = new Map();
+    const store = new Map(kept ? [['nfl_stream_history', JSON.stringify(kept)]] : []);
     const env = {
         localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } },
         document: {
@@ -54,7 +54,7 @@ function loadSite() {
         fs.readFileSync(path.join(__dirname, 'parser.js'), 'utf8') + '\n' + snapshot + '\n'
         + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')
         + `;return ({ liveCoverState, liveGameSeconds, homeSpreadBadge, ballYardsFromAway, fieldDiagramHtml, gameTimeLabel, moneylineText, liveEntryFromEvent, LIVE_DETAILS_ENABLED, isLiveStretch, NFL_GAMES_BY_WEEK, CURRENT_NFL_WEEK,
-            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
+            recordLiveSnapshot, applyStreamDelay, delayedLiveScores, getLiveGameStatus, getGameResult, liveGameRank, renderBlazinGameBox, streamDelayText, streamDelayMs, liveOddsFromCore, liveNowPanelHtml });`);
     return fn(env.window, env.document, env.localStorage, env.navigator, env.fetch, env.console,
         env.performance, env.alert, env.confirm, env.addEventListener, env.matchMedia, fixedClock(TEST_NOW), env.location);
 }
@@ -318,6 +318,11 @@ async function test(name, fn) {
         site.applyStreamDelay(t0 + 30000);
         assert.strictEqual(site.getLiveGameStatus(g).held, true, 'so the game is held');
         assert.strictEqual(site.getGameResult(g, stored), null, 'and its result waits');
+        assert.strictEqual(site.liveGameRank(g, stored), 0, 'listed with the games being played, not Upcoming');
+        const box = site.renderBlazinGameBox({ game: g, sides: { away: [], home: [] } }, stored);
+        assert.match(box, /after your 1 min delay/);
+        assert.match(box, /data-live="true"/);
+        assert.doesNotMatch(box, /lb-col-score/, 'and no score');
 
         site.applyStreamDelay(t0 + 95000);
         assert.strictEqual(site.getLiveGameStatus(g).awayScore, 14, 'a minute behind');
@@ -335,6 +340,21 @@ async function test(name, fn) {
         appStreamDelay = 0;
         site.applyStreamDelay(t0 + 61000);
         assert.strictEqual(site.getLiveGameStatus(g).completed, true, 'no delay: the newest');
+    });
+
+    await test('a reload keeps the scoreboards already waiting out the delay', () => {
+        const g = { id: 'g1', espnId: '777', away: 'Lions', home: 'Falcons', kickoff: '2026-12-06T18:00:00Z', status: 'STATUS_IN_PROGRESS', awayScore: 21, homeScore: 0 };
+        const board = a => ({ x: { espnId: '777', status: 'STATUS_IN_PROGRESS', awayScore: a, homeScore: 0 } });
+        const now = Date.parse(TEST_NOW);
+        appStreamDelay = 30;
+        try {
+            const again = loadSite([{ at: now - 3600000, scores: board(3) }, { at: now - 40000, scores: board(7) }, { at: now - 10000, scores: board(14) }]);
+            assert.strictEqual(again.getLiveGameStatus(g).awayScore, 7, 'the one 30 seconds old shows at once');
+            again.recordLiveSnapshot(board(21), now);
+            assert.strictEqual(again.getLiveGameStatus(g).awayScore, 7, 'and the newest still waits');
+            const old = loadSite([{ at: now - 3600000, scores: board(3) }]);
+            assert.strictEqual(old.getLiveGameStatus(g).held, true, "an hour-old one is dropped, and the schedule's own score is not shown");
+        } finally { appStreamDelay = 0; }
     });
 
     await test('the line section: live, with no live line, and gone once final', () => {
