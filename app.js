@@ -16698,7 +16698,7 @@ function startedPickBoxHtml(game, pick, week = currentWeek) {
                         <span class="started-pick-label">${label}</span>
                         ${settled ? `<span class="gd-pick-now ${settled}">${PICK_OUTCOME_WORDS[settled]}</span>` : ''}
                     </div>
-                    <span class="started-pick-name${text.length + (star ? 2 : 0) > 12 ? ' long' : ''}">${text || noPick}${star ? ' <span class="gd-star" title="Blazin’ 5 pick">★</span>' : ''}</span>
+                    <span class="started-pick-name" style="--chars: ${(text || noPick).length + (star ? 2 : 0)}">${text || noPick}${star ? ' <span class="gd-star" title="Blazin’ 5 pick">★</span>' : ''}</span>
                 </div>`;
     };
 

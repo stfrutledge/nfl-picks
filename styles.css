@@ -10295,14 +10295,10 @@ body.live-provisional #as-is-standings-table {
     display: block;
     line-height: 24px;
     white-space: nowrap;
-    font-size: 0.88rem;
+    /* A name too long for its panel ("Commanders +10.5" and a star, on a
+       phone) shrinks to fit: a second line would make its box taller. */
+    font-size: min(0.88rem, calc(160cqi / var(--chars, 1)));
     font-weight: 800;
-}
-
-/* "Commanders +10.5" and a star shrink to fit a narrow box: a second line
-   would make that box taller than the rest. */
-.started-pick-name.long {
-    font-size: min(0.88rem, 9.5cqi);
 }
 
 .started-pick.none .started-pick-name {
