@@ -429,6 +429,8 @@ await check('final: the score, and each pick marked at the line it is held at', 
     assert.match(rows({ line: 'home', winner: 'home', frozenAt: '2026-10-10T12:00:00Z', frozenSpread: 4, frozenFavorite: 'home' }),
         /Line Pick Push Seahawks -4 Straight Up Won Seahawks/);
     assert.match(rows({}), /Line Pick No pick Straight Up No pick/);
+    p.api.set({ picker: null });
+    assert.match(drawn(p).boxes.rams_seahawks.text, /Line Pick - Straight Up -$/, 'nobody chosen: a dash');
 });
 
 await check('no line for the game: the team alone, and no mark', () => {

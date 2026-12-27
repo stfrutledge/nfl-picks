@@ -16669,6 +16669,8 @@ function startedPickBoxHtml(game, pick, week = currentWeek) {
     const { scored, result, detail, inProgress } = box;
 
     const graded = gradePick(week, game, currentPicker, pick, result || {});
+    // With nobody chosen there is no one to have missed a pick.
+    const noPick = currentPicker ? 'No pick' : '-';
     const panel = (label, text, outcome, star = false) => {
         const settled = result && text && outcome ? outcome : '';
         return `
@@ -16677,7 +16679,7 @@ function startedPickBoxHtml(game, pick, week = currentWeek) {
                         <span class="started-pick-label">${label}</span>
                         ${settled ? `<span class="gd-pick-now ${settled}">${PICK_OUTCOME_WORDS[settled]}</span>` : ''}
                     </div>
-                    <span class="started-pick-name">${text || 'No pick'}${star ? ' <span class="gd-star" title="Blazin’ 5 pick">★</span>' : ''}</span>
+                    <span class="started-pick-name">${text || noPick}${star ? ' <span class="gd-star" title="Blazin’ 5 pick">★</span>' : ''}</span>
                 </div>`;
     };
 
