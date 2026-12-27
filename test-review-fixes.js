@@ -430,6 +430,7 @@ await check('several completed: cut under a button while there are picks to make
     let html = drawn(p).html;
     assert.strictEqual(cut(html), ' cut');
     assert.match(html, />Show all completed games</);
+    assert.match(html, /Completed Games <span[^>]*>\(2\)</);
     assert.ok(html.indexOf('packers_bears') < html.indexOf('completed-games'), 'a game being played is above, never cut');
     assert.ok(html.indexOf('completed-games') < html.indexOf('game-card'), 'the picks to make come after');
 

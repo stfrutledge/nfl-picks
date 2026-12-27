@@ -16793,6 +16793,7 @@ function renderGames() {
     const startedHtml = completed.length < 2 ? startedGrid(started)
         : startedGrid(started.filter(game => !completed.includes(game))) + `
         <div class="completed-games${completedOpen ? '' : ' cut'}${isPlayoff ? ' playoffs' : ''}">
+            <h3 class="section-header-title">Completed Games <span class="completed-games-count">(${completed.length})</span></h3>
             <div class="completed-games-clip">${startedGrid(completed)}</div>
             <button type="button" class="records-expand" id="completed-games-toggle" aria-expanded="${completedOpen}" onclick="toggleCompletedGames()">${completedOpen ? 'Show fewer' : 'Show all'} completed games</button>
         </div>`;
