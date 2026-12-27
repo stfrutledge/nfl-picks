@@ -10106,14 +10106,6 @@ body.live-provisional #as-is-standings-table {
     container-type: inline-size;
 }
 
-.completed-games .section-header-title {
-    margin-bottom: 10px;
-}
-
-.completed-games-count {
-    color: var(--text-secondary);
-}
-
 .completed-games.cut .completed-games-clip {
     max-height: 290px;
     overflow: hidden;
