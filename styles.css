@@ -10107,7 +10107,7 @@ body.live-provisional #as-is-standings-table {
 }
 
 .completed-games.cut .completed-games-clip {
-    max-height: 290px;
+    max-height: 312px;
     overflow: hidden;
     overflow: clip;
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 110px), transparent calc(100% - 48px));
@@ -10116,7 +10116,7 @@ body.live-provisional #as-is-standings-table {
 
 /* The Over/Under panel makes a playoff box taller. */
 .completed-games.cut.playoffs .completed-games-clip {
-    max-height: 350px;
+    max-height: 372px;
 }
 
 .completed-games.cut .records-expand {
@@ -10172,6 +10172,12 @@ body.live-provisional #as-is-standings-table {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 4px;
+}
+
+/* Every box is one height: with no down and distance to show (between drives,
+   at the half, final), the score is centred in the room that line takes. */
+.started-score:not(:has(+ .started-down)) {
+    padding-block: 11px;
 }
 
 .started-team {
@@ -10236,6 +10242,8 @@ body.live-provisional #as-is-standings-table {
 
 .started-down {
     margin-top: 4px;
+    line-height: 18px;
+    white-space: nowrap;
     text-align: center;
     font-size: 0.75rem;
     color: var(--text-secondary);
@@ -10249,6 +10257,7 @@ body.live-provisional #as-is-standings-table {
 }
 
 .started-pick {
+    container-type: inline-size;
     min-width: 0;
     padding: 7px 10px;
     border: 1px solid var(--border-color);
@@ -10283,8 +10292,17 @@ body.live-provisional #as-is-standings-table {
 }
 
 .started-pick-name {
+    display: block;
+    line-height: 24px;
+    white-space: nowrap;
     font-size: 0.88rem;
     font-weight: 800;
+}
+
+/* "Commanders +10.5" and a star shrink to fit a narrow box: a second line
+   would make that box taller than the rest. */
+.started-pick-name.long {
+    font-size: min(0.88rem, 9.5cqi);
 }
 
 .started-pick.none .started-pick-name {
