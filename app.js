@@ -16783,20 +16783,23 @@ function renderGames() {
         <div class="live-games-list started-games">${games.map(game =>
             startedPickBoxHtml(game, getPicksForGame(pickerPicks, game))).join('')}
         </div>`;
-    // With games still to pick, the completed ones are cut to a row under a
-    // button. A game being played keeps its place under them, ahead of the
-    // ones to come, and joins them once it is final. With none left to pick,
-    // there is nothing to get to and every box shows, in kickoff order.
+    // Early in the week, after a slate (Thanksgiving, Christmas), the completed
+    // games are cut to a row under a button, to get to the picks still to make.
+    // Not while games are on (one being played, or Sunday's stretch or a day of
+    // games, gaps included), nor with none left to pick: then every box shows,
+    // in kickoff order.
     const weekResults = getResultsForWeek(currentWeek);
-    const completed = started.length === weekGames.length ? []
-        : started.filter(game => gameBoxStatus(game, weekResults).state === 'final');
+    const isFinal = game => gameBoxStatus(game, weekResults).state === 'final';
+    const cutCompleted = started.length < weekGames.length && started.every(isFinal)
+        && !isLiveStretch(Date.now(), currentWeek);
+    const completed = cutCompleted ? started : [];
     const completedOpen = completedGamesOpen === `${currentSeason}|${currentWeek}`;
     const startedHtml = completed.length < 2 ? startedGrid(started)
         : `
         <div class="completed-games${completedOpen ? '' : ' cut'}${isPlayoff ? ' playoffs' : ''}">
             <div class="completed-games-clip">${startedGrid(completed)}</div>
             <button type="button" class="records-expand" id="completed-games-toggle" aria-expanded="${completedOpen}" onclick="toggleCompletedGames()">${completedOpen ? 'Show fewer' : 'Show all'} completed games</button>
-        </div>` + startedGrid(started.filter(game => !completed.includes(game)));
+        </div>`;
 
     const cardsHtml = startedHtml + weekGames.filter(game => !started.includes(game)).map(game => {
         // The storage key travels with the markup (data-pick-key) so click

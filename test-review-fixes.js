@@ -417,7 +417,7 @@ await check('started: a box with no pick buttons; still to come: the full card',
     assert.match(d.cards.bills_chiefs.html, /pick-btn/);
 });
 
-await check('several completed: cut under a button while there are picks to make, never otherwise', () => {
+await check('several completed: cut under a button between slates, never while games are on or with none left to pick', () => {
     const final = { kickoff: STARTED, status: 'STATUS_FINAL', completed: true, awayScore: 17, homeScore: 24 };
     const p = phone();
     const games = p.api.NFL_GAMES_BY_WEEK[WEEK];
@@ -428,16 +428,15 @@ await check('several completed: cut under a button while there are picks to make
 
     games.push(game(4, 'Texans', 'Eagles', final), game(5, 'Packers', 'Bears', { kickoff: STARTED }));
     let html = drawn(p).html;
-    assert.strictEqual(cut(html), ' cut');
+    assert.strictEqual(cut(html), 'none', 'a game is being played');
+    assert.ok(html.indexOf('texans_eagles') < html.indexOf('packers_bears'), 'every box in its place');
+    Object.assign(games[4], final);
+    assert.strictEqual(cut(drawn(p).html), 'none', 'Sunday, between the early games and the late ones');
+    games.forEach(g => { if (g.completed) g.day = 'Thursday'; });
+    html = drawn(p).html;
+    assert.strictEqual(cut(html), ' cut', 'Thanksgiving is over, Sunday is still to be picked');
     assert.match(html, />Show all completed games</);
     assert.ok(!/Completed Games/.test(html), 'no title over them');
-    const at = text => html.indexOf(text);
-    assert.ok(at('completed-games-toggle') < at('packers_bears'), 'a game being played is under them, never cut');
-    assert.ok(at('packers_bears') < at('game-card'), 'and ahead of the picks to make');
-    Object.assign(games[4], final);
-    html = drawn(p).html;
-    assert.ok(at('packers_bears') < at('completed-games-toggle'), 'once final it joins them');
-
     p.api.toggleCompletedGames();
     html = drawn(p).html;
     assert.strictEqual(cut(html), undefined, 'open, and still open on the next redraw');
