@@ -10083,6 +10083,166 @@ body.live-provisional #as-is-standings-table {
     color: var(--text-secondary);
 }
 
+/* ---- Make Picks: a game that has kicked off ------------------------------
+   A small box after the Live tab's in place of the pick card
+   (startedPickBoxHtml), in a grid of its own across the top of the list: the
+   score between the teams, then a panel a pick in its outcome's colour. */
+.started-games {
+    grid-column: 1 / -1;
+    align-items: start;
+    animation: slideIn 0.3s ease forwards;
+}
+
+#games-list.settled .started-games {
+    animation: none;
+}
+
+.started-pick-box {
+    position: relative; /* anchors .card-sync */
+    padding: 10px 14px 12px;
+}
+
+/* The picks are what this tab is for, so a finished game is not faded as it
+   is on Live. */
+.started-pick-box.live-game-box.final {
+    opacity: 1;
+}
+
+.started-pick-box .game-header {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+}
+
+.started-score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+}
+
+.started-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.started-crest {
+    position: relative;
+    line-height: 0;
+}
+
+.started-crest .team-logo {
+    width: 35px;
+    height: 35px;
+}
+
+/* Beside the crest, on the score's side. Out of the layout, so nothing moves
+   as the ball changes hands. */
+.started-ball {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 5px);
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.started-team.home .started-ball {
+    left: auto;
+    right: calc(100% + 5px);
+}
+
+.started-team-name {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.started-points {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 1.6rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.started-points i {
+    font-style: normal;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-light);
+}
+
+.started-points .behind {
+    color: var(--text-light);
+}
+
+.started-down {
+    margin-top: 4px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.started-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.started-pick {
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+}
+
+/* The playoffs' over/under, on a row of its own. */
+.started-pick:nth-child(3) {
+    grid-column: 1 / -1;
+}
+
+.started-pick.wins { --outcome: var(--accent-green); }
+.started-pick.losses { --outcome: var(--accent-red); }
+
+.started-pick.wins,
+.started-pick.losses {
+    background: color-mix(in srgb, var(--outcome) 12%, var(--bg-card));
+    border-color: color-mix(in srgb, var(--outcome) 45%, var(--bg-card));
+}
+
+.started-pick-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 18px;
+}
+
+.started-pick-label {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.started-pick-name {
+    font-size: 0.88rem;
+    font-weight: 800;
+}
+
+.started-pick.none .started-pick-name {
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+/* The saving line follows the box's corners, tighter than the pick card's. */
+.started-pick-box .card-sync {
+    border-radius: 10px;
+}
+
 /* ---- The update dot ------------------------------------------------------
    Beside a game's clock in the Live boxes and the popup's Live mark: dim
    while resting, one pulse (a brighter dot and a ring going out) each time

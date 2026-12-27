@@ -59,7 +59,7 @@ function makeSheet() {
 }
 
 /** One phone. `store` is its saved data, kept across a reload. */
-function phone({ sheet = makeSheet(), store = new Map() } = {}) {
+function phone({ sheet = makeSheet(), store = new Map(), location } = {}) {
     const net = { failing: false };
     const toasts = [];
     const nodes = {};
@@ -111,7 +111,7 @@ function phone({ sheet = makeSheet(), store = new Map() } = {}) {
     const api = new Function(
         'window', 'document', 'localStorage', 'navigator', 'fetch', 'console', 'performance',
         'alert', 'confirm', 'addEventListener', 'matchMedia', 'setTimeout', 'clearTimeout',
-        'setInterval', 'clearInterval', 'Date',
+        'setInterval', 'clearInterval', 'Date', 'location',
         PARSER + `
         const HISTORICAL_DATA_SEASON = 2026, HISTORICAL_GAMES = {}, HISTORICAL_RESULTS = {}, HISTORICAL_PICKS = {};
         ` + APP + `;
@@ -138,7 +138,7 @@ function phone({ sheet = makeSheet(), store = new Map() } = {}) {
         };`)(
         env, env.document, env.localStorage, env.navigator, env.fetch, env.console, env.performance,
         env.alert, env.confirm, env.addEventListener, env.matchMedia, () => 0, () => {}, () => 0, () => {},
-        fixedClock(NOW));
+        fixedClock(NOW), location);
     api.NFL_GAMES_BY_WEEK[WEEK] = [
         game(1, 'Rams', 'Seahawks', { kickoff: STARTED }),
         game(2, 'Bills', 'Chiefs'),
@@ -387,6 +387,82 @@ await check('When We All Agree and the group stats', () => {
             assert.strictEqual(found, cls, `${id} at ${pct}`);
         }
     }
+});
+
+section('Make Picks: a game that has kicked off gets the small box');
+
+/** The drawn list, split into its boxes and cards, by pick key. */
+function drawn(p) {
+    p.api.renderGames();
+    const html = p.nodes['games-list'].innerHTML;
+    const words = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const out = { html, boxes: {}, cards: {} };
+    html.split(/(?=<div class="(?:live-game-box|game-card))/).slice(1).forEach(part => {
+        const key = part.match(/data-pick-key="([^"]+)"/)[1];
+        out[part.startsWith('<div class="live-game-box') ? 'boxes' : 'cards'][key] = { html: part, text: words(part) };
+    });
+    return out;
+}
+
+await check('started: a box with no pick buttons; still to come: the full card', () => {
+    const p = phone();
+    p.api.set({ allPicks: { [WEEK]: { Stephen: { rams_seahawks: { line: 'home', winner: 'away', blazin: true } } } } });
+    const d = drawn(p);
+    assert.deepStrictEqual(Object.keys(d.boxes), ['rams_seahawks']);
+    assert.deepStrictEqual(Object.keys(d.cards), ['bills_chiefs', 'jets_dolphins']);
+    const box = d.boxes.rams_seahawks;
+    assert.ok(!/pick-btn|blazin-star|freeze-btn/.test(box.html));
+    assert.match(box.text, /Started .*Rams @ Seahawks Line Pick Seahawks -3 ★ Straight Up Rams/);
+    assert.ok(!/Won|Lost|Push/.test(box.text), 'nothing is settled before the game is');
+    assert.match(d.cards.bills_chiefs.html, /pick-btn/);
+});
+
+await check('final: the score, and each pick marked at the line it is held at', () => {
+    const p = phone();
+    p.api.NFL_RESULTS_BY_WEEK[WEEK] = { 1: { winner: 'home', awayScore: 20, homeScore: 24 } };
+    const rows = pick => {
+        p.api.set({ allPicks: { [WEEK]: { Stephen: { rams_seahawks: pick } } } });
+        return drawn(p).boxes.rams_seahawks.text;
+    };
+    assert.match(rows({ line: 'home', winner: 'away' }), /Final .*Rams 20 &ndash; 24 Seahawks Line Pick Won Seahawks -3 Straight Up Lost Rams/);
+    // Locked at -4 while the board says -3: a push at the number held.
+    assert.match(rows({ line: 'home', winner: 'home', frozenAt: '2026-10-10T12:00:00Z', frozenSpread: 4, frozenFavorite: 'home' }),
+        /Line Pick Push Seahawks -4 Straight Up Won Seahawks/);
+    assert.match(rows({}), /Line Pick No pick Straight Up No pick/);
+});
+
+await check('no line for the game: the team alone, and no mark', () => {
+    const p = phone();
+    p.api.NFL_GAMES_BY_WEEK[WEEK][0].spread = null;
+    p.api.NFL_RESULTS_BY_WEEK[WEEK] = { 1: { winner: 'home', awayScore: 20, homeScore: 24 } };
+    p.api.set({ allPicks: { [WEEK]: { Stephen: { rams_seahawks: { line: 'home', winner: 'home' } } } } });
+    assert.match(drawn(p).boxes.rams_seahawks.text, /Line Pick Seahawks Straight Up Won Seahawks/);
+});
+
+await check('a playoff box has the over/under as well', () => {
+    const p = playoff(STARTED);
+    p.api.NFL_RESULTS_BY_WEEK[WILD_CARD] = { 1: { winner: 'home', awayScore: 20, homeScore: 24 } };
+    p.api.set({ allPicks: { [WILD_CARD]: { Stephen: { bills_chiefs: { line: 'home', winner: 'home', overUnder: 'over', totalLine: 47 } } } } });
+    assert.match(drawn(p).boxes.bills_chiefs.text, /Over\/Under Lost Over 47/);
+});
+
+section('The local test site');
+
+await check('a pick clicked there is not queued, and the real one comes back on reload', async () => {
+    const real = phone();
+    await pick(real, { rams_seahawks: 'home' });
+    const store = new Map([['nfl_unsynced_picks_2026', JSON.stringify({ [`${WEEK}|Stephen`]: 1 })],
+        ['nfl_unsynced_games_2026', JSON.stringify({ [`${WEEK}|Stephen`]: ['rams_seahawks'] })]]);
+    const local = phone({ sheet: real.sheet, store, location: { hostname: 'localhost', search: '' } });
+    assert.ok(!store.has('nfl_unsynced_picks_2026'), 'a queue left from before is dropped');
+    await pick(local, { rams_seahawks: 'away' });
+    assert.ok(!store.get('nfl_unsynced_picks_2026'), 'and nothing new is queued');
+
+    const again = phone({ sheet: real.sheet, store, location: { hostname: 'localhost', search: '' } });
+    again.api.loadPicksFromStorage();
+    await again.api.loadAllPicksFromBackup(); await settle();
+    assert.deepStrictEqual(lines(again.api.picks(WEEK, 'Stephen')), { rams_seahawks: 'home' });
+    assert.deepStrictEqual(lines((await opens(real.sheet)).api.picks(WEEK, 'Stephen')), { rams_seahawks: 'home' }, 'the sheet is untouched');
 });
 
 section('The season export');

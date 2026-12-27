@@ -551,7 +551,7 @@ function section(name) { console.log(`\n${name}`); }
         assert.strictEqual(site.cardKickoffLabel({ ...game, day: 'Tuesday', time: '7:00 PM ET' }), '7:00 PM ET, Tues.');
         assert.strictEqual(site.cardKickoffLabel({ ...game, day: 'Sunday', time: '1:00 PM ET' }), '1:00 PM ET, Sun.');
         const src = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-        assert.match(src, /<span class="game-time">\$\{cardKickoffLabel\(game\)\}<\/span>\s*\$\{statusBadge\}\s*<button type="button" class="game-details-btn" data-pick-key="\$\{key\}">Game Details<\/button>/);
+        assert.match(src, /<span class="game-time">\$\{cardKickoffLabel\(game\)\}<\/span>\s*<button type="button" class="game-details-btn" data-pick-key="\$\{key\}">Game Details<\/button>/);
     });
 
     await check('the hero: kickoff, both teams with logo, line and record (no moneyline), the stadium, a close button', () => {

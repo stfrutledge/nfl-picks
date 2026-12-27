@@ -9448,7 +9448,13 @@ function renderGameSection(id, entries, weekResults, category = liveSubcategory)
     list.innerHTML = entries.map(entry => renderBlazinGameBox(entry, weekResults, category)).join('');
 }
 
-function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcategory) {
+/**
+ * Where a game stands, as its box says it: `state` (in-progress, final or
+ * upcoming, which is also the box's class), the `status` in its header, and
+ * the score so far or final. Shared by the Live tab's boxes and the small
+ * boxes on Make Picks, so the two cannot say different things about one game.
+ */
+function gameBoxStatus(game, weekResults) {
     const live = getLiveGameStatus(game);
     // The cache, not the schedule: down, distance and possession only exist
     // here, and its clock is as fresh as the last poll.
@@ -9477,6 +9483,12 @@ function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcat
         state = 'in-progress';
         status = `Score shows after your ${streamDelayText()} delay`;
     }
+
+    return { state, status, scored, result, detail, inProgress };
+}
+
+function renderBlazinGameBox({ game, sides }, weekResults, category = liveSubcategory) {
+    const { state, status, scored, detail, inProgress } = gameBoxStatus(game, weekResults);
 
     // Who has the ball, shown as a football under their logo. Not spelled out:
     // the header above already names both teams.
@@ -16629,6 +16641,85 @@ function setupGameDetailsModal() {
     window.addEventListener('popstate', () => { if (gameDetailsKey) closeGameDetails(true); });
 }
 
+const PICK_OUTCOME_WORDS = { wins: 'Won', losses: 'Lost', pushes: 'Push' };
+
+/**
+ * A game that has kicked off, on Make Picks: a small box after the Live tab's
+ * in place of the pick card, since there is nothing left to choose (December
+ * 2026, the owner's pick over three rounds of mockups). The score between the
+ * teams, then a panel for each of the shown picker's picks, in its outcome's
+ * colour and marked Won, Lost or Push once the game is final. Graded by
+ * gradePick, so a locked pick shows, and is scored at, the line it holds.
+ */
+function startedPickBoxHtml(game, pick, week = currentWeek) {
+    const weekResults = getResultsForWeek(week);
+    const past = isHistoricalSeason() || week < CURRENT_NFL_WEEK;
+    const stored = weekResults[game.id] || weekResults[String(game.id)];
+    // A past week never asks the scoreboard when it holds the result: by team
+    // name alone, a rematch being played now would answer for the first game.
+    const box = past && stored
+        ? { state: 'final', status: 'Final', scored: stored, result: stored, detail: null, inProgress: false }
+        : gameBoxStatus(game, weekResults);
+    let { state, status } = box;
+    if (state === 'upcoming') {
+        // Kicked off, but no scoreboard has it under way yet.
+        state = past ? 'final' : 'in-progress';
+        status = past ? 'Final' : 'Started';
+    }
+    const { scored, result, detail, inProgress } = box;
+
+    const graded = gradePick(week, game, currentPicker, pick, result || {});
+    const panel = (label, text, outcome, star = false) => {
+        const settled = result && text && outcome ? outcome : '';
+        return `
+                <div class="started-pick ${text ? settled : 'none'}">
+                    <div class="started-pick-top">
+                        <span class="started-pick-label">${label}</span>
+                        ${settled ? `<span class="gd-pick-now ${settled}">${PICK_OUTCOME_WORDS[settled]}</span>` : ''}
+                    </div>
+                    <span class="started-pick-name">${text || 'No pick'}${star ? ' <span class="gd-star" title="Blazin’ 5 pick">★</span>' : ''}</span>
+                </div>`;
+    };
+
+    const lineText = !pick.line ? ''
+        : hasUsableLine(graded.line.spread) ? describeLineForSide(game, pick.line, pick) : game[pick.line];
+    let panels = panel('Line Pick', lineText, graded.lineOutcome, Boolean(pick.line && pick.blazin))
+        + panel('Straight Up', pick.winner ? game[pick.winner] : '', graded.straightUp);
+    if (isPlayoffWeek(week)) {
+        const total = graded.line.overUnder || pick.totalLine;
+        const ouText = pick.overUnder
+            ? `${pick.overUnder === 'over' ? 'Over' : 'Under'}${total > 0 ? ` ${total}` : ''}` : '';
+        panels += panel('Over/Under', ouText, graded.ou);
+    }
+
+    const team = side => `
+                <div class="started-team ${side}">
+                    <span class="started-crest">
+                        <img src="${getTeamLogo(game[side])}" alt="${game[side]} logo" class="team-logo" onerror="handleLogoError(this, '${game[side]}')">
+                        ${inProgress && detail?.possession === side ? `<span class="started-ball" title="${game[side]} have the ball">&#127944;</span>` : ''}
+                    </span>
+                    <span class="started-team-name">${game[side]}</span>
+                </div>`;
+    // The losing score is greyed once the game is over.
+    const points = side => `<span${result && scored[`${side}Score`] < scored[`${otherSide(side)}Score`] ? ' class="behind"' : ''}>${scored[`${side}Score`]}</span>`;
+    const downText = inProgress ? (detail?.downDistance || detail?.shortDownDistance || '') : '';
+    const key = pickKey(game);
+
+    return `
+        <div class="live-game-box started-pick-box ${state}" data-pick-key="${key}">
+            <div class="game-header live-box-header">
+                <span class="live-status ${state}">${inProgress ? '<span class="live-pulse" aria-hidden="true"></span>' : ''}${status}</span>
+                <button type="button" class="game-details-btn" data-pick-key="${key}">Game Details</button>
+            </div>
+            <div class="started-score">${team('away')}
+                <div class="started-points">${scored ? `${points('away')}<i>&ndash;</i>${points('home')}` : '<i>@</i>'}</div>${team('home')}
+            </div>
+            ${downText ? `<div class="started-down">${downText}</div>` : ''}
+            <div class="started-picks">${panels}
+            </div>
+        </div>`;
+}
+
 function renderGames() {
     const gamesList = document.getElementById('games-list');
     if (!gamesList) return;
@@ -16659,7 +16750,20 @@ function renderGames() {
     const isPlayoff = isPlayoffWeek(currentWeek);
     const blazinCount = countBlazinPicks(currentWeek, currentPicker);
 
-    const cardsHtml = weekGames.map(game => {
+    // A game that has kicked off has nothing left to choose, so it gets the
+    // small box (startedPickBoxHtml), in a grid of its own above the cards.
+    const hasStarted = game => {
+        const live = getLiveGameStatus(game);
+        return isHistoricalWeek || isGameLocked(game)
+            || Boolean(live && (live.status === 'STATUS_FINAL' || live.completed));
+    };
+    const started = weekGames.filter(hasStarted);
+    const startedHtml = started.length === 0 ? '' : `
+        <div class="live-games-list started-games">${started.map(game =>
+            startedPickBoxHtml(game, getPicksForGame(pickerPicks, game))).join('')}
+        </div>`;
+
+    const cardsHtml = startedHtml + weekGames.filter(game => !started.includes(game)).map(game => {
         // The storage key travels with the markup (data-pick-key) so click
         // handlers never have to re-derive it from the positional game id.
         const key = pickKey(game);
@@ -16674,25 +16778,14 @@ function renderGames() {
         const hasWinnerPick = Boolean(winnerPick);
         const hasBothPicks = hasLinePick && hasWinnerPick;
 
-        // Get live score data if available
-        const liveData = getLiveGameStatus(game);
-        const isInProgress = liveData && LIVE_IN_PROGRESS_STATUSES.includes(liveData.status);
-        const isFinal = liveData && (liveData.status === 'STATUS_FINAL' || liveData.completed);
-
-        // Game is locked if: isGameLocked returns true OR game is final from live data
-        const locked = isGameLocked(game) || isFinal;
-
-        // Frozen state. "Frozen" is a pre-kickoff choice by the picker; "locked"
-        // is the game having started. A frozen card is read-only either way.
+        // Frozen state. "Frozen" is a pre-kickoff choice by the picker, and a
+        // frozen card is read-only. A game that has started is not drawn here.
         const frozen = isPickFrozen(gamePicks);
-        const readOnly = locked || frozen;
         const frozenLineLabel = frozen
             ? describeLineForSide(
                 { ...game, spread: gamePicks.frozenSpread, favorite: gamePicks.frozenFavorite }, linePick)
             : '';
-        const freezeState = (locked || frozen || isHistoricalWeek || isHistoricalSeason())
-            ? null
-            : freezeEligibility(game, currentWeek, currentPicker);
+        const freezeState = frozen ? null : freezeEligibility(game, currentWeek, currentPicker);
 
         // Show loading indicator if spread is missing and still loading
         const spreadMissing = !hasUsableSpread(game);
@@ -16712,111 +16805,23 @@ function renderGames() {
             ? (spreadsLoading ? '<span class="spread-loading"></span>' : '')
             : `(${homeSpreadDisplay})`;
 
-        // Calculate pick results for completed games
-        const gameCompleted = isFinal || isHistoricalWeek;
-        let lineAwayResult = '', lineHomeResult = '', winnerAwayResult = '', winnerHomeResult = '';
-        if (gameCompleted) {
-            // Use live data for final games, fall back to historical results
-            let result = getResultsForWeek(currentWeek)[game.id];
-            if (!result && liveData && isFinal) {
-                // Build result from live data for games that just finished
-                result = {
-                    winner: winnerFromScore(liveData.awayScore, liveData.homeScore),
-                    homeScore: liveData.homeScore,
-                    awayScore: liveData.awayScore
-                };
-            }
-            if (result) {
-                // The current picker's own line, so a frozen card shows the
-                // outcome it was actually graded at. Left blank while there is
-                // no usable line, rather than marked as a push.
-                const atsWinner = atsWinnerForPick(game, gamePicks, result);
-                if (linePick === 'away' && atsWinner) {
-                    lineAwayResult = atsWinner === 'push' ? 'push' : (atsWinner === 'away' ? 'correct' : 'incorrect');
-                }
-                if (linePick === 'home' && atsWinner) {
-                    lineHomeResult = atsWinner === 'push' ? 'push' : (atsWinner === 'home' ? 'correct' : 'incorrect');
-                }
-                // Winner pick results
-                if (winnerPick === 'away') winnerAwayResult = straightUpResultClass('away', result);
-                if (winnerPick === 'home') winnerHomeResult = straightUpResultClass('home', result);
-            }
-        }
-
         // Over/Under pick data (for playoffs)
         const ouPick = gamePicks.overUnder;
-        // A locked pick shows, and is coloured by, the total it was locked at,
-        // which is what gradePick scores. The backup carries that number in
-        // totalLine alone.
+        // A locked pick shows the total it was locked at, which is what gradePick
+        // scores. The backup carries that number in totalLine alone.
         const ouLine = (isPickFrozen(gamePicks) && ouPick && (gamePicks.frozenOverUnder || gamePicks.totalLine))
             || game.overUnder || gamePicks.totalLine || 0;
-        let ouOverResult = '', ouUnderResult = '';
-        if (isPlayoff && gameCompleted && ouPick && ouLine > 0) {
-            const result = getResultsForWeek(currentWeek)[game.id] || (liveData && isFinal ? {
-                awayScore: liveData.awayScore,
-                homeScore: liveData.homeScore
-            } : null);
-            if (result) {
-                const totalScore = (result.awayScore || 0) + (result.homeScore || 0);
-                const ouResult = totalScore > ouLine ? 'over' : (totalScore < ouLine ? 'under' : 'push');
-                if (ouPick === 'over') {
-                    ouOverResult = ouResult === 'push' ? 'push' : (ouResult === 'over' ? 'correct' : 'incorrect');
-                }
-                if (ouPick === 'under') {
-                    ouUnderResult = ouResult === 'push' ? 'push' : (ouResult === 'under' ? 'correct' : 'incorrect');
-                }
-            }
-        }
 
         const cardClasses = [
             'game-card',
             hasBothPicks ? 'has-pick' : (hasLinePick || hasWinnerPick ? 'has-partial-pick' : ''),
-            locked ? 'game-locked' : '',
-            frozen ? 'pick-frozen' : '',
-            isFinal ? 'game-final' : '',
-            isInProgress ? 'game-in-progress' : ''
+            frozen ? 'pick-frozen' : ''
         ].filter(Boolean).join(' ');
 
-        // Build status badge
-        let statusBadge = '';
-        if (isFinal || isHistoricalWeek) {
-            statusBadge = `<span class="status-badge final">FINAL</span>`;
-        } else if (isInProgress) {
-            const clockDisplay = liveClockLabel(liveData);
-            statusBadge = `<span class="status-badge in-progress">${liveData.awayScore} - ${liveData.homeScore} (${clockDisplay})</span>`;
-        } else if (locked) {
-            statusBadge = '<span class="locked-badge">LOCKED</span>';
-        }
-
-        // Build lock countdown for unlocked games or final score for completed games
-        let gameStatusDisplay = '';
-        const historicalResult = getResultsForWeek(currentWeek)[game.id];
-        const scoreData = liveData || historicalResult;
-        if (gameCompleted && scoreData) {
-            const awayScore = scoreData.awayScore ?? '';
-            const homeScore = scoreData.homeScore ?? '';
-            const awayWon = awayScore > homeScore;
-            const homeWon = homeScore > awayScore;
-            gameStatusDisplay = `
-                <div class="game-final-score">
-                    <span class="final-score-team ${awayWon ? 'winner' : ''}">
-                        <span class="final-team-name">${game.away}</span>
-                        <span class="final-team-score">${awayScore}</span>
-                    </span>
-                    <span class="final-score-divider">-</span>
-                    <span class="final-score-team ${homeWon ? 'winner' : ''}">
-                        <span class="final-team-score">${homeScore}</span>
-                        <span class="final-team-name">${game.home}</span>
-                    </span>
-                </div>`;
-        }
-
-        // Blazin star button - disabled if locked, no line pick, or already at 5 and not already selected
-        const canToggleBlazin = !readOnly && hasLinePick && (isBlazin || blazinCount < MAX_BLAZIN_PICKS);
-        const blazinDisabled = readOnly || !hasLinePick || (!isBlazin && blazinCount >= MAX_BLAZIN_PICKS);
+        // Blazin star button - disabled if frozen, no line pick, or already at 5 and not already selected
+        const blazinDisabled = frozen || !hasLinePick || (!isBlazin && blazinCount >= MAX_BLAZIN_PICKS);
         const blazinTitle = blazinDisabled
             ? (frozen ? 'Pick is frozen'
-                : locked ? 'Game is locked'
                 : !hasLinePick ? 'Make a line pick first'
                 : `Maximum ${MAX_BLAZIN_PICKS} Blazin picks reached`)
             : (isBlazin ? 'Remove from Blazin 5' : 'Add to Blazin 5');
@@ -16825,10 +16830,8 @@ function renderGames() {
             <div class="${cardClasses}" data-game-id="${game.id}" data-pick-key="${key}" data-kickoff="${game.kickoff || ''}">
                 <div class="game-header">
                     <span class="game-time">${cardKickoffLabel(game)}</span>
-                    ${statusBadge}
                     <button type="button" class="game-details-btn" data-pick-key="${key}">Game Details</button>
                 </div>
-                ${gameStatusDisplay}
 
                 <div class="game-matchup-line">
                     <span class="away-team">
@@ -16846,14 +16849,14 @@ function renderGames() {
                     <div class="pick-type">
                         <span class="pick-label">Line Pick (ATS)</span>
                         <div class="pick-options">
-                            <button class="pick-btn ${linePick === 'away' ? 'selected' : ''} ${lineAwayResult}"
+                            <button class="pick-btn ${linePick === 'away' ? 'selected' : ''}"
                                     data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="line" data-team="away"
-                                    ${readOnly ? 'disabled' : ''}>
+                                    ${frozen ? 'disabled' : ''}>
                                 ${game.away} ${awayPickSpread}
                             </button>
-                            <button class="pick-btn ${linePick === 'home' ? 'selected' : ''} ${lineHomeResult}"
+                            <button class="pick-btn ${linePick === 'home' ? 'selected' : ''}"
                                     data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="line" data-team="home"
-                                    ${readOnly ? 'disabled' : ''}>
+                                    ${frozen ? 'disabled' : ''}>
                                 ${game.home} ${homePickSpread}
                             </button>
                         </div>
@@ -16861,14 +16864,14 @@ function renderGames() {
                     <div class="pick-type">
                         <span class="pick-label">Straight Up (Winner)</span>
                         <div class="pick-options">
-                            <button class="pick-btn ${winnerPick === 'away' ? 'selected' : ''} ${winnerAwayResult}"
+                            <button class="pick-btn ${winnerPick === 'away' ? 'selected' : ''}"
                                     data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="winner" data-team="away"
-                                    ${readOnly ? 'disabled' : ''}>
+                                    ${frozen ? 'disabled' : ''}>
                                 ${game.away}
                             </button>
-                            <button class="pick-btn ${winnerPick === 'home' ? 'selected' : ''} ${winnerHomeResult}"
+                            <button class="pick-btn ${winnerPick === 'home' ? 'selected' : ''}"
                                     data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="winner" data-team="home"
-                                    ${readOnly ? 'disabled' : ''}>
+                                    ${frozen ? 'disabled' : ''}>
                                 ${game.home}
                             </button>
                         </div>
@@ -16896,14 +16899,14 @@ function renderGames() {
                         <div class="ou-picker" data-game-id="${game.id}">
                             <span class="ou-label">O/U ${ouLine > 0 ? ouLine : 'TBD'}</span>
                             ${ouLine > 0 ? `
-                                <button class="ou-btn ${ouPick === 'over' ? 'selected' : ''} ${ouOverResult}"
+                                <button class="ou-btn ${ouPick === 'over' ? 'selected' : ''}"
                                         data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="overUnder" data-value="over"
-                                        ${readOnly ? 'disabled' : ''}>
+                                        ${frozen ? 'disabled' : ''}>
                                     Over
                                 </button>
-                                <button class="ou-btn ${ouPick === 'under' ? 'selected' : ''} ${ouUnderResult}"
+                                <button class="ou-btn ${ouPick === 'under' ? 'selected' : ''}"
                                         data-game-id="${game.id}" data-pick-key="${key}" data-pick-type="overUnder" data-value="under"
-                                        ${readOnly ? 'disabled' : ''}>
+                                        ${frozen ? 'disabled' : ''}>
                                     Under
                                 </button>
                             ` : '<span class="ou-unavailable">Line TBD</span>'}
@@ -18457,7 +18460,15 @@ const lastSyncedSignature = {};
 // holds the newer copy. The version is bumped on every change, and a success
 // only clears the version it sent - a pick made while a write is in flight
 // still goes out behind it.
+//
+// Localhost never sends (LOCAL_READ_ONLY), so it never queues either, and a
+// queue left there from before is dropped as it loads. An entry that could
+// never be confirmed kept "Saving pick…" up for good and hid the real pick
+// behind whatever had been clicked while testing (December 2026).
 const UNSYNCED_PICKS_KEY = `nfl_unsynced_picks_${CURRENT_SEASON}`;
+if (LOCAL_READ_ONLY) {
+    try { localStorage.removeItem(UNSYNCED_PICKS_KEY); } catch { /* nothing kept, then */ }
+}
 let unsyncedPicks = (() => {
     try {
         return JSON.parse(localStorage.getItem(UNSYNCED_PICKS_KEY)) || {};
@@ -18511,7 +18522,7 @@ function isUnsynced(week, picker) {
 }
 
 function markUnsynced(week, picker, gameKeys = ['*']) {
-    if (week == null || !picker) return;
+    if (LOCAL_READ_ONLY || week == null || !picker) return;
     const key = unsyncedKey(week, picker);
     unsyncedPicks[key] = (unsyncedPicks[key] || 0) + 1;
     unsyncedGames[key] = [...new Set([...(unsyncedGames[key] || []), ...gameKeys])];
@@ -18594,7 +18605,7 @@ function refreshCardSyncLines() {
     const restart = cardSyncRestart;
     cardSyncRestart = false;
 
-    document.querySelectorAll('.game-card[data-pick-key]').forEach(card => {
+    document.querySelectorAll('.game-card[data-pick-key], .started-pick-box[data-pick-key]').forEach(card => {
         const gameKey = card.dataset.pickKey;
         const id = `${slate}|${gameKey}`;
         let line = card.querySelector(':scope > .card-sync');
