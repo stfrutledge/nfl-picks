@@ -7582,14 +7582,14 @@ function signedLineForPick(game, pick, side) {
 }
 
 /**
- * In progress first, then finished, then still to come; kickoff order within
+ * In progress first, then still to come, then finished; kickoff order within
  * each. What is happening now is what the tab is for.
  */
 function liveGameRank(game, weekResults) {
     // A game the stream delay is holding has kicked off: it belongs with the
     // games being played, not under Upcoming.
     if (isGameInProgress(game) || getLiveGameStatus(game)?.held) return 0;
-    return getGameResult(game, weekResults) ? 1 : 2;
+    return getGameResult(game, weekResults) ? 2 : 1;
 }
 
 
@@ -9363,7 +9363,7 @@ function nextGamesHeadingHtml(next) {
 }
 
 /**
- * The starred games, in three groups: being played, done, and still to come.
+ * The starred games, in three groups: being played, still to come, and done.
  *
  * What is happening now comes first, on its own. A finished game is still
  * worth reading and so is one about to start, but by the end of a Sunday they
@@ -9389,12 +9389,12 @@ function renderBlazinGameBoxes(category = liveSubcategory) {
         || viewerPicked(b) - viewerPicked(a);
 
     const entries = blazinGamesForWeek(currentWeek, category);
-    // liveGameRank: 0 in progress, 1 finished, 2 still to come.
+    // liveGameRank: 0 in progress, 1 still to come, 2 finished.
     const inRank = rank => entries.filter(e => liveGameRank(e.game, weekResults) === rank)
         .sort(byKickoff);
     const playing = inRank(0);
-    const finished = inRank(1);
-    const toCome = inRank(2);
+    const toCome = inRank(1);
+    const finished = inRank(2);
     const next = playing.length === 0 ? nextKickoffGames(toCome) : [];
     const upcoming = toCome.filter(e => !next.includes(e));
     const boxes = group => group.map(entry => renderBlazinGameBox(entry, weekResults, category)).join('');
@@ -9413,8 +9413,8 @@ function renderBlazinGameBoxes(category = liveSubcategory) {
         list.innerHTML = boxes(playing);
     }
 
-    renderGameSection('live-completed', finished, weekResults, category);
     renderGameSection('live-upcoming', upcoming, weekResults, category);
+    renderGameSection('live-completed', finished, weekResults, category);
 
     // Each box's Game Details button: one delegated listener on the tab,
     // attached once, as on the pick cards.

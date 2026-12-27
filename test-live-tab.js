@@ -1569,14 +1569,21 @@ check('the countdown reads in its two largest units', () => {
     assert.strictEqual(countdownText(45 * S), '45s');
 });
 
-section('In progress first, then finished, then still to come');
+section('In progress first, then still to come, then finished');
 
 check('the three states rank in that order', () => {
     const api = setup({ games: [] });
     const results = { 3: { awayScore: 20, homeScore: 24, winner: 'home' } };
     assert.strictEqual(api.liveGameRank(inProgress(1, 'Rams', 'Seahawks', 7, 3), {}), 0);
-    assert.strictEqual(api.liveGameRank(finalGame(3, 'Jets', 'Dolphins', 20, 24), results), 1);
-    assert.strictEqual(api.liveGameRank(game(2, 'Bills', 'Chiefs'), {}), 2);
+    assert.strictEqual(api.liveGameRank(finalGame(3, 'Jets', 'Dolphins', 20, 24), results), 2);
+    assert.strictEqual(api.liveGameRank(game(2, 'Bills', 'Chiefs'), {}), 1);
+});
+
+check('the page puts Upcoming above Completed', () => {
+    const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+    const at = id => html.indexOf(`id="${id}"`);
+    assert.ok(at('live-games-list') > 0 && at('live-games-list') < at('live-upcoming-section'));
+    assert.ok(at('live-upcoming-section') < at('live-completed-section'));
 });
 
 section('The pickers stay to the right of the team');
