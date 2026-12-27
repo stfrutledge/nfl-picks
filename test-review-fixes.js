@@ -71,7 +71,7 @@ function phone({ sheet = makeSheet(), store = new Map(), location } = {}) {
             innerHTML: '', textContent: '', className: '', style: { setProperty() {}, removeProperty() {} }, dataset: {},
             classList: { add: (...c) => c.forEach(x => classes.add(x)), remove: (...c) => c.forEach(x => classes.delete(x)),
                 toggle() {}, contains: c => classes.has(c) },
-            appendChild() {}, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener() {},
+            focus() {}, scrollIntoView() {}, appendChild() {}, remove() {}, setAttribute() {}, removeAttribute() {}, addEventListener() {},
             closest: () => null, querySelector: () => null, querySelectorAll: () => [], getAttribute: () => null
         };
     };
@@ -122,7 +122,7 @@ function phone({ sheet = makeSheet(), store = new Map(), location } = {}) {
         return {
             NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK, clearCurrentPickerPicks, savePicksToStorage,
             flushPendingSync, loadAllPicksFromBackup, loadPicksFromStorage, saveCowherdPicks,
-            handleOUSelect, exportAllPicksText, renderGames, calculateStatsForWeeks,
+            handleOUSelect, exportAllPicksText, renderGames, toggleCompletedGames, calculateStatsForWeeks,
             standingsFromComputed, historyStandingsStats, historyStandingsRowsHtml, renderInsights,
             renderGroupStats, setupPullToRefresh, exportHistoricalData: window.exportHistoricalData,
             toasts: __toasts, undo: () => __undo(),
@@ -415,6 +415,35 @@ await check('started: a box with no pick buttons; still to come: the full card',
     assert.match(box.text, /Started .*Rams @ Seahawks Line Pick Seahawks -3 ★ Straight Up Rams/);
     assert.ok(!/Won|Lost|Push/.test(box.text), 'nothing is settled before the game is');
     assert.match(d.cards.bills_chiefs.html, /pick-btn/);
+});
+
+await check('several completed: cut under a button while there are picks to make, never otherwise', () => {
+    const final = { kickoff: STARTED, status: 'STATUS_FINAL', completed: true, awayScore: 17, homeScore: 24 };
+    const p = phone();
+    const games = p.api.NFL_GAMES_BY_WEEK[WEEK];
+    const cut = html => (html.match(/<div class="completed-games( cut)?/) || [null, 'none'])[1];
+
+    Object.assign(games[0], final);
+    assert.strictEqual(cut(drawn(p).html), 'none', 'one completed game is just shown');
+
+    games.push(game(4, 'Texans', 'Eagles', final), game(5, 'Packers', 'Bears', { kickoff: STARTED }));
+    let html = drawn(p).html;
+    assert.strictEqual(cut(html), ' cut');
+    assert.match(html, />Show all completed games</);
+    assert.ok(html.indexOf('packers_bears') < html.indexOf('completed-games'), 'a game being played is above, never cut');
+    assert.ok(html.indexOf('completed-games') < html.indexOf('game-card'), 'the picks to make come after');
+
+    p.api.toggleCompletedGames();
+    html = drawn(p).html;
+    assert.strictEqual(cut(html), undefined, 'open, and still open on the next redraw');
+    assert.match(html, />Show fewer completed games</);
+    p.api.toggleCompletedGames();
+    assert.strictEqual(cut(drawn(p).html), ' cut');
+
+    games.forEach(g => Object.assign(g, final));
+    html = drawn(p).html;
+    assert.strictEqual(cut(html), 'none', 'nothing left to pick: every game shows');
+    assert.strictEqual((html.match(/started-pick-box/g) || []).length, 5);
 });
 
 await check('final: the score, and each pick marked at the line it is held at', () => {

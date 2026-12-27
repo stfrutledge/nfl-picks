@@ -16512,6 +16512,25 @@ function liveStatsPanelHtml(game, data) {
 // (renderGames): an identical redraw is skipped, a same-view one does not animate.
 let gamesListHtml = null;
 let gamesListView = null;
+// The `season|week` whose completed games are all shown (toggleCompletedGames),
+// null while they are cut to one row.
+let completedGamesOpen = null;
+
+/**
+ * Make Picks cuts the week's completed games to one row while there are games
+ * still to pick, so those are quick to reach (December 2026, the owner's ask).
+ * The button on the fade shows them all, and back.
+ */
+function toggleCompletedGames() {
+    const view = `${currentSeason}|${currentWeek}`;
+    completedGamesOpen = completedGamesOpen === view ? null : view;
+    renderGames();
+    const button = document.getElementById('completed-games-toggle');
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    // Closing from the bottom of the list would leave the page further down it.
+    if (!completedGamesOpen) button.scrollIntoView({ block: 'center' });
+}
 
 function gameForDetails(key) {
     return (getGamesForWeekAndSeason(currentWeek, currentSeason) || []).find(g => pickKey(g) === key) || null;
@@ -16760,9 +16779,22 @@ function renderGames() {
             || Boolean(live && (live.status === 'STATUS_FINAL' || live.completed));
     };
     const started = weekGames.filter(hasStarted);
-    const startedHtml = started.length === 0 ? '' : `
-        <div class="live-games-list started-games">${started.map(game =>
+    const startedGrid = games => games.length === 0 ? '' : `
+        <div class="live-games-list started-games">${games.map(game =>
             startedPickBoxHtml(game, getPicksForGame(pickerPicks, game))).join('')}
+        </div>`;
+    // With games still to pick, the completed ones are cut to a row under a
+    // button, below any still being played. With none, there is nothing to get
+    // to and every box shows, in kickoff order.
+    const weekResults = getResultsForWeek(currentWeek);
+    const completed = started.length === weekGames.length ? []
+        : started.filter(game => gameBoxStatus(game, weekResults).state === 'final');
+    const completedOpen = completedGamesOpen === `${currentSeason}|${currentWeek}`;
+    const startedHtml = completed.length < 2 ? startedGrid(started)
+        : startedGrid(started.filter(game => !completed.includes(game))) + `
+        <div class="completed-games${completedOpen ? '' : ' cut'}${isPlayoff ? ' playoffs' : ''}">
+            <div class="completed-games-clip">${startedGrid(completed)}</div>
+            <button type="button" class="records-expand" id="completed-games-toggle" aria-expanded="${completedOpen}" onclick="toggleCompletedGames()">${completedOpen ? 'Show fewer' : 'Show all'} completed games</button>
         </div>`;
 
     const cardsHtml = startedHtml + weekGames.filter(game => !started.includes(game)).map(game => {

@@ -10097,6 +10097,59 @@ body.live-provisional #as-is-standings-table {
     animation: none;
 }
 
+/* The completed games, cut to their first row while there are games still to
+   pick, with the button that shows the rest on the fade. */
+.completed-games {
+    grid-column: 1 / -1;
+    position: relative;
+    container-type: inline-size;
+}
+
+.completed-games.cut .completed-games-clip {
+    max-height: 290px;
+    overflow: hidden;
+    overflow: clip;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+}
+
+/* The Over/Under panel makes a playoff box taller. */
+.completed-games.cut.playoffs .completed-games-clip {
+    max-height: 350px;
+}
+
+.completed-games.cut .records-expand {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Nothing to cut when they all fit on one row: 2, 3, 4 or 5 boxes across, the
+   widths at which .live-games-list (320px boxes, 14px gaps) fits them. */
+@container (min-width: 654px) {
+    .completed-games:not(:has(.started-pick-box:nth-child(3))) .records-expand { display: none; }
+    .completed-games:not(:has(.started-pick-box:nth-child(3))) .completed-games-clip { max-height: none; -webkit-mask-image: none; mask-image: none; }
+}
+
+@container (min-width: 988px) {
+    .completed-games:not(:has(.started-pick-box:nth-child(4))) .records-expand { display: none; }
+    .completed-games:not(:has(.started-pick-box:nth-child(4))) .completed-games-clip { max-height: none; -webkit-mask-image: none; mask-image: none; }
+}
+
+@container (min-width: 1322px) {
+    .completed-games:not(:has(.started-pick-box:nth-child(5))) .records-expand { display: none; }
+    .completed-games:not(:has(.started-pick-box:nth-child(5))) .completed-games-clip { max-height: none; -webkit-mask-image: none; mask-image: none; }
+}
+
+@container (min-width: 1656px) {
+    .completed-games:not(:has(.started-pick-box:nth-child(6))) .records-expand { display: none; }
+    .completed-games:not(:has(.started-pick-box:nth-child(6))) .completed-games-clip { max-height: none; -webkit-mask-image: none; mask-image: none; }
+}
+
 .started-pick-box {
     position: relative; /* anchors .card-sync */
     padding: 10px 14px 12px;
