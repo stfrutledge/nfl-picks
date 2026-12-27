@@ -16784,18 +16784,19 @@ function renderGames() {
             startedPickBoxHtml(game, getPicksForGame(pickerPicks, game))).join('')}
         </div>`;
     // With games still to pick, the completed ones are cut to a row under a
-    // button, below any still being played. With none, there is nothing to get
-    // to and every box shows, in kickoff order.
+    // button. A game being played keeps its place under them, ahead of the
+    // ones to come, and joins them once it is final. With none left to pick,
+    // there is nothing to get to and every box shows, in kickoff order.
     const weekResults = getResultsForWeek(currentWeek);
     const completed = started.length === weekGames.length ? []
         : started.filter(game => gameBoxStatus(game, weekResults).state === 'final');
     const completedOpen = completedGamesOpen === `${currentSeason}|${currentWeek}`;
     const startedHtml = completed.length < 2 ? startedGrid(started)
-        : startedGrid(started.filter(game => !completed.includes(game))) + `
+        : `
         <div class="completed-games${completedOpen ? '' : ' cut'}${isPlayoff ? ' playoffs' : ''}">
             <div class="completed-games-clip">${startedGrid(completed)}</div>
             <button type="button" class="records-expand" id="completed-games-toggle" aria-expanded="${completedOpen}" onclick="toggleCompletedGames()">${completedOpen ? 'Show fewer' : 'Show all'} completed games</button>
-        </div>`;
+        </div>` + startedGrid(started.filter(game => !completed.includes(game)));
 
     const cardsHtml = startedHtml + weekGames.filter(game => !started.includes(game)).map(game => {
         // The storage key travels with the markup (data-pick-key) so click

@@ -431,8 +431,12 @@ await check('several completed: cut under a button while there are picks to make
     assert.strictEqual(cut(html), ' cut');
     assert.match(html, />Show all completed games</);
     assert.ok(!/Completed Games/.test(html), 'no title over them');
-    assert.ok(html.indexOf('packers_bears') < html.indexOf('completed-games'), 'a game being played is above, never cut');
-    assert.ok(html.indexOf('completed-games') < html.indexOf('game-card'), 'the picks to make come after');
+    const at = text => html.indexOf(text);
+    assert.ok(at('completed-games-toggle') < at('packers_bears'), 'a game being played is under them, never cut');
+    assert.ok(at('packers_bears') < at('game-card'), 'and ahead of the picks to make');
+    Object.assign(games[4], final);
+    html = drawn(p).html;
+    assert.ok(at('packers_bears') < at('completed-games-toggle'), 'once final it joins them');
 
     p.api.toggleCompletedGames();
     html = drawn(p).html;
