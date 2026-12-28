@@ -6236,15 +6236,19 @@ body.standings-provisional #records-analysis-section {
     position: relative;
 }
 
-body.live-provisional #live-section .standings-table-container {
+/* Room for the spinner in the main table's box; the Group line's box is a
+   single row and must not take it. */
+body.live-provisional #live-section .standings-table-container:not(.as-is-group-container) {
     min-height: 180px;
 }
 
-body.live-provisional #as-is-standings-table {
+body.live-provisional #as-is-standings-table,
+body.live-provisional #as-is-group-table {
     opacity: 0.2;
 }
 
-#as-is-standings-table {
+#as-is-standings-table,
+#as-is-group-table {
     transition: opacity 0.25s ease;
 }
 
@@ -6273,7 +6277,8 @@ body.live-provisional #as-is-standings-table {
     #leaderboard,
     #standings-table,
     #playoff-standings-table,
-    #as-is-standings-table { transition: none; }
+    #as-is-standings-table,
+    #as-is-group-table { transition: none; }
 }
 
 /* ===== PLAYOFF STANDINGS SECTION ===== */
