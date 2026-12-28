@@ -23,17 +23,29 @@ function source(name) {
 
 const NAMES = ['RECORD_BOOK_SEASON_MIN', 'RECORD_BOOK_B5_SEASON_MIN', 'RECORD_BOOK_TOP', 'recordBookMoment', 'certainRuns', 'certainStreak', 'recordBookWeekName',
     'recordBookWeek', 'recordBookSpan', 'recordBookCoverMargin', 'recordBookLinePick', 'recordBookScore',
-    'recordBookRank', 'recordBookBoth', 'recordBookData'];
-const site = new Function(`
+    'recordBookRank', 'recordBookBoth', 'recordBookData', 'recordWatchCounts', 'recordWatchHits', 'recordWatchPicks', 'RECORD_WATCH_PERIOD'];
+const board = { picks: {}, games: [] };
+const site = new Function('board', `
     const CURRENT_SEASON = 2026;
     const PICKERS = ['Ann', 'Bob'];
     const historyWeekName = w => 'Week ' + w;
     const isPlayoffWeek = w => w > 18;
     const TEAM_NAME_MAP = { Buccs: 'Buccaneers' };
     const hasUsableLine = s => s !== null && s !== undefined && s !== '' && !Number.isNaN(Number(s));
+    const weeklyPicksCache = {};
+    const getResultsForWeekAndSeason = () => ({});
+    const getPicksForWeekAndSeason = () => board.picks;
+    const getGamesForWeekAndSeason = () => board.games;
+    const getGameResult = g => g.final || null;
+    const liveProvisionalResult = g => (g.live ? { homeScore: g.live.score[0], awayScore: g.live.score[1], provisional: true } : null);
+    const getLiveGameStatus = g => g.live || null;
+    const pickFromSources = (g, picks) => ({ ...(picks || {})[g.id] });
+    const gradePick = (week, game, picker, pick, result) => ({ week, game, picker, pick, result, line: { spread: 3, favorite: 'home' },
+        lineOutcome: pick.line ? 'wins' : null,
+        straightUp: !pick.winner || result.homeScore === result.awayScore ? null : 'wins' });
     ${NAMES.map(source).join('\n')}
     return { ${NAMES.join(', ')} };
-`)();
+`)(board);
 
 let failed = 0;
 function check(name, fn) {
@@ -282,6 +294,56 @@ check("worst line pick: Blazin' 5 counts only starred picks", () => {
     const worst = site.recordBookData(rows, ['Ann']).find(g => g.group === 'Picks').records.find(r => r.title === 'Worst line pick');
     assert.strictEqual(worst.variants.find(v => v.key === 'line').ranked[0].value, 33);
     assert.strictEqual(worst.variants.find(v => v.key === 'b5').ranked[0].value, 7);
+});
+
+console.log('Record watch: the Live tab, when a record is about to change');
+
+// Ann holds the line-pick run at 5 (2024). Bob has 4 going into this week.
+const HOUR = 3600e3, SUNDAY = Date.UTC(2026, 11, 27, 18);
+const at = (r, moment, id) => ({ ...r, moment, game: { ...r.game, id } });
+const history = [
+    ...[1, 2, 3, 4, 5].map(w => row('Ann', 2024, w)), row('Ann', 2024, 6, { line: 'losses' }),
+    row('Bob', 2026, 11, { line: 'losses' }), ...[12, 13, 14, 15].map(w => row('Bob', 2026, w))
+];
+const live = (picker, outcome, moment, id, more = {}) => at(row(picker, 2026, 16, { line: outcome, ...more }), moment, id);
+const runs = hits => hits.filter(h => h.title === 'Line picks won in a row').map(h => [h.picker, h.display, h.breaks, h.was.names.join()]);
+
+check('a run that would tie the record says so, and names who has it', () => {
+    assert.deepStrictEqual(runs(site.recordWatchHits(history, [live('Bob', 'wins', SUNDAY, 1)], [], 16)), [['Bob', '5', false, 'Ann']]);
+});
+check('one that would break it', () => {
+    const late = [live('Bob', 'wins', SUNDAY, 1), live('Bob', 'wins', SUNDAY, 2)];
+    const hits = site.recordWatchHits(history, late, [], 16);
+    assert.deepStrictEqual(runs(hits), [['Bob', '6', true, 'Ann']]);
+    assert.strictEqual(hits.find(h => h.title === 'Line picks won in a row').on.length, 2);
+});
+check('nothing while it falls short, or with no game nearly over', () => {
+    assert.deepStrictEqual(runs(site.recordWatchHits(history, [live('Bob', 'losses', SUNDAY, 1)], [], 16)), []);
+    assert.deepStrictEqual(site.recordWatchHits(history, [], [], 16), []);
+});
+check('an undecided pick at the same kickoff keeps it off; one kicking off later does not', () => {
+    const late = [live('Bob', 'wins', SUNDAY, 1)];
+    const waiting = moment => [{ picker: 'Bob', pick: { line: 'home' }, moment }];
+    assert.deepStrictEqual(runs(site.recordWatchHits(history, late, waiting(SUNDAY), 16)), []);
+    assert.strictEqual(runs(site.recordWatchHits(history, late, waiting(SUNDAY + 3 * HOUR), 16)).length, 1);
+    assert.strictEqual(runs(site.recordWatchHits(history, late, [{ ...waiting(SUNDAY)[0], picker: 'Ann' }], 16)).length, 1);
+});
+check("a week's record waits for every pick in the week", () => {
+    const old = [1, 2, 3].map(() => row('Ann', 2024, 1));
+    const late = [1, 2, 3, 4].map(i => live('Bob', 'wins', SUNDAY, i));
+    const week = undecided => site.recordWatchHits(old, late, undecided, 16).filter(h => h.title === 'Best line-pick week').map(h => [h.picker, h.display, h.breaks]);
+    assert.deepStrictEqual(week([]), [['Bob', '4-0', true]]);
+    assert.deepStrictEqual(week([{ picker: 'Bob', pick: { line: 'away' }, moment: SUNDAY + 9 * HOUR }]), []);
+});
+check('a game counts only from the fourth quarter, and a level one has no winner yet', () => {
+    const game = (id, period, score) => ({ id, home: 'H', away: 'A', kickoff: '2026-12-27T18:00Z', live: { period, score } });
+    board.games = [game(1, 1, [0, 3]), game(2, 3, [0, 3]), game(3, 4, [0, 3]), game(4, 5, [3, 3])];
+    const p = { line: 'away', winner: 'away' };
+    board.picks = { Ann: { 1: p, 2: p, 3: p, 4: p } };
+    const { late, undecided } = site.recordWatchPicks(16);
+    assert.deepStrictEqual(late.map(r => r.game.id), [3, 4]);
+    assert.strictEqual(undecided.length, 3, 'the two early games, and the level one straight up');
+    assert.deepStrictEqual(undecided[2].pick, { winner: 'away' });
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }

@@ -364,6 +364,8 @@ In practice that is Thursday evening to Tuesday morning: the tab is down for abo
 
 **Anything that finishes loading data calls `renderActiveTab()`** rather than naming tabs itself. The backup load lands long after the first paint, and each of those points used to list the tabs it knew about — so the Live tab was simply missed, drew once on the way in, and kept what it had. A pick that came back from the sheet a moment later never appeared on it, which looked exactly like the pick having failed to save.
 
+**Record Watch** (December 2026, the owner's ask; `#live-record-watch`, `renderRecordWatch`) sits over the table, whichever sub-tab is on, when an all-time record is about to be tied or broken. It is the Record Book worked out twice (`recordWatchHits`: settled rows, then with the late games as they stand), not a second set of rules; a record is watched if `recordBookData` marks it with `watched(kind, picks, ...)`. **Only when it is close** (the owner: not at kickoff, "when everything shows as winning because the underdogs have been taken"): a game counts from the fourth quarter (`RECORD_WATCH_PERIOD`). A pick still undecided that could spoil it (same kickoff or earlier for a run, anywhere in the week for a week's record) keeps it off. Seasons and the half-point tallies are not watched. Nothing shows unless every archive is loaded. Replayed over 2026's first 16 weeks it showed six times. `node test-record-book.js` covers it.
+
 Run `node test-live-tab.js`.
 
 ## History

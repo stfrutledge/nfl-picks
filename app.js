@@ -3674,9 +3674,9 @@ function recordBookMoment(game, season, week) {
 }
 
 /** Every graded pick of the five pickers, every season on hand, oldest first. */
-function recordBookRows() {
+function recordBookRows(seasons = AVAILABLE_SEASONS) {
     const rows = [];
-    for (const season of [...AVAILABLE_SEASONS].sort((a, b) => a - b)) {
+    for (const season of [...seasons].sort((a, b) => a - b)) {
         if (season !== CURRENT_SEASON && !getSeasonData(season)) continue;
         for (const row of gradedPicks(1, LAST_PLAYOFF_WEEK, { pickers: PICKERS, season })) {
             if (!row.lineOutcome && !row.straightUp) continue;
@@ -4011,24 +4011,28 @@ function recordBookData(rows, pickers = PICKERS) {
     // `sub` is the card's subtitle; `bad` marks a record nobody wants, whose
     // holder is red rather than green (as the 0-5 card's is).
     const as = (record, sub, bad = false) => ({ ...record, sub, bad });
+    // What the Live tab's record watch needs to know (liveRecordWatch): which
+    // picks a record counts, and whether it is a run of them, a whole week,
+    // or a single pick. A record without it is not watched.
+    const watched = (kind, picks, record) => ({ ...record, watch: { kind, picks } });
     return [
         // Blazin' 5 first, then line picks, then straight up (the owner's order, December 2026).
         { key: 'streaks', group: 'Streaks', records: [
-            as(streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5), 'Starred picks'),
-            as(streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5), 'Starred picks', true),
-            as(streak('Line picks won in a row', 'lineOutcome', 'wins'), 'Every line pick'),
-            as(streak('Line picks lost in a row', 'lineOutcome', 'losses'), 'Every line pick', true),
-            as(streak('Straight-up picks won in a row', 'straightUp', 'wins'), 'Winners picked'),
-            as(streak('Straight-up picks lost in a row', 'straightUp', 'losses'), 'Winners picked', true)
+            as(watched('run', 'b5', streak('Blazin\u2019 5 picks won in a row', 'lineOutcome', 'wins', isB5)), 'Starred picks'),
+            as(watched('run', 'b5', streak('Blazin\u2019 5 picks lost in a row', 'lineOutcome', 'losses', isB5)), 'Starred picks', true),
+            as(watched('run', 'line', streak('Line picks won in a row', 'lineOutcome', 'wins')), 'Every line pick'),
+            as(watched('run', 'line', streak('Line picks lost in a row', 'lineOutcome', 'losses')), 'Every line pick', true),
+            as(watched('run', 'winner', streak('Straight-up picks won in a row', 'straightUp', 'wins')), 'Winners picked'),
+            as(watched('run', 'winner', streak('Straight-up picks lost in a row', 'straightUp', 'losses')), 'Winners picked', true)
         ] },
         { key: 'weeks', group: 'Weeks', records: [
-            as(bestWeek('Best line-pick week', 'line'), 'Most wins over losses in one week'),
-            as(bestWeek('Worst line-pick week', 'line', true), 'Most losses over wins in one week', true),
-            as(bestWeek('Best straight-up week', 'su'), 'Most winners picked in one week'),
-            as(b5Count('5-0 Blazin\u2019 5 weeks', x => x.wins === 5 && !x.losses && !x.pushes), 'All seasons, with the last one'),
-            as(b5Count('0-5 Blazin\u2019 5 weeks', x => x.losses === 5 && !x.wins && !x.pushes), 'All seasons, with the last one', true),
-            as(weekRun('Winning Blazin\u2019 5 weeks in a row', x => x.wins > x.losses), 'More wins than losses, week after week'),
-            as(weekRun('Losing Blazin\u2019 5 weeks in a row', x => x.losses > x.wins), 'More losses than wins, week after week', true)
+            as(watched('week', 'line', bestWeek('Best line-pick week', 'line')), 'Most wins over losses in one week'),
+            as(watched('week', 'line', bestWeek('Worst line-pick week', 'line', true)), 'Most losses over wins in one week', true),
+            as(watched('week', 'winner', bestWeek('Best straight-up week', 'su')), 'Most winners picked in one week'),
+            as(watched('week', 'b5', b5Count('5-0 Blazin\u2019 5 weeks', x => x.wins === 5 && !x.losses && !x.pushes)), 'All seasons, with the last one'),
+            as(watched('week', 'b5', b5Count('0-5 Blazin\u2019 5 weeks', x => x.losses === 5 && !x.wins && !x.pushes)), 'All seasons, with the last one', true),
+            as(watched('week', 'b5', weekRun('Winning Blazin\u2019 5 weeks in a row', x => x.wins > x.losses)), 'More wins than losses, week after week'),
+            as(watched('week', 'b5', weekRun('Losing Blazin\u2019 5 weeks in a row', x => x.losses > x.wins)), 'More losses than wins, week after week', true)
         ] },
         { key: 'seasons', group: 'Seasons', records: [
             as(winningSeasons, 'Over .500 for the season, back to back'),
@@ -4046,12 +4050,12 @@ function recordBookData(rows, pickers = PICKERS) {
         // The team runs joined Picks in December 2026 (the owner's ask: four
         // groups rather than five, so the switch's pills could be bigger).
         { key: 'picks', group: 'Picks', records: [
-            as(worstPick, 'Missed the number by the most points', true),
-            as(upset, 'Biggest underdog picked to win, and did'),
+            as(watched('pick', 'line', worstPick), 'Missed the number by the most points', true),
+            as(watched('pick', 'line', upset), 'Biggest underdog picked to win, and did'),
             as(halfPoint('Won by half a point', 'wins'), 'Line picks that covered by half a point'),
             as(halfPoint('Lost by half a point', 'losses'), 'Line picks lost by half a point', true),
-            as(teamRun('Covers in a row with one team', 'wins'), 'Same team taken, covering every time'),
-            as(teamRun('Losses in a row with one team', 'losses'), 'Same team taken, losing every time', true)
+            as(watched('team', 'line', teamRun('Covers in a row with one team', 'wins')), 'Same team taken, covering every time'),
+            as(watched('team', 'line', teamRun('Losses in a row with one team', 'losses')), 'Same team taken, losing every time', true)
         ] }
     ];
 }
@@ -7626,6 +7630,157 @@ function setLiveScope(scope) {
     renderLiveTab();
 }
 
+// --- Record watch ---------------------------------------------------------------
+//
+// The top of the Live tab says when an all-time record is about to change
+// (December 2026, the owner's ask): the Record Book worked out twice, on the
+// settled results and again with the games nearly over counted as they stand.
+// A picker's entry that would tie or beat the record is shown.
+//
+// **Only when it is close**, also the owner's ask: at kickoff every underdog
+// is covering, so a game counts only from the fourth quarter on. Before that
+// its picks are undecided, and an undecided pick that could still spoil a
+// record (at the same kickoff or earlier for a run, anywhere in the week for
+// a week's record) keeps it off the page.
+const RECORD_WATCH_PERIOD = 4;
+
+// Every archived season's graded picks. They cannot change, and grading ten
+// seasons on every score poll would be waste.
+let recordWatchArchive = null;
+let recordWatchLast = null;   // { key, hits }: the last answer, and what it was worked out from
+
+function recordWatchCounts(kind, pick) {
+    return kind === 'winner' ? Boolean(pick.winner) : Boolean(pick.line && (kind !== 'b5' || pick.blazin));
+}
+
+/**
+ * This week's picks on games without a result: `late`, graded as they stand,
+ * for games in the fourth quarter or overtime, and `undecided`, everything
+ * else. Both are lists of { picker, pick, moment }, `late` as Record Book rows.
+ */
+function recordWatchPicks(week = CURRENT_NFL_WEEK) {
+    const season = CURRENT_SEASON;
+    const results = getResultsForWeekAndSeason(week, season);
+    const picks = getPicksForWeekAndSeason(week, season) || {};
+    const cached = (weeklyPicksCache[week] || weeklyPicksCache[String(week)])?.picks;
+    const late = [], undecided = [];
+    for (const game of getGamesForWeekAndSeason(week, season) || []) {
+        if (getGameResult(game, results)) continue;
+        const live = liveProvisionalResult(game);
+        const isLate = live && Number(getLiveGameStatus(game)?.period) >= RECORD_WATCH_PERIOD;
+        const moment = recordBookMoment(game, season, week);
+        for (const picker of PICKERS) {
+            const pick = pickFromSources(game, picks[picker], cached?.[picker]);
+            if (!pick.line && !pick.winner) continue;
+            if (!isLate) { undecided.push({ picker, pick, moment }); continue; }
+            const row = { ...gradePick(week, game, picker, pick, live), season, moment };
+            late.push(row);
+            // A level game has no winner yet.
+            if (pick.winner && !row.straightUp) undecided.push({ picker, pick: { winner: pick.winner }, moment });
+        }
+    }
+    return { late, undecided };
+}
+
+/**
+ * The records that would change if the games nearly over ended now:
+ * [{ title, bad, picker, display, detail, breaks, was: { names, display, detail }, on }],
+ * `on` being the late picks it hangs on. Pure, so it can be tested without a page.
+ */
+function recordWatchHits(settled, late, undecided, week = CURRENT_NFL_WEEK) {
+    if (!late.length) return [];
+    const flat = rows => recordBookData(rows).flatMap(g => g.records).filter(r => r.watch)
+        .flatMap(r => (r.variants
+            ? r.variants.map(v => ({ ...r, ...v, title: v.key === 'b5' ? `${r.title} (Blazin\u2019 5)` : r.title, watch: { ...r.watch, picks: v.key } }))
+            : [r]));
+    // A week still being played is not yet a week to beat.
+    const playing = new Set([...late, ...undecided].map(p => p.picker));
+    const isPlaying = r => r.season === CURRENT_SEASON && r.week === week && playing.has(r.picker);
+    const before = flat(settled);
+    const beforeWeek = flat(settled.filter(r => !isPlaying(r)));
+    const after = flat([...settled, ...late].sort((a, b) => a.moment - b.moment || (Number(a.game.id) || 0) - (Number(b.game.id) || 0)));
+
+    const hits = [];
+    after.forEach((record, i) => {
+        const { kind, picks } = record.watch;
+        const old = (kind === 'week' ? beforeWeek : before)[i].ranked.filter(e => e.place === 1);
+        if (!old.length) return;
+        for (const e of record.ranked.filter(x => x.place === 1)) {
+            // Nothing new: the entry already stands on settled results.
+            if (old.some(o => o.picker === e.picker && o.value === e.value && o.detail === e.detail)) continue;
+            const mine = p => p.picker === e.picker && recordWatchCounts(picks, p.pick);
+            let on = late.filter(mine);
+            if (kind === 'week') {
+                if (e.recency !== CURRENT_SEASON * 100 + week || undecided.some(mine)) continue;
+            } else {
+                // A run or a pick is dated by its last game's kickoff.
+                if (!on.some(p => p.moment === e.recency)) continue;
+                if (kind === 'run' && undecided.some(p => mine(p) && p.moment <= e.recency)) continue;
+                if (kind === 'run') on = on.filter(p => p.moment <= e.recency);
+                const teamOf = p => { const name = p.pick.line === 'home' ? p.game.home : p.game.away; return TEAM_NAME_MAP[name] || name; };
+                if (kind === 'team') on = on.filter(p => teamOf(p) === e.team);
+                if (kind === 'pick') on = on.filter(p => e.game.key === `${p.season}|${p.week}|${p.game.away}|${p.game.home}`);
+            }
+            if (!on.length) continue;
+            hits.push({
+                id: record.id, title: record.title, bad: record.bad, picker: e.picker, display: e.display,
+                team: e.team || '', breaks: e.value !== old[0].value,
+                was: { names: old.map(o => o.picker), display: old[0].display, detail: old.length === 1 && !old[0].game ? old[0].detail : old[0].game?.when || '' },
+                on: on.map(p => (picks === 'winner'
+                    ? `${p.pick.winner === 'home' ? p.game.home : p.game.away} to win` : recordBookLinePick(p)))
+            });
+        }
+    });
+    // One pick that is a record on the Blazin' 5 and on every line pick is said once.
+    return hits.filter(h => !h.id || !h.title.includes('(')
+        || !hits.some(o => o !== h && o.id === h.id && o.picker === h.picker && !o.title.includes('(')));
+}
+
+/** The Live tab's record watch, or nothing while every season is not in: a record needs them all. */
+function liveRecordWatch() {
+    const { late, undecided } = recordWatchPicks();
+    if (!late.length) return [];
+    const archived = AVAILABLE_SEASONS.filter(s => s !== CURRENT_SEASON);
+    if (archived.some(s => !getSeasonData(s))) {
+        if (!archivesSettled) ensureArchivesLoaded().then(() => renderRecordWatch());
+        return [];
+    }
+    recordWatchArchive ||= recordBookRows(archived);
+    const settled = recordBookRows([CURRENT_SEASON]);
+    // The tab redraws far more often than a score changes.
+    const key = JSON.stringify([settled.length, undecided.length,
+        late.map(r => [r.picker, r.game.id, r.pick, r.line, r.result.awayScore, r.result.homeScore])]);
+    if (recordWatchLast?.key !== key) {
+        recordWatchLast = { key, hits: recordWatchHits([...recordWatchArchive, ...settled], late, undecided) };
+    }
+    return recordWatchLast.hits;
+}
+
+function recordWatchHtml(hits) {
+    if (!hits.length) return '';
+    return `
+        <div class="record-watch-title">Record Watch</div>
+        ${hits.map(h => `
+        <div class="record-watch-row${h.bad ? ' bad' : ''}">
+            <div class="record-watch-text">
+                <div class="record-watch-what"><b>${h.picker}</b> ${h.title}${h.team ? ` (${h.team})` : ''}</div>
+                <div class="record-watch-was">${h.breaks ? 'Would break' : 'Would tie'} the record: ${h.was.display}, ${h.was.names.join(' and ')}${h.was.detail ? `, ${h.was.detail.replace(/^Last: /, 'last in ')}` : ''}</div>
+                <div class="record-watch-on">Riding on ${h.on.join(', ')}</div>
+            </div>
+            <span class="record-watch-value">${h.display}</span>
+        </div>`).join('')}`;
+}
+
+function renderRecordWatch() {
+    const box = document.getElementById('live-record-watch');
+    if (!box) return;
+    const html = recordWatchHtml(liveRecordWatch());
+    box.classList.toggle('hidden', !html);
+    if (box.dataset.drawn === html) return;
+    box.dataset.drawn = html;
+    box.innerHTML = html;
+}
+
 /** Draw the whole Live tab. Cheap enough to redraw on every score refresh. */
 function renderLiveTab() {
     const section = document.getElementById('live-section');
@@ -7636,6 +7791,7 @@ function renderLiveTab() {
     const scopeSelect = document.getElementById('live-scope-select');
     if (scopeSelect) scopeSelect.value = liveScope;
 
+    renderRecordWatch();
     renderAsIsStandings(liveSubcategory);
     updateProvisionalIndicator();
     // The game boxes follow the record: starred games, every game with a line

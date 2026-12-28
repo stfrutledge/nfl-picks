@@ -8168,6 +8168,65 @@ body.live-provisional #as-is-group-table {
     margin-bottom: 26px;
 }
 
+/* All-time records about to change, over the Live tab's table. */
+.record-watch {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+}
+
+.record-watch-title {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.record-watch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.record-watch-row + .record-watch-row {
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+}
+
+.record-watch-what {
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+
+.record-watch-what b {
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.record-watch-was,
+.record-watch-on {
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.record-watch-value {
+    flex: none;
+    font-size: 1.8rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent-green);
+}
+
+.record-watch-row.bad .record-watch-value {
+    color: var(--accent-red);
+}
+
 .as-is-note {
     font-size: 0.75rem;
     color: var(--text-secondary);
