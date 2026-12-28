@@ -10482,14 +10482,16 @@ body.live-provisional #as-is-standings-table {
 
     .standings-phone-table .standings-phone-detail td {
         height: auto;
-        padding: 10px 12px 12px;
+        padding: 12px 12px 10px;
         border-top: 0;
         background: var(--bg-secondary);
     }
 
+    /* Equal gaps, not equal thirds: "Week 5 (5-0)" is far wider than "80", so
+       thirds left the row leaning right. */
     .standings-phone-detail div {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        display: flex;
+        justify-content: space-evenly;
         text-align: center;
     }
 

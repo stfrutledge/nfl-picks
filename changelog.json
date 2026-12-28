@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-28",
+      "items": [
+        "Standings on a phone: the figures under a name you tap are now centered."
+      ]
+    },
+    {
       "date": "2026-12-27",
       "items": [
         "Make Picks: once a game kicks off, its card shrinks to a small box with the score and your two picks. Once it is final, each pick turns green or red and says whether it won or lost.",
