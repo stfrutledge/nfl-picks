@@ -4626,8 +4626,8 @@ function historyCategoryBest(rows, winsKey, lossesKey) {
 }
 
 /**
- * The History table's rows, for a season, a week or Lifetime alike. Each
- * starts with its place, renumbered when the table is sorted.
+ * The History table's rows, for a season, a week or Lifetime alike. No place
+ * numbers, as on Standings: the order and the tint say it.
  */
 function historyStandingsRowsHtml(sorted) {
     const best = {
@@ -4637,7 +4637,7 @@ function historyStandingsRowsHtml(sorted) {
     };
     return sorted.map((stats, index) => `
             <tr class="${index === 0 ? 'leader' : ''}" data-picker="${stats.name}">
-                <td class="picker-name"><span class="history-place">${index + 1}</span>${stats.name}</td>
+                <td class="picker-name">${stats.name}</td>
                 ${historyRecordCell(stats.lineWins, stats.lineLosses, stats.linePushes, best.line)}
                 ${historyRecordCell(stats.blazinWins, stats.blazinLosses, stats.blazinPushes, best.blazin)}
                 ${historyRecordCell(stats.suWins, stats.suLosses, stats.suPushes || 0, best.su)}
@@ -5344,7 +5344,6 @@ function sortHistoryTable(table, index, key, marker) {
     const attr = 'sort' + key.charAt(0).toUpperCase() + key.slice(1);
     rows.sort((a, b) => {
         if (index === 0) {
-            // By name: the cell's text also holds the row's place number.
             const order = (a.dataset.picker || '').localeCompare(b.dataset.picker || '');
             return descending ? -order : order;
         }
@@ -5357,8 +5356,6 @@ function sortHistoryTable(table, index, key, marker) {
 
     rows.forEach((row, i) => {
         row.classList.toggle('leader', i === 0);
-        const place = row.querySelector('.history-place');
-        if (place) place.textContent = String(i + 1);
         tbody.appendChild(row);
     });
 }

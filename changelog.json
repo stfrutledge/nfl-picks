@@ -4,6 +4,7 @@
     {
       "date": "2026-12-28",
       "items": [
+        "History: the standings table lines up with the rest of the page on a phone, and no longer has numbers beside the names.",
         "Live: no more empty gap under the Group line while the page is loading.",
         "Standings on a phone: the figures under a name you tap are now centered."
       ]
