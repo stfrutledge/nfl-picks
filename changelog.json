@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2026-12-29",
+      "items": [
+        "Coming back to the site or app after the week has changed now loads the new week. A page left open from Monday night used to stay on the finished week until it was reloaded."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "items": [
         "History: the standings table lines up with the rest of the page on a phone, and no longer has numbers beside the names.",

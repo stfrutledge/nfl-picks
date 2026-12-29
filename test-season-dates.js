@@ -113,5 +113,29 @@ check('the playoffs turn on New York\'s calendar too', () => {
 
 process.env.TZ = 'America/New_York';
 
+section('A page resumed in a later week loads afresh');
+// December 2026: a page opened during week 16's Monday night game and resumed
+// on Tuesday stayed on week 16, with week 17 not in the dropdown.
+{
+    const start = APP.indexOf('function reloadIfWeekTurned');
+    const src = APP.slice(start, APP.indexOf('\n}\n', start) + 2);
+    /** Resume a page opened in week 16 at `iso`; how many times it reloads. */
+    const resume = (iso, onLine = true) => {
+        let reloads = 0;
+        const run = new Function('calculateCurrentNFLWeek', 'CURRENT_NFL_WEEK', 'navigator', 'location', 'console',
+            src + '\nreturn reloadIfWeekTurned;')(
+            now => api.calculateCurrentNFLWeek(now, 2026), 16, { onLine },
+            { reload: () => reloads++ }, { log() {} });
+        assert.strictEqual(run(new Date(iso)), reloads === 1, 'says whether it is reloading');
+        return reloads;
+    };
+    check('Tuesday morning: reloads', () => assert.strictEqual(resume('2026-12-29T10:15:00Z'), 1));
+    check('during Monday night\'s game: does not', () => assert.strictEqual(resume('2026-12-29T03:00:00Z'), 0));
+    check('offline: keeps the page it has', () => assert.strictEqual(resume('2026-12-29T10:15:00Z', false), 0));
+    check('both ways back to the page check it', () => {
+        assert.strictEqual(APP.split('if (reloadIfWeekTurned()) return;').length - 1, 2);
+    });
+}
+
 console.log(`\n${failures ? `${failures} of ${total} CHECKS FAILED` : `all ${total} checks passed`}`);
 process.exit(failures ? 1 : 0);

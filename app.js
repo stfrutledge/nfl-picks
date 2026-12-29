@@ -5936,6 +5936,7 @@ function setupPicksActions() {
         if (document.visibilityState === 'hidden') {
             flushPendingSync({ keepalive: true });
         } else {
+            if (reloadIfWeekTurned()) return;
             refreshLiveScoresIfStale();
             refreshPicksIfStale();
             refreshBettingSplitsIfStale();
@@ -5944,6 +5945,7 @@ function setupPicksActions() {
     // A page restored from the back/forward cache is resumed, not reloaded.
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
+        if (reloadIfWeekTurned()) return;
         refreshLiveScoresIfStale();
         refreshPicksIfStale();
     });
@@ -19288,6 +19290,27 @@ const PICKS_REFRESH_AFTER_MS = 5 * 60 * 1000;
 let lastBackupFetchAt = 0;
 let backupFetchInFlight = false;
 let backupMergedOnce = false; // the sheet's picks have been read and merged at least once
+
+/**
+ * The page is back on screen in a later NFL week than it was opened in: load
+ * it afresh. CURRENT_NFL_WEEK is worked out once, as the page loads, and a
+ * phone resumes a page rather than reloading it, so a page opened on Monday
+ * night stayed on the finished week all Tuesday, with the new week not even in
+ * the dropdown (reported December 2026, week 17). A reload rather than moving
+ * the week along, because everything on the page is built from that constant.
+ * Unsent picks are kept on the device and go out once the page is back.
+ *
+ * Offline it stays as it is: an old week beats a page that cannot load.
+ *
+ * @returns {boolean} whether the page is reloading
+ */
+function reloadIfWeekTurned(now = new Date()) {
+    if (navigator.onLine === false) return false;
+    if (calculateCurrentNFLWeek(now) === CURRENT_NFL_WEEK) return false;
+    console.log('[Week] The NFL week has turned since this page was opened, reloading');
+    location.reload();
+    return true;
+}
 
 /**
  * Re-read the backup if the last read is older than PICKS_REFRESH_AFTER_MS.
