@@ -3062,6 +3062,32 @@ function buildCurrentSeasonView() {
     return { games, results, picks, season: CURRENT_SEASON, isLive: true };
 }
 
+// Seasons before this are historical-<year>.js files only.
+const FIRST_WORKER_ARCHIVE = 2026;
+
+/**
+ * A finished season from the worker's own archive (GET /season), in the shape
+ * of a historical-<year>.js: used when there is no such file, so a file added
+ * to the repo wins, corrections in it included. Null when there is none.
+ */
+async function fetchSeasonArchive(season) {
+    if (season < FIRST_WORKER_ARCHIVE) return null;
+    try {
+        const response = await fetch(`${WORKER_PROXY_URL}/season?season=${season}`);
+        if (!response.ok) return null;
+        const archive = await response.json();
+        if (!archive?.games || !archive.results || !archive.picks || Number(archive.season) !== season) return null;
+        if (!archive.complete) console.warn(`[Season] The ${season} archive is still missing:`, archive.missing);
+        if (archive.cowherd && Object.keys(archive.cowherd).length > 0) {
+            window[`COWHERD_${season}_RESULTS`] = archive.cowherd;
+        }
+        return { games: archive.games, results: archive.results, picks: archive.picks };
+    } catch (error) {
+        console.warn(`[Season] The ${season} archive could not be read:`, error.message);
+        return null;
+    }
+}
+
 async function loadSeasonData(rawSeason, { quiet = false } = {}) {
     // Season values come off <select> elements, so they arrive as strings as
     // often as numbers, and '2026' === 2026 is false. Coerce once here rather
@@ -3127,12 +3153,19 @@ async function loadSeasonData(rawSeason, { quiet = false } = {}) {
             delete seasonDataLoading[season];
         };
 
-        script.onerror = () => {
-            // quiet: a background probe, not something anybody asked for. The
-            // season rolls over on July 1st and the year just finished is not
-            // archived until someone does it by hand, so for those weeks a
-            // missing archive is the expected state - shouting about it on every
-            // page load would train people to ignore the toast.
+        script.onerror = async () => {
+            // No file: the worker archives each season after its Super Bowl.
+            const archived = await fetchSeasonArchive(season);
+            if (archived) {
+                seasonData[season] = normalizeSeasonPicks(archived, season);
+                releaseLoadingState();
+                delete seasonDataLoading[season];
+                resolve(seasonData[season]);
+                return;
+            }
+            // quiet: a background probe, not something anybody asked for, and
+            // shouting about a missing archive on every page load would train
+            // people to ignore the toast.
             const msg = `historical-${season}.js did not load - the season is not archived yet`;
             if (quiet) console.log(`[Season] ${msg}`); else console.error(msg);
             releaseLoadingState();

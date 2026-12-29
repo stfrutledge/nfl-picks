@@ -7,7 +7,9 @@
  * - /sync - Proxy Google Apps Script for picks backup
  * - /espn - ESPN's NFL scoreboard, cached, with CORS (browsers stopped getting it)
  * - /notify - Push a message to every phone with the Android app (admin only)
- * - scheduled (cron, every 15 min) - automatic Blazin' 5 results and pick reminders
+ * - /season - a finished season's archive, once the cron has made it
+ * - scheduled (cron, every 15 min) - automatic Blazin' 5 results and pick reminders,
+ *   and the season archive after the Super Bowl
  *
  * Deployment:
  * 1. Go to https://dash.cloudflare.com
@@ -181,6 +183,8 @@ export default {
         return await handleEspnSummary(request, url, ctx);
       } else if (path === '/scoring') {
         return await handleScoring(request, url, env);
+      } else if (path === '/season') {
+        return await handleSeason(request, url, env);
       } else if (path === '/espn-live') {
         return await handleEspnLive(request, url, ctx);
       } else if (path === '/notify') {
@@ -213,6 +217,10 @@ export default {
     ctx.waitUntil(runPicksDbMaintenance(env).then(
       result => console.log('[d1]', JSON.stringify(result)),
       error => console.error('[d1] maintenance failed:', error.message)));
+    // The finished season's archive. Its own chain as well.
+    ctx.waitUntil(runSeasonArchive(env).then(
+      result => { if (!result.skipped) console.log('[season]', JSON.stringify(result)); },
+      error => console.error('[season] archive failed:', error.message)));
   },
 };
 
@@ -825,9 +833,13 @@ async function appsScriptGet(env, params) {
 
 /** Every week's picks this season, per week number then picker, keyed like the site's. */
 async function fetchSeasonPicks(env, season) {
-  const data = await readSeasonPicks(env, season);
+  return seasonPicksByWeek((await readSeasonPicks(env, season)).picks, season);
+}
+
+/** A picks reply's "2026_5" weeks as numbers, one season's only, with the keys normalized. */
+function seasonPicksByWeek(rows, season) {
   const byWeek = {};
-  for (const [sheetWeek, raw] of Object.entries(data.picks || {})) {
+  for (const [sheetWeek, raw] of Object.entries(rows || {})) {
     const match = String(sheetWeek).match(/^(\d{4})_(\d+)$/);
     if (!match || Number(match[1]) !== Number(season)) continue;
     const picks = {};
@@ -3528,6 +3540,275 @@ async function handleAdminPicks(request, url, env) {
     }
   }
   return jsonResponse({ error: 'Unknown admin action' }, 404);
+}
+
+// ---------------------------------------------------------------------------
+// The season archive: after the Super Bowl, the cron builds the finished
+// season out of what is already stored - picks from D1, lines and scores from
+// the sheet, the schedule from ESPN - and keeps it in KV for good, in the shape
+// of the site's historical-<year>.js files. The site reads it from
+// GET /season?season=YYYY when there is no such file.
+//
+// It only ever copies: nothing it reads is changed or removed. The rules that
+// protect the record:
+//   - a complete archive is never written again;
+//   - an archive with anything missing says what (`missing`), is served
+//     meanwhile, and is tried again every few hours until nothing is;
+//   - a new build never replaces one that holds more than it does.
+//
+// Two weeks a run: a run may make only 50 outside requests on the free plan,
+// the notifications share them, and an Apps Script read costs two (it
+// redirects). A season takes about three hours of runs.
+// ---------------------------------------------------------------------------
+
+const FIRST_ARCHIVED_SEASON = 2026;                 // earlier ones are files in the repo
+const ARCHIVE_WEEKS_PER_RUN = 2;
+const ARCHIVE_RETRY_MS = 6 * 60 * 60 * 1000;
+const ARCHIVE_LAST_WEEK = 22;
+const PLAYOFF_GAMES = { 19: 6, 20: 4, 21: 2, 22: 1 };
+const seasonArchiveKey = season => `season:${season}`;
+const seasonStatusKey = season => `season-status:${season}`;
+const seasonPartsKey = season => `season-parts:${season}`;
+
+/** The latest season whose Super Bowl can have been played: last year's from February. */
+function seasonToArchive(now) {
+  const d = new Date(now);
+  return d.getUTCMonth() >= 1 ? d.getUTCFullYear() - 1 : d.getUTCFullYear() - 2;
+}
+
+/** One week as archived: { games, results, cancelled }, from ESPN's schedule and the sheet's lines and scores. */
+async function archiveWeek(env, season, week, sheetResults) {
+  const playoff = week > 18;
+  const espnWeek = playoff ? (week === 22 ? 5 : week - 18) : week;   // ESPN's playoff week 4 is the Pro Bowl
+  const response = await fetchEspn(`?seasontype=${playoff ? 3 : 2}&week=${espnWeek}&dates=${season}`);
+  if (!response.ok) throw new Error(`ESPN answered ${response.status}`);
+  const data = await response.json();
+  if (Number(data.season?.year) !== season || Number(data.week?.number) !== espnWeek) {
+    throw new Error(`ESPN sent another week for ${season} week ${week}`);
+  }
+  const lines = await fetchWeekSpreads(env, season, week);
+  const stored = {};
+  for (const [key, r] of Object.entries(sheetResults[`${season}_${week}`] || {})) stored[normalizeKey(key)] = r;
+
+  const eastern = (ms, options) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', ...options });
+  const events = (data.events || []).map(event => {
+    const comp = event.competitions?.[0] || {};
+    const side = homeAway => comp.competitors?.find(c => c.homeAway === homeAway) || {};
+    return { event, comp, away: side('away'), home: side('home') };
+  }).filter(e => e.away.team?.displayName && e.home.team?.displayName)
+    .sort((a, b) => Date.parse(a.event.date) - Date.parse(b.event.date));
+
+  const games = [], results = {}, cancelled = [], notes = [];
+  for (const { event, comp, away, home } of events) {
+    const names = { away: teamNickname(away.team.displayName), home: teamNickname(home.team.displayName) };
+    if (event.status?.type?.name === 'STATUS_CANCELED') { cancelled.push(names); continue; }
+    const key = matchupKey(names.away, names.home);
+    const id = games.length + 1;
+    const line = lines[key];
+    const kickoff = Date.parse(event.date);
+    const total = Number(line?.overUnder);
+    const usable = hasUsableLine(line?.spread);
+    games.push({
+      id, ...names,
+      // null, never 0, for a missing line: 0 is a pick'em.
+      spread: usable ? Number(line.spread) : null,
+      favorite: usable ? (line.favorite || null) : null,
+      ...(total > 0 ? { overUnder: total } : {}),
+      kickoff: event.date,
+      day: eastern(kickoff, { weekday: 'long' }),
+      time: `${eastern(kickoff, { hour: 'numeric', minute: '2-digit' })} ET`,
+      location: [comp.venue?.address?.city, comp.venue?.address?.state].filter(Boolean).join(', '),
+      stadium: comp.venue?.fullName || '',
+      espnId: event.id,
+    });
+
+    // The sheet's score is the one the season was graded on; ESPN's covers a
+    // game the sheet never got, as it does on the site.
+    const final = Boolean(event.status?.type?.completed);
+    const espn = { awayScore: Number(away.score) || 0, homeScore: Number(home.score) || 0 };
+    const sheet = stored[key];
+    const inSheet = sheet && hasUsableLine(sheet.awayScore) && hasUsableLine(sheet.homeScore);
+    const score = inSheet ? { awayScore: Number(sheet.awayScore), homeScore: Number(sheet.homeScore) } : final ? espn : null;
+    if (score) {
+      results[id] = { ...score, winner: score.awayScore > score.homeScore ? 'away' : score.homeScore > score.awayScore ? 'home' : 'tie' };
+      if (inSheet && final && (espn.awayScore !== score.awayScore || espn.homeScore !== score.homeScore)) {
+        notes.push(`Week ${week} ${names.away} @ ${names.home}: sheet ${score.awayScore}-${score.homeScore}, ESPN ${espn.awayScore}-${espn.homeScore}; kept the sheet's`);
+      }
+    }
+  }
+  return { games, results, cancelled, notes };
+}
+
+/** A pick as archived: only what it holds. Null for a blank one. */
+function archivedPick(pick) {
+  if (!pick.line && !pick.winner && !pick.overUnder && !pick.blazin) return null;
+  const out = {};
+  for (const field of ['line', 'winner', 'overUnder', 'totalLine']) if (pick[field]) out[field] = pick[field];
+  if (pick.blazin) out.blazin = true;
+  if (pick.frozenAt) {
+    for (const field of ['frozenAt', 'frozenSpread', 'frozenFavorite', 'frozenOverUnder']) {
+      if (pick[field] !== undefined) out[field] = pick[field];
+    }
+  }
+  return out;
+}
+
+/** The weeks and the season's picks put together, with everything that is missing named. */
+function assembleSeason(season, parts, seasonPicks, cleared, now) {
+  const games = {}, results = {}, picks = {}, cowherdPicks = {}, cowherd = {};
+  const missing = [], notes = [];
+  const counts = { games: 0, lines: 0, results: 0, picks: 0 };
+  const teamGames = {};
+
+  for (let week = 1; week <= ARCHIVE_LAST_WEEK; week++) {
+    const part = parts[week];
+    if (!part || part.games.length === 0) { missing.push({ week, what: 'no games' }); continue; }
+    games[week] = part.games;
+    results[week] = part.results;
+    notes.push(...(part.notes || []));
+    counts.games += part.games.length;
+    if (week > 18 && part.games.length !== PLAYOFF_GAMES[week]) {
+      missing.push({ week, what: `${part.games.length} of ${PLAYOFF_GAMES[week]} playoff games` });
+    }
+    if (week <= 18) {
+      for (const g of [...part.games, ...(part.cancelled || [])]) {
+        for (const team of [g.away, g.home]) teamGames[team] = (teamGames[team] || 0) + 1;
+      }
+    }
+    const byKey = {};
+    for (const g of part.games) {
+      byKey[matchupKey(g.away, g.home)] = g;
+      if (hasUsableLine(g.spread)) counts.lines++; else missing.push({ week, what: `no line for ${g.away} @ ${g.home}` });
+      if (part.results[g.id]) counts.results++; else missing.push({ week, what: `no score for ${g.away} @ ${g.home}` });
+    }
+
+    picks[week] = {};
+    let anyone = false;
+    for (const picker of [...NFL_PICKERS, COWHERD_PICKER]) {
+      // A cleared week is an empty one, whatever rows are behind it, as on the site.
+      const raw = cleared[week]?.[picker] ? {} : (seasonPicks[week]?.[picker] || {});
+      const mine = {};
+      for (const [key, pick] of Object.entries(raw)) {
+        const kept = archivedPick(pick);
+        if (!kept) continue;
+        mine[key] = kept;
+        counts.picks++;
+        if (!byKey[key] && !(part.cancelled || []).some(g => matchupKey(g.away, g.home) === key)) {
+          missing.push({ week, what: `no game for ${picker}'s ${key} pick` });
+        }
+      }
+      if (Object.keys(mine).length === 0) {
+        if (picker !== COWHERD_PICKER || week <= 18) notes.push(`Week ${week}: no picks from ${picker}`);
+        continue;
+      }
+      // Cowherd's stay out of `picks`: the archives hold his weekly record,
+      // which is what every panel reads. His picks are kept beside it.
+      if (picker === COWHERD_PICKER) cowherdPicks[week] = mine;
+      else { picks[week][picker] = mine; anyone = true; }
+    }
+    if (!anyone) missing.push({ week, what: 'no picks from anybody' });
+
+    if (cowherdPicks[week]) {
+      const played = part.games.filter(g => part.results[g.id])
+        .map(g => ({ key: matchupKey(g.away, g.home), final: true, ...part.results[g.id] }));
+      const lines = Object.fromEntries(part.games.map(g => [matchupKey(g.away, g.home), g]));
+      const { wins, losses, pushes } = gradeBlazin(played, { [COWHERD_PICKER]: cowherdPicks[week] }, lines)[COWHERD_PICKER];
+      if (wins + losses + pushes > 0) cowherd[week] = { wins, losses, pushes };
+    }
+  }
+
+  // Every team plays as many games as every other; one short is a game ESPN left out.
+  const most = Math.max(0, ...Object.values(teamGames));
+  for (const [team, n] of Object.entries(teamGames)) {
+    if (n !== most) missing.push({ week: null, what: `${team} have ${n} regular-season games, not ${most}` });
+  }
+
+  return {
+    season, complete: missing.length === 0, builtAt: new Date(now).toISOString(),
+    counts, missing, notes, games, results, picks, cowherd, cowherdPicks,
+  };
+}
+
+/** One cron run of the archive: a couple of weeks collected, or the season put together. */
+async function runSeasonArchive(env, now = Date.now()) {
+  if (!env.NOTIFY_STATE || !env.APPS_SCRIPT_URL) return { skipped: 'not configured' };
+  const season = seasonToArchive(now);
+  if (season < FIRST_ARCHIVED_SEASON) return { skipped: 'nothing to archive' };
+  const kv = env.NOTIFY_STATE;
+  const read = async key => JSON.parse(await kv.get(key) || 'null');
+
+  const status = await read(seasonStatusKey(season));
+  if (status?.complete) return { skipped: `${season} is archived` };
+  if (status?.nextTry > now) return { skipped: 'waiting' };
+  const wait = extra => kv.put(seasonStatusKey(season), JSON.stringify({ ...extra, checkedAt: now, nextTry: now + ARCHIVE_RETRY_MS }));
+
+  // The Super Bowl first: until it has been played there is nothing to do.
+  const parts = await read(seasonPartsKey(season)) || {};
+  const todo = [];
+  for (let week = ARCHIVE_LAST_WEEK; week >= 1; week--) if (!parts[week]) todo.push(week);
+  if (todo.length > 0) {
+    const sheet = await appsScriptGet(env, { action: 'allresults' });
+    for (const week of todo.slice(0, ARCHIVE_WEEKS_PER_RUN)) {
+      const part = await archiveWeek(env, season, week, sheet.results || {});
+      if (week === ARCHIVE_LAST_WEEK && !(part.games.length === 1 && part.results[1])) {
+        await wait({ waitingFor: 'the Super Bowl' });
+        return { season, waitingFor: 'the Super Bowl' };
+      }
+      parts[week] = part;
+    }
+    await kv.put(seasonPartsKey(season), JSON.stringify(parts));
+    return { season, collected: Object.keys(parts).length, of: ARCHIVE_LAST_WEEK };
+  }
+
+  const data = await readSeasonPicks(env, season);
+  const seasonPicks = seasonPicksByWeek(data.picks, season);
+  const cleared = {};
+  for (const [week, who] of Object.entries(data.cleared || {})) {
+    const match = String(week).match(/^(\d{4})_(\d+)$/);
+    if (match && Number(match[1]) === season) cleared[Number(match[2])] = who;
+  }
+  const built = assembleSeason(season, parts, seasonPicks, cleared, now);
+
+  const before = await read(seasonArchiveKey(season));
+  const smaller = before && Object.keys(built.counts).filter(k => built.counts[k] < before.counts[k]);
+  if (before?.complete || smaller?.length) {
+    // Never replaced by less. The weeks are read again, in case they are what shrank.
+    await kv.delete(seasonPartsKey(season));
+    await wait({ complete: Boolean(before.complete), missing: before.missing, kept: smaller });
+    return { season, kept: 'the archive already stored', smaller };
+  }
+  await kv.put(seasonArchiveKey(season), JSON.stringify(built));
+  if (built.complete) {
+    await kv.put(seasonStatusKey(season), JSON.stringify({ complete: true, checkedAt: now }));
+    await kv.delete(seasonPartsKey(season));
+  } else {
+    // Only the weeks with something missing are read again.
+    const again = built.missing.some(m => m.week === null) ? null : new Set(built.missing.map(m => m.week));
+    for (const week of Object.keys(parts)) if (!again || again.has(Number(week))) delete parts[week];
+    await kv.put(seasonPartsKey(season), JSON.stringify(parts));
+    await wait({ complete: false, missing: built.missing });
+  }
+  return { season, complete: built.complete, counts: built.counts, missing: built.missing.length };
+}
+
+/** GET /season?season=YYYY - the archive as stored, `complete` or not; 404 until there is one. */
+async function handleSeason(request, url, env) {
+  if (request.method !== 'GET') return jsonResponse({ error: 'Method not allowed' }, 405);
+  const season = url.searchParams.get('season') || '';
+  if (!/^\d{4}$/.test(season)) return jsonResponse({ error: 'Give season=YYYY' }, 400);
+  if (!env.NOTIFY_STATE) return jsonResponse({ error: 'Not configured' }, 500);
+  const stored = await env.NOTIFY_STATE.get(seasonArchiveKey(season));
+  if (!stored) {
+    const status = JSON.parse(await env.NOTIFY_STATE.get(seasonStatusKey(season)) || 'null');
+    return jsonResponse({ error: `${season} is not archived`, status }, 404);
+  }
+  return new Response(stored, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${JSON.parse(stored).complete ? 86400 : 300}`,
+      ...CORS_HEADERS,
+    },
+  });
 }
 
 const PREVIEWS = ['blazin_results', 'pick_reminders'];
