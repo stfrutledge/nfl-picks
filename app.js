@@ -3311,6 +3311,7 @@ function init() {
 
     // Its own worker reads, nothing from the sheet: puts the tab up when a week is open.
     startGuessTheLines();
+    startBracket();
 }
 
 /**
@@ -5935,6 +5936,7 @@ function setupPickerButtons() {
         renderSuperBowlSummary();
         syncPickerDropdowns();
         loadGuessTheLines();
+        bracketPickerChanged();
     });
 }
 
@@ -6320,6 +6322,7 @@ async function setActiveCategory(category) {
     const historySection = document.getElementById('history-section');
     const liveSection = document.getElementById('live-section');
     const guessSection = document.getElementById('guess-section');
+    const bracketSection = document.getElementById('bracket-section');
     const playoffStandingsSection = document.getElementById('playoff-standings-section');
     const playoffComparisonSection = document.getElementById('playoff-comparison-section');
     const tabLoading = document.getElementById('tab-loading');
@@ -6334,6 +6337,7 @@ async function setActiveCategory(category) {
     historySection?.classList.add('hidden');
     liveSection?.classList.add('hidden');
     guessSection?.classList.add('hidden');
+    bracketSection?.classList.add('hidden');
     playoffStandingsSection?.classList.add('hidden');
     playoffComparisonSection?.classList.add('hidden');
     tabLoading?.classList.add('hidden');
@@ -6343,9 +6347,10 @@ async function setActiveCategory(category) {
         destroyAllCharts();
     }
 
-    // Live scores drive both the pick cards and the Live tab, so the refresh
-    // stops only when neither is on screen.
-    if (category !== 'make-picks' && category !== 'live') {
+    // Live scores drive the pick cards, the Live tab and, for a viewer with a
+    // stream delay, which results the bracket may show, so the refresh stops
+    // only when none of them is on screen.
+    if (category !== 'make-picks' && category !== 'live' && category !== 'bracket') {
         stopLiveScoresRefresh();
     }
 
@@ -6362,6 +6367,11 @@ async function setActiveCategory(category) {
     } else if (category === 'guess') {
         guessSection?.classList.remove('hidden');
         renderGuessTab();
+    } else if (category === 'bracket') {
+        bracketSection?.classList.remove('hidden');
+        renderBracket();
+        loadBracket();
+        startLiveScoresRefresh();
     } else if (category === 'standings') {
         standingsSubtabs?.classList.remove('hidden');
         // Use the default subcategory (playoffs after Wild Card week is complete)
@@ -7210,6 +7220,7 @@ function renderActiveTab() {
     if (currentCategory === 'standings') renderDashboard();
     if (currentCategory === 'live') renderLiveTab();
     if (currentCategory === 'history') refreshLiveHistoryView();
+    if (currentCategory === 'bracket') renderBracket();
 }
 
 /** Guards refreshLiveHistoryView() against overlapping rebuilds. */

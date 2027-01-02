@@ -775,3 +775,18 @@ Solo is scored in points off, `|guess - line|`, lower is better. Every spread is
 - **Not a vault.** Next week's lines are readable from `/lines` and the sheet; it is an honour-system game.
 
 `node test-guess-lines.js` covers the close, both modes of the endpoint and the scoring.
+
+## Playoff bracket (January 2027)
+
+Its own **Bracket** tab (`bracket.js`, `#bracket-section`): each of the five picks the winner of every tie through to the Super Bowl. Separate from the weekly playoff picks and Standings > Playoffs. No Cowherd. `node test-bracket.js` covers all of it.
+
+- **The rules are `playBracket(seeds, picks)`**, in bracket.js and copied in the worker (keep them in step; the test runs both over 2,000 brackets). The 1 seed plays the lowest seed left, the better seed hosts, and a later pick whose team is no longer in its tie is dropped. **A picked team moves on at once** (the owner's ask), fading between the divisional ties as more are picked; an open tie is taken to go to the favourite only to decide where the picked teams sit.
+- **Scoring (1 / 2 / 4 / 8) is by team and round, never matchup.** "Can reach" plays out every ending (`bracketBestPossible`), since two picked teams may now have to meet. Tie-breaker: points off the winner's score plus the loser's, then shared.
+- **Seeds** are ESPN's standings, a projection all season. `bracketSeeds` (worker) calls them final when all 32 teams have played 17 and seven a conference are marked in, or when ESPN's six wild card games have their teams; a wild card draw that disagrees is never final. From week 18 Stephen sees the tab early, with the projections, and can confirm or correct the seeds by hand until the lock. That is the fallback if ESPN is late.
+- **The lock is the worker's**: the first wild card kickoff (1:00 PM ET that day while ESPN has no time), stored, and never reopened once passed.
+- **KV**: `bracket:<season>` (seeds, lock, games) and `bracket:<season>:<picker>`. ESPN is read at most once a minute for everybody, and only **final** scores are stored: live ones would use up the 1,000 writes a day.
+- **Everyone's bracket is visible from the start** (the owner: there are no logins, so hiding them means nothing), but only the site's own picker can be edited.
+- **The layout is the owner's Google Sheet's**: rounds left to right, AFC over NFC, conference logos on the left, the Super Bowl at the far right. A two-sided one was mocked up and turned down. No progress counts or "done" labels (the owner's ask); one line says when it locks.
+- **Each season**: add the new Super Bowl logo to `bracket-assets/` and `BRACKET_SUPER_BOWL_LOGOS`; without one the heading shows alone.
+- **Localhost never reaches real brackets**: `scripts/serve.js` answers `/bracket` with the worker's code over a store in memory. `?demo=bracket`, `bracket-live` and `bracket-done` are made-up stages.
+- No notifications for it (see the Android section).

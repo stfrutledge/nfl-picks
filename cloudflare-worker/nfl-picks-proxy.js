@@ -6,6 +6,7 @@
  * - /sheets - Proxy Google Sheets CSV exports
  * - /sync - Proxy Google Apps Script for picks backup
  * - /espn - ESPN's NFL scoreboard, cached, with CORS (browsers stopped getting it)
+ * - /bracket - the playoff bracket: seeds, lock, results and every player's picks
  * - /notify - Push a message to every phone with the Android app (admin only)
  * - /season - a finished season's archive, once the cron has made it
  * - scheduled (cron, every 15 min) - automatic Blazin' 5 results and pick reminders,
@@ -177,6 +178,8 @@ export default {
         return await handleLines(request, url, env);
       } else if (path === '/guesses') {
         return await handleGuesses(request, url, env);
+      } else if (path === '/bracket') {
+        return await handleBracket(request, url, env);
       } else if (path === '/picked-at') {
         return await handlePickedAt(request, url, env);
       } else if (path === '/espn-summary') {
@@ -2261,6 +2264,275 @@ async function handleGuesses(request, url, env, now = Date.now()) {
   if (Object.keys(byWeek).length === 0) delete weeks[week];
   await env.NOTIFY_STATE.put(key, JSON.stringify(weeks));
   return new Response(JSON.stringify({ ok: true, week, game, row }), { headers: noStore });
+}
+
+// ---------------------------------------------------------------------------
+// /bracket - the playoff bracket: every player picks the winner of every tie
+// through to the Super Bowl, with its final score as the tie-breaker. The
+// site's half, and the rules in full, are in bracket.js.
+//
+// - **Seeds** come from ESPN's standings, which carry a seed for every team all
+//   season - a projection until the regular season is over (bracketSeeds says
+//   when it is). The admin can enter or correct them until the lock.
+// - **The lock** is the first wild card kickoff, kept here: a bracket is
+//   refused from that moment whatever the page thinks the time is.
+// - **Results** are read off the playoff scoreboards, a round at a time.
+//
+// KV: bracket:<season> = the seeds, lock and games; bracket:<season>:<picker>
+// = { picks: { slot: team }, score: { afc, nfc }, at }. A bracket is written
+// whole and has a key of its own, so two players cannot undo each other.
+// ---------------------------------------------------------------------------
+
+const ESPN_STANDINGS = 'https://site.api.espn.com/apis/v2/sports/football/nfl/standings';
+const ESPN_STANDINGS_FALLBACK = 'https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings';
+const BRACKET_CONFS = ['afc', 'nfc'];
+const BRACKET_TEAMS = {
+  afc: ['Bengals', 'Bills', 'Broncos', 'Browns', 'Chargers', 'Chiefs', 'Colts', 'Dolphins', 'Jaguars', 'Jets', 'Patriots', 'Raiders', 'Ravens', 'Steelers', 'Texans', 'Titans'],
+  nfc: ['49ers', 'Bears', 'Buccaneers', 'Cardinals', 'Commanders', 'Cowboys', 'Eagles', 'Falcons', 'Giants', 'Lions', 'Packers', 'Panthers', 'Rams', 'Saints', 'Seahawks', 'Vikings'],
+};
+const BRACKET_ROUNDS = ['wc', 'div', 'conf', 'sb'];
+const BRACKET_ROUND_GAMES = { wc: 6, div: 4, conf: 2, sb: 1 };
+const BRACKET_STATE_SECONDS = 60;   // how long one reading of ESPN serves everybody
+
+function bracketKey(season, picker) {
+  return picker ? `bracket:${season}:${picker}` : `bracket:${season}`;
+}
+
+/**
+ * Plays a bracket forward from the seeds ({ afc: [1 seed, ...], nfc }) through
+ * one set of picks: { ties: { slot: { home, away } }, picks }, each side a
+ * { name, seed, conf } or null while it is not known. Later ties come from the
+ * earlier picks, the better seed at home, and a pick whose team is not in its
+ * tie is dropped.
+ *
+ * A picked team moves on at once. Until a whole round is picked, a tie still
+ * open is taken to go to the favourite, which decides only where the picked
+ * teams sit. bracket.js has the same function: keep them in step.
+ */
+function playBracket(seeds, picks) {
+  const ties = {}, kept = {};
+  const take = (slot, a, b, ranked = true) => {
+    const [home, away] = !ranked || a.team.seed < b.team.seed ? [a, b] : [b, a];
+    ties[slot] = { home: home.known ? home.team : null, away: away.known ? away.team : null };
+    const won = [home, away].find(x => x.known && x.team.name === picks[slot]);
+    if (won) kept[slot] = won.team.name;
+    return won || { team: home.team, known: false };
+  };
+  const [afc, nfc] = ['afc', 'nfc'].map(conf => {
+    const seed = n => ({ team: { name: seeds[conf][n - 1], seed: n, conf }, known: true });
+    const [best, middle, lowest] = [[2, 7], [3, 6], [4, 5]]
+      .map(([h, a]) => take(`${conf}-wc-${h}`, seed(h), seed(a)))
+      .sort((x, y) => x.team.seed - y.team.seed);
+    const first = take(`${conf}-div-1`, seed(1), lowest);
+    return take(`${conf}-conf`, first, take(`${conf}-div-2`, best, middle));
+  });
+  take('sb', nfc, afc, false);
+  return { ties, picks: kept };
+}
+
+/** A list of seeds as the bracket needs it: seven different teams of each conference. */
+function validBracketSeeds(seeds) {
+  return BRACKET_CONFS.every(conf => Array.isArray(seeds?.[conf]) && seeds[conf].length === 7
+    && new Set(seeds[conf]).size === 7 && seeds[conf].every(t => BRACKET_TEAMS[conf].includes(t)));
+}
+
+/**
+ * The seeds off ESPN's standings, and whether they are final.
+ *
+ * Final when every team has played its 17 games, and the seven it seeds first
+ * in each conference are marked as in (clincher "*", "z", "y" or "x") and no
+ * other is. Or when ESPN's wild card games have their teams and those are
+ * exactly 2 v 7, 3 v 6 and 4 v 5: that also covers a season with a game
+ * cancelled, as in 2022, where the 17 never comes. Wild card games that
+ * disagree with the seeds are never final, whatever the standings say.
+ */
+function bracketSeeds(standings, wildCard = []) {
+  const seeds = {};
+  let settled = true;
+  for (const conf of BRACKET_CONFS) {
+    const entries = (standings?.children || []).find(c => c.abbreviation?.toLowerCase() === conf
+      || new RegExp(conf === 'afc' ? 'american' : 'national', 'i').test(c.name || ''))?.standings?.entries || [];
+    const teams = entries.map(e => {
+      const stat = name => e.stats?.find(s => s.name === name);
+      return {
+        name: teamNickname(e.team?.displayName),
+        seed: Number(stat('playoffSeed')?.value ?? stat('playoffSeed')?.displayValue),
+        played: ['wins', 'losses', 'ties'].reduce((n, k) => n + (Number(stat(k)?.value ?? stat(k)?.displayValue) || 0), 0),
+        through: /^[*xyz]$/i.test(stat('clincher')?.displayValue || ''),
+      };
+    }).sort((a, b) => a.seed - b.seed);
+    seeds[conf] = teams.slice(0, 7).map(t => t.name);
+    settled = settled && teams.length === 16 && teams.every((t, i) => t.seed === i + 1 && t.played >= 17 && t.through === i < 7);
+  }
+  if (!validBracketSeeds(seeds)) return { seeds: null, final: false };
+  const drawn = wildCard.filter(g => BRACKET_CONFS.some(c => BRACKET_TEAMS[c].includes(g.home)));
+  const expected = BRACKET_CONFS.flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) => `${seeds[c][a - 1]}@${seeds[c][h - 1]}`));
+  const agree = drawn.every(g => expected.includes(`${g.away}@${g.home}`));
+  return { seeds, final: agree && (settled || drawn.length === 6) };
+}
+
+/**
+ * One playoff round's games off its scoreboard. `timed` is false while ESPN has
+ * the day but no kickoff time. Scores are kept once final only: a live one
+ * would rewrite the stored state every minute, and KV allows 1,000 writes a day.
+ */
+function bracketGames(data) {
+  return (data?.events || []).map(event => {
+    const comp = event.competitions?.[0] || {};
+    const side = homeAway => comp.competitors?.find(c => c.homeAway === homeAway) || {};
+    const status = event.status?.type || {};
+    const final = Boolean(status.completed) && status.name !== 'STATUS_CANCELED';
+    return {
+      id: String(event.id), away: teamNickname(side('away').team?.displayName), home: teamNickname(side('home').team?.displayName),
+      kickoff: Date.parse(event.date), timed: comp.timeValid !== false,
+      state: status.state || 'pre', final,
+      awayScore: final ? Number(side('away').score) || 0 : 0, homeScore: final ? Number(side('home').score) || 0 : 0,
+    };
+  });
+}
+
+/**
+ * When brackets lock: the first wild card kickoff. A day ESPN has given no
+ * time yet is stamped midnight ET; that counts as 1:00 PM, earlier than any
+ * playoff game has started, and `exact` is false. With nothing from ESPN at
+ * all it is 1:00 PM on the round's Saturday, counted from Labor Day as the
+ * site counts its weeks.
+ */
+const BRACKET_EARLIEST_MS = 13 * 60 * 60 * 1000;
+function bracketLock(season, games = []) {
+  const times = games.filter(g => Number.isFinite(g.kickoff))
+    .map(g => ({ at: g.timed ? g.kickoff : g.kickoff + BRACKET_EARLIEST_MS, exact: g.timed })).sort((a, b) => a.at - b.at);
+  if (times.length > 0) return times[0];
+  const september = new Date(Date.UTC(season, 8, 1)).getUTCDay();
+  const laborDay = 1 + (8 - september) % 7;
+  return { at: Date.UTC(season, 8, laborDay + 1 + 18 * 7 + 4, 18), exact: false };
+}
+
+async function fetchBracketStandings(season) {
+  let response;
+  for (const base of [ESPN_STANDINGS, ESPN_STANDINGS_FALLBACK]) {
+    response = await fetch(`${base}?season=${season}`, { headers: ESPN_HEADERS });
+    if (response.ok) return response.json();
+  }
+  throw new Error(`ESPN standings answered ${response.status}`);
+}
+
+async function fetchBracketRound(season, round, week) {
+  const response = await fetchEspn(`?dates=${season}&seasontype=3&week=${week}`);
+  if (!response.ok) throw new Error(`ESPN answered ${response.status}`);
+  const data = await response.json();
+  if (round === 'sb' && superBowlEspnWeek(data) !== week) return fetchBracketRound(season, round, superBowlEspnWeek(data));
+  return bracketGames(data);
+}
+
+/** Every game of a round in and final. */
+function bracketRoundOver(games, round) {
+  return (games?.[round] || []).filter(g => g.final).length === BRACKET_ROUND_GAMES[round];
+}
+
+/**
+ * The stored state brought up to date with ESPN: the seeds until the lock, the
+ * kickoff, and the results of the first round not over yet (and the next, when
+ * that one has just finished). Anything ESPN refuses is left as it was.
+ */
+async function readBracketState(env, season, now) {
+  const stored = JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season)) || '{}');
+  const state = { ...stored, games: { ...stored.games } };
+  const week = { wc: 1, div: 2, conf: 3, sb: USUAL_SUPER_BOWL_WEEK };
+  try {
+    for (const round of BRACKET_ROUNDS) {
+      if (bracketRoundOver(state.games, round)) continue;
+      const games = await fetchBracketRound(season, round, week[round]);
+      if (games.length > 0) state.games[round] = games;
+      if (!bracketRoundOver(state.games, round)) break;
+    }
+  } catch (error) { console.warn('[bracket] games:', error.message); }
+
+  // A lock that has passed stays where it was, whatever ESPN says later.
+  if (!(stored.lock && now >= stored.lock.at)) state.lock = bracketLock(season, state.games.wc);
+  if (now < state.lock.at && state.source !== 'manual' || !state.seeds) {
+    try {
+      const read = bracketSeeds(await fetchBracketStandings(season), state.games.wc);
+      if (read.seeds) state.projected = read.seeds;
+      if (read.final) Object.assign(state, { seeds: read.seeds, source: 'espn' });
+    } catch (error) { console.warn('[bracket] standings:', error.message); }
+  }
+  if (JSON.stringify(state) !== JSON.stringify(stored)) {
+    await env.NOTIFY_STATE.put(bracketKey(season), JSON.stringify(state));
+  }
+  return state;
+}
+
+/** readBracketState, at most once a minute for everybody together. */
+async function bracketState(env, season, now, { fresh = false } = {}) {
+  const cache = typeof caches === 'undefined' ? null : caches.default;
+  const key = new Request(`${SPLITS_ORIGIN}/bracket-state?season=${season}`);
+  const held = !fresh && await cache?.match(key);
+  if (held) return held.json();
+  const state = await readBracketState(env, season, now);
+  await cache?.put(key, new Response(JSON.stringify(state), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BRACKET_STATE_SECONDS}` } }));
+  return state;
+}
+
+/** Locked: the time has come, or a wild card game is under way early. */
+function bracketLocked(state, now) {
+  return now >= state.lock.at || (state.games?.wc || []).some(g => g.state !== 'pre');
+}
+
+/** A tie-breaker as stored: whole scores from 0 to 99, a side left out while blank. */
+function bracketScore(score) {
+  return Object.fromEntries(BRACKET_CONFS.map(c => [c, score?.[c]])
+    .filter(([, n]) => Number.isInteger(n) && n >= 0 && n <= 99));
+}
+
+/**
+ * GET /bracket?season=YYYY - seeds, lock, games and every player's bracket.
+ * POST /bracket { season, picker, picks, score } - one player's whole bracket.
+ * POST /bracket { season, picker: admin, seeds } - the seeds by hand; null
+ *   goes back to ESPN's.
+ */
+async function handleBracket(request, url, env, now = Date.now(), readState = bracketState) {
+  if (!env.NOTIFY_STATE) return jsonResponse({ error: 'Not configured' }, 500);
+  const reply = (data, status = 200) => new Response(JSON.stringify(data), {
+    status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS_HEADERS } });
+  const validSeason = season => Number.isInteger(season) && season >= 2026 && season < 2100;
+  const all = async (season, state) => {
+    const entries = await Promise.all(NFL_PICKERS.map(async p =>
+      [p, JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season, p)) || 'null')]));
+    return { season, seeds: state.seeds || null, source: state.source || null, projected: state.projected || null,
+      lockAt: state.lock.at, lockExact: state.lock.exact, locked: bracketLocked(state, now), games: state.games || {},
+      brackets: Object.fromEntries(entries.filter(([, b]) => b)) };
+  };
+
+  if (request.method === 'GET') {
+    const season = Number(url.searchParams.get('season'));
+    if (!validSeason(season)) return reply({ error: 'Give season=YYYY' }, 400);
+    return reply(await all(season, await readState(env, season, now)));
+  }
+  if (request.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
+
+  let body;
+  try { body = await request.json(); } catch { return reply({ error: 'Bad JSON' }, 400); }
+  const { season, picker } = body || {};
+  if (!validSeason(season) || !NFL_PICKERS.includes(picker)) return reply({ error: 'Give season and picker' }, 400);
+  const state = await readState(env, season, now);
+  if (bracketLocked(state, now)) return reply({ error: 'Brackets are locked' }, 409);
+
+  if ('seeds' in body) {
+    if (picker !== ADMIN_PICKER) return reply({ error: 'Only the admin sets the seeds' }, 403);
+    if (body.seeds !== null && !validBracketSeeds(body.seeds)) return reply({ error: 'Seven different teams from each conference' }, 400);
+    const stored = JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season)) || '{}');
+    const { seeds, source, ...rest } = stored;
+    const seedsByHand = body.seeds && { seeds: { afc: body.seeds.afc, nfc: body.seeds.nfc }, source: 'manual' };
+    await env.NOTIFY_STATE.put(bracketKey(season), JSON.stringify({ ...rest, ...seedsByHand }));
+    return reply(await all(season, await readState(env, season, now, { fresh: true })));
+  }
+
+  if (!state.seeds) return reply({ error: 'The seeds are not confirmed yet' }, 409);
+  const entry = { picks: playBracket(state.seeds, body.picks || {}).picks, score: bracketScore(body.score), at: now };
+  await env.NOTIFY_STATE.put(bracketKey(season, picker), JSON.stringify(entry));
+  return reply({ ok: true, entry });
 }
 
 // ---------------------------------------------------------------------------

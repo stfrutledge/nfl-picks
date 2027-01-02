@@ -2833,14 +2833,21 @@ footer a:hover {
         white-space: nowrap;
     }
 
-    /* Five tabs (Guess Lines up as well) do not fit in equal shares: each
+    /* Five tabs (Guess Lines or Bracket up as well) do not fit in equal shares: each
        takes a share that suits its label instead, so "Guess Lines" is not
        cut off at the edge. */
-    .category-tabs:has(#guess-tab:not([style*="none"])) .tab {
+    .category-tabs:has(#guess-tab:not([style*="none"])) .tab,
+    .category-tabs:has(#bracket-tab:not([style*="none"])) .tab {
         flex: 1 1 auto;
         padding-left: 2px;
         padding-right: 2px;
         letter-spacing: 0.02em;
+    }
+
+    /* All six: the labels run together at that size on a 360px phone. */
+    .category-tabs:has(#guess-tab:not([style*="none"])):has(#bracket-tab:not([style*="none"])) .tab {
+        font-size: 0.63rem;
+        letter-spacing: 0;
     }
 
     .leaderboard {
@@ -11447,4 +11454,434 @@ body.live-provisional #as-is-group-table {
     .guess-banner .page-pill select {
         color: #fff;
     }
+}
+
+/* ===== PLAYOFF BRACKET (January 2027) =====
+   Laid out as the owner's own sheet was: rounds left to right, AFC over NFC,
+   the Super Bowl at the far right. Up to 960px each conference is a block of
+   three columns with the Super Bowl last, and teams are abbreviations. */
+#bracket-body {
+    padding: 12px 40px 40px;
+}
+
+.bk-line {
+    margin: 0 0 26px;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.bk-sheet {
+    display: grid;
+    grid-template-columns: 112px repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+    column-gap: 28px;
+}
+
+.bk-conf,
+.bk-super {
+    display: contents;
+}
+
+.bk-conf-name {
+    grid-column: 1;
+    align-self: center;
+    justify-self: center;
+    margin: 0;
+}
+
+.bk-conf-name img {
+    display: block;
+    width: 104px;
+    height: 104px;
+    object-fit: contain;
+}
+
+/* The logo says it; the name is for a screen reader. */
+.bk-conf-name span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.bk-round {
+    grid-row: 1;
+    margin: 0 0 18px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border-color);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bk-round small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-light);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.bk-r-wc { grid-column: 2; }
+.bk-r-div { grid-column: 3; }
+.bk-r-conf { grid-column: 4; }
+
+.bk-round.bk-r-sb {
+    grid-column: 5;
+    border-color: var(--accent-green);
+    text-align: center;
+}
+
+.bk-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 20px;
+}
+
+.bk-afc .bk-conf-name,
+.bk-afc .bk-col { grid-row: 2; }
+
+.bk-nfc .bk-conf-name,
+.bk-nfc .bk-col { grid-row: 4; }
+
+/* The line between the conferences. */
+.bk-sheet::before {
+    content: "";
+    grid-row: 3;
+    grid-column: 1 / 5;
+    margin: 30px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.bk-sb-body {
+    grid-row: 2 / 5;
+    grid-column: 5;
+    align-self: center;
+}
+
+.bk-at {
+    display: block;
+    min-height: 1.3em;
+    margin: 0 0 4px 2px;
+    color: var(--text-light);
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.bk-tie {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.bk-team {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.22s, color 0.22s;
+}
+
+.bk-tie > * + * {
+    border-top: 1px solid var(--border-color);
+}
+
+.bk-team:disabled {
+    cursor: default;
+}
+
+.bk-team:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    .bk-team:not(:disabled):not(.on):hover {
+        background: var(--bg-hover);
+    }
+}
+
+.bk-in {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.bk-seed {
+    flex: none;
+    width: 0.9em;
+    color: var(--text-light);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.bk-logo {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+}
+
+.bk-dark,
+[data-theme="dark"] .bk-light { display: none; }
+[data-theme="dark"] .bk-dark { display: block; }
+
+.bk-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bk-short { display: none; }
+
+.bk-mark {
+    flex: none;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.bk-team.on {
+    background: var(--nfl-blue);
+    color: #fff;
+}
+
+[data-theme="dark"] .bk-team.on { background: #1e4a8c; }
+.bk-team.on .bk-seed { color: #c7d3e3; }
+.bk-team.off { color: var(--text-light); }
+.bk-team.off .bk-logo,
+.bk-team.out .bk-logo { opacity: 0.5; }
+.bk-team.empty { background: var(--bg-secondary); }
+
+.bk-team.right { background: color-mix(in srgb, var(--accent-green) 15%, var(--bg-card)); }
+.bk-team.right .bk-mark { color: var(--accent-green); }
+.bk-team.wrong { background: color-mix(in srgb, var(--accent-red) 12%, var(--bg-card)); }
+.bk-team.wrong .bk-mark { color: var(--accent-red); }
+.bk-team.out { background: var(--bg-hover); color: var(--text-light); }
+.bk-team.wrong .bk-name,
+.bk-team.out .bk-name { text-decoration: line-through; }
+
+/* A team arriving fades in as the one it replaces fades out. */
+.bk-gone { pointer-events: none; animation: bk-gone 0.22s ease-out forwards; }
+.bk-come { animation: bk-come 0.3s ease-out 0.12s backwards; }
+@keyframes bk-gone { to { opacity: 0; } }
+@keyframes bk-come { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-gone { display: none; }
+    .bk-come { animation: none; }
+    .bk-team { transition: none; }
+}
+
+.bk-sb-logo {
+    display: block;
+    height: 160px;
+    max-width: 100%;
+    margin: 0 auto 16px;
+}
+
+.bk-sb-row { position: relative; }
+.bk-sb-row .bk-team { height: 56px; }
+.bk-sb-row .bk-in { padding-right: 68px; font-size: 0.95rem; }
+.bk-sb-row .bk-logo { width: 32px; height: 32px; }
+
+.bk-score {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 54px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 1.1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 36px;
+    text-align: center;
+}
+
+input.bk-score:focus { outline: 2px solid var(--accent-green); }
+span.bk-score { border-color: transparent; background: none; }
+.bk-team.on + span.bk-score { color: #fff; }
+
+.bk-note {
+    margin: 8px 0 0;
+    color: var(--text-light);
+    font-size: 0.74rem;
+    text-align: center;
+}
+
+.bk-note.warn { color: var(--accent-amber); font-weight: 600; }
+
+.bk-champion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 136px;
+    margin-top: 8px;
+}
+
+.bk-champion .bk-logo { width: 84px; height: 84px; }
+.bk-champion b { margin-top: 4px; font-size: 1.15rem; font-weight: 900; text-transform: uppercase; }
+.bk-champion span { color: var(--accent-green); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.bk-champion.gone .bk-logo { opacity: 0.4; }
+.bk-champion.gone b { color: var(--text-light); text-decoration: line-through; }
+.bk-champion.gone span { color: var(--accent-red); }
+
+.bk-table {
+    overflow: hidden;
+    margin-bottom: 30px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.bk-table table { width: 100%; border-collapse: collapse; }
+
+.bk-table th {
+    padding: 10px 14px;
+    background: var(--bg-secondary);
+    color: var(--text-light);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-align: right;
+    text-transform: uppercase;
+}
+
+.bk-table td {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.bk-table th:first-child,
+.bk-table th.bk-left,
+.bk-table td:first-child,
+.bk-table td:last-child { text-align: left; }
+.bk-table tbody tr { cursor: pointer; }
+.bk-table tr.shown td { background: var(--bg-hover); }
+.bk-table .bk-points { font-size: 1.1rem; font-weight: 900; }
+
+.bk-table button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.bk-pick { display: flex; align-items: center; gap: 7px; }
+.bk-pick.gone { color: var(--text-light); text-decoration: line-through; }
+.bk-pick.gone .bk-logo { opacity: 0.45; }
+
+.bk-admin { margin-top: 34px; font-size: 0.85rem; }
+.bk-admin summary { color: var(--text-secondary); cursor: pointer; }
+.bk-admin .bk-line { margin: 12px 0 18px; }
+.bk-seeds { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 28px; }
+.bk-seeds h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 800; }
+.bk-seeds label { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border-color); font-size: 0.9rem; font-weight: 700; }
+.bk-seeds label > span:first-child { width: 1em; color: var(--text-light); font-size: 0.75rem; }
+.bk-seed-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+/* One set of round headings over both conferences. */
+@media (min-width: 961px) {
+    .bk-nfc .bk-round { display: none; }
+}
+
+@media (min-width: 961px) and (max-width: 1100px) {
+    .bk-sheet { grid-template-columns: 84px repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr); column-gap: 18px; }
+    .bk-conf-name img { width: 80px; height: 80px; }
+    .bk-in { gap: 5px; padding: 0 7px; font-size: 0.8rem; }
+    .bk-logo { width: 21px; height: 21px; }
+}
+
+@media (max-width: 960px) {
+    #bracket-body { padding: 8px 16px 40px; }
+    .bk-line { margin-bottom: 20px; font-size: 0.8rem; }
+    .bk-sheet { display: block; }
+    .bk-sheet::before { content: none; }
+
+    .bk-sheet > .bk-conf {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 8px;
+        margin-bottom: 30px;
+    }
+
+    .bk-super { display: block; }
+
+    .bk-sheet .bk-conf-name {
+        display: flex;
+        grid-row: 1;
+        grid-column: 1 / -1;
+        align-items: center;
+        justify-self: start;
+        gap: 9px;
+        margin-bottom: 12px;
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .bk-conf-name img { width: 26px; height: 26px; }
+    .bk-conf-name span { position: static; width: auto; height: auto; clip-path: none; }
+    .bk-round { grid-row: 2; margin-bottom: 10px; font-size: 0.66rem; letter-spacing: 0; }
+    .bk-round.bk-r-sb { font-size: 0.8rem; }
+    .bk-sheet .bk-col { grid-row: 3; gap: 14px; }
+    .bk-r-wc { grid-column: 1; }
+    .bk-r-div { grid-column: 2; }
+    .bk-r-conf { grid-column: 3; }
+    .bk-full { display: none; }
+    .bk-short { display: inline; }
+    .bk-team { height: 42px; }
+    .bk-in { gap: 5px; padding: 0 7px; font-size: 0.84rem; }
+    .bk-logo { width: 22px; height: 22px; }
+    .bk-at { font-size: 0.68rem; }
+    .bk-sb-logo { height: 150px; margin-top: 4px; }
+    .bk-champion { height: auto; margin-top: 14px; }
+    .bk-champion:empty { display: none; }
+    .bk-table th,
+    .bk-table td { padding: 9px 8px; }
+    .bk-table .bk-logo { width: 20px; height: 20px; }
+    .bk-seeds { gap: 16px; }
+    /* 16px: an iPhone zooms the page into a smaller field. */
+    .bk-seeds select { max-width: 100%; font-size: 16px; }
+}
+
+/* The smallest phones: room for "BUF +2". A team already out is grey and
+   struck through, so the word can go. */
+@media (max-width: 400px) {
+    .bk-conf .bk-in { gap: 3px; padding: 0 5px; }
+    .bk-conf .bk-logo { width: 20px; height: 20px; }
+    .bk-conf .bk-team.out .bk-mark { display: none; }
 }
