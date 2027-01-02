@@ -2828,8 +2828,8 @@ footer a:hover {
     }
 
     /* On a phone the tabs are a bar along the bottom, an icon and a short
-       name each (January 2027, the owner's pick): in a row at the top, Live,
-       Guess Lines and Bracket together did not fit. They share the width
+       name each (January 2027, the owner's pick): in a row at the top they
+       did not all fit. They share the width
        equally; a hidden tab is display: none, so it takes no share. */
     .category-tabs {
         position: fixed;
@@ -2857,10 +2857,15 @@ footer a:hover {
         white-space: nowrap;
     }
 
-    .tab.active,
-    [data-theme="dark"] .tab.active {
+    .tab:is(.active, .active-within),
+    [data-theme="dark"] .tab:is(.active, .active-within) {
         color: var(--accent-green);
         font-weight: 700;
+    }
+
+    /* Reached from the Standings title (fillSeasonDropdowns). */
+    #history-tab {
+        display: none !important;
     }
 
     .tab svg {
@@ -11275,6 +11280,12 @@ body.live-provisional #as-is-group-table {
 
 .page-heading ~ .page-controls {
     order: 2;
+}
+
+@media (min-width: 769px) {
+    .page-pill.phone-only {
+        display: none;
+    }
 }
 
 /* A button on the page, as tall as the dropdowns beside it. */

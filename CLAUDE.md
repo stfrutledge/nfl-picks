@@ -23,6 +23,8 @@ The owner's complaint was that pages built at different times did not flow; the 
 
 A row along the top on a computer; **on a phone (up to 768px) a bar along the bottom**, an icon and a short name each, the owner's pick of three mockups (`mockups/phone-menu.html`): six tabs did not fit across the top. One set of buttons, so a new tab needs its `<svg>` too; words in `.tab-wide` ("Make", "Lines") show only on a computer. `--tabs-height` is the room left under the page and messages; what sticks under the tabs on a computer sticks to the top of the screen on a phone. The bar hides while the Android app's keyboard shrinks the page (a narrow **and** short page). No app update was needed: its page already ends above the phone's own buttons.
 
+**On a phone History has no button** (the owner's pick, B in `mockups/phone-menu-2.html`: six were too busy). The Standings and History titles are one dropdown there, This Season / Lifetime / past seasons (`fillSeasonDropdowns`; this season is left out of the past ones), and the Standings button stays lit on History (`.active-within`). It is a dropdown and not a switch because a page gets one switch. A computer keeps the History tab and its own list.
+
 ## Tests
 
 `node run-tests.js` runs every `test-*.js` file, each in its own process, and exits non-zero if any failed. `node run-tests.js live dates` runs only the files whose names contain those words.

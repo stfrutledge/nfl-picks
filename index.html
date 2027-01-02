@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=a0685003">
+    <link rel="stylesheet" href="styles.css?v=a8b9ae94">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -85,7 +85,14 @@
                  the weeks the table covers. On a phone the weeks sit on the
                  title's line and the record fills the one below. -->
             <section class="page-top hidden" id="standings-subtabs">
-                <h2 class="page-title" id="standings-title">Season Standings</h2>
+                <!-- On a phone History has no button of its own: the title is a
+                     dropdown to it (fillSeasonDropdowns). -->
+                <div class="page-heading">
+                    <h2 class="page-title" id="standings-title">Season Standings</h2>
+                    <div class="page-pill phone-only">
+                        <span class="plain-select"><select id="standings-season-dropdown" aria-label="Season"></select></span>
+                    </div>
+                </div>
                 <div class="subtab-track" role="group" aria-label="Record">
                     <button class="subtab active" data-subcategory="blazin">Blazin' 5</button>
                     <button class="subtab" data-subcategory="line">Line Picks</button>
@@ -1028,7 +1035,7 @@
     <script src="charts.js?v=900b63f2"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=6a5a86f6"></script>
+    <script src="app.js?v=171acb80"></script>
     <script src="bracket-seeds.js?v=4e903452"></script>
     <script src="bracket.js?v=cd70d1b0"></script>
 </body>

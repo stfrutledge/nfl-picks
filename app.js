@@ -3542,6 +3542,34 @@ function setupWeekButtons() {
     });
 }
 
+/** Up to here the tabs are the bar along the bottom (styles.css). */
+const PHONE_MENU = '(max-width: 768px)';
+
+/**
+ * The seasons to choose from. On a phone History is part of Standings (the
+ * owner's ask, January 2027: six buttons were too many), so the titles of both
+ * pages are one dropdown: this season, then Lifetime and the seasons before.
+ * On a computer History has its tab, and its own list with this season in it.
+ */
+function fillSeasonDropdowns() {
+    const history = document.getElementById('history-season-dropdown');
+    const standings = document.getElementById('standings-season-dropdown');
+    if (!history || AVAILABLE_SEASONS.length === 0) return;
+    const phone = !!window.matchMedia?.(PHONE_MENU).matches;
+    const chosen = history.value || 'lifetime';
+    const seasons = AVAILABLE_SEASONS.filter(season => !phone || Number(season) !== CURRENT_SEASON);
+    const html = (phone ? '<option value="standings">This Season</option>' : '')
+        + '<option value="lifetime">Lifetime</option>'
+        + seasons.map(season => `<option value="${season}">${season}</option>`).join('');
+    history.innerHTML = html;
+    if (standings) standings.innerHTML = html;
+
+    const kept = chosen === 'lifetime' || seasons.some(season => String(season) === chosen);
+    history.value = kept ? chosen : 'lifetime';
+    // Turned to a phone's width while on this season's History.
+    if (!kept && currentCategory === 'history') setActiveCategory('standings');
+}
+
 /**
  * Setup season dropdown
  */
@@ -3564,16 +3592,27 @@ function setupSeasonDropdown() {
     // Setup history section dropdowns
     const historySeasonDropdown = document.getElementById('history-season-dropdown');
     if (historySeasonDropdown && hasHistoricalSeasons) {
-        // "Lifetime" first and selected by default, then every season, newest
-        // first. History opens on the all-time view.
-        let optionsHtml = '<option value="lifetime" selected>Lifetime</option>';
-        AVAILABLE_SEASONS.forEach(season => {
-            optionsHtml += `<option value="${season}">${season}</option>`;
+        // "Lifetime" is selected by default: History opens on the all-time view.
+        fillSeasonDropdowns();
+        window.matchMedia?.(PHONE_MENU).addEventListener?.('change', fillSeasonDropdowns);
+        let shown = 'lifetime';
+
+        document.getElementById('standings-season-dropdown')?.addEventListener('change', (e) => {
+            shown = historySeasonDropdown.value = e.target.value;
+            e.target.value = 'standings';
+            tabChosenByReader = true;
+            setActiveCategory('history');
         });
-        historySeasonDropdown.innerHTML = optionsHtml;
 
         historySeasonDropdown.addEventListener('change', async (e) => {
             const value = e.target.value;
+            if (value === 'standings') {
+                e.target.value = shown;
+                tabChosenByReader = true;
+                setActiveCategory('standings');
+                return;
+            }
+            shown = value;
             if (value === 'lifetime') {
                 await loadLifetimeHistory();
             } else {
@@ -6313,6 +6352,8 @@ async function setActiveCategory(category) {
     // Update tabs
     tabs.forEach(tab => {
         tab.classList.toggle('active', tab.dataset.category === category);
+        // On a phone History is inside Standings, so that is the button lit.
+        tab.classList.toggle('active-within', tab.dataset.category === 'standings' && category === 'history');
     });
 
     // Get all content sections
