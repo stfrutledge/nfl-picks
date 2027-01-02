@@ -189,6 +189,10 @@ const BRACKET_LAST_GAMES_WEEK = 18;
 const BRACKET_SAVE_DELAY_MS = 1200;         // a quick run of taps is one save
 const BRACKET_RETRY_MS = 15 * 1000;
 const BRACKET_REFRESH_MS = 2 * 60 * 1000;
+// Off at the owner's request (2 January 2027): the tab is hidden and nothing is
+// fetched for it. The local ?demo= brackets still open.
+const BRACKET_TAB_ENABLED = false;
+
 // Made-up brackets on the local server only: ?demo=bracket, bracket-live, bracket-done.
 const BRACKET_DEMO = IS_LOCALHOST && /^bracket/.test(new URLSearchParams(location.search || '').get('demo') || '')
     ? new URLSearchParams(location.search).get('demo') : '';
@@ -313,6 +317,7 @@ async function loadBracket() {
 }
 
 function startBracket() {
+    if (!BRACKET_TAB_ENABLED && !BRACKET_DEMO) return;
     setupBracket();
     loadBracket();
     if (bracketRefreshTimer) return;

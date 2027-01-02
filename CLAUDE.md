@@ -782,6 +782,8 @@ Solo is scored in points off, `|guess - line|`, lower is better. Every spread is
 
 ## Playoff bracket (January 2027)
 
+**Hidden since 2 January 2027, the owner's ask** ("for now"): `BRACKET_TAB_ENABLED` in bracket.js is `false`, so there is no tab and nothing is fetched. `true` brings it back, with a change log entry; the worker already has its half. `?demo=bracket` still opens it locally.
+
 Its own **Bracket** tab (`bracket.js`, `#bracket-section`): each of the five picks the winner of every tie through to the Super Bowl. Separate from the weekly playoff picks and Standings > Playoffs. No Cowherd. `node test-bracket.js` covers all of it.
 
 - **The rules are `playBracket(seeds, picks)`**, in bracket.js and copied in the worker (keep them in step; the test runs both over 2,000 brackets). The 1 seed plays the lowest seed left, the better seed hosts, and a later pick whose team is no longer in its tie is dropped. **A picked team moves on at once** (the owner's ask), fading between the divisional ties as more are picked; an open tie is taken to go to the favourite only to decide where the picked teams sit.
