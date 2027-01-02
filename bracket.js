@@ -184,7 +184,8 @@ function bracketTable(seeds, brackets, games, pickers) {
 // The page
 // ---------------------------------------------------------------------------
 
-const BRACKET_FIRST_WEEK = 18;              // nothing is asked of the worker before the last week
+const BRACKET_FIRST_WEEK = 17;              // the tab is up, as a projection, for the last two weeks
+const BRACKET_LAST_GAMES_WEEK = 18;
 const BRACKET_SAVE_DELAY_MS = 1200;         // a quick run of taps is one save
 const BRACKET_RETRY_MS = 15 * 1000;
 const BRACKET_REFRESH_MS = 2 * 60 * 1000;
@@ -228,23 +229,65 @@ function bracketPerson() {
     return bracketViewing || currentPicker;
 }
 
+/**
+ * The matchups are settled: week 18 is over and the worker has ESPN's seeds.
+ * Not before a viewer with a stream delay has seen its last game end.
+ */
+function bracketSettled() {
+    return !!bracketData?.seeds && !(NFL_GAMES_BY_WEEK[BRACKET_LAST_GAMES_WEEK] || []).some(streamHidesResult);
+}
+
+/**
+ * The seeds if the season ended now, games in progress as they stand (a level
+ * one is left out: 0-0 at kickoff is not half a win). Null while a past week's
+ * game or score is missing, when ESPN's own projection is used instead.
+ */
+function bracketSeedsAsTheyStand() {
+    const counted = [], now = Math.min(CURRENT_NFL_WEEK, BRACKET_LAST_GAMES_WEEK);
+    for (let week = 1; week <= now; week++) {
+        const games = NFL_GAMES_BY_WEEK[week] || [], results = NFL_RESULTS_BY_WEEK[week] || {};
+        if (games.length === 0) return null;
+        for (const game of games) {
+            const live = liveProvisionalResult(game);
+            const result = getGameResult(game, results) || (live && live.homeScore !== live.awayScore ? live : null);
+            if (result) counted.push({ home: game.home, away: game.away, homeScore: Number(result.homeScore), awayScore: Number(result.awayScore) });
+            else if (week < now) return null;
+        }
+    }
+    const order = seedsFromGames(counted);
+    return { afc: order.afc.slice(0, 7), nfc: order.nfc.slice(0, 7) };
+}
+
+/** The seeds to draw: the settled ones, else as they stand. */
+function bracketSeedsNow() {
+    return bracketSettled() ? bracketData.seeds : bracketSeedsAsTheyStand() || bracketData?.projected || null;
+}
+
 /** Only your own bracket can be changed: looking at somebody else's must not edit it. */
 function bracketEditable() {
-    return !!bracketData?.seeds && !!currentPicker && bracketPerson() === currentPicker && !bracketIsLocked();
+    return bracketSettled() && !!currentPicker && bracketPerson() === currentPicker && !bracketIsLocked();
 }
 
-/** The finished games, less any a viewer with a stream delay has not seen end yet. */
+/**
+ * The playoff games as this viewer has them: one the live scores have as over
+ * counts at once, before the worker has read it, and one a stream delay has
+ * not shown the end of does not count yet.
+ */
 function bracketVisibleGames() {
-    const games = bracketData?.games || {};
-    return Object.fromEntries(Object.entries(games).map(([round, list]) => [round, list.map(g =>
-        g.final && streamHidesResult({ ...g, espnId: g.id, kickoff: new Date(g.kickoff).toISOString() }) ? { ...g, final: false } : g)]));
+    const seen = g => {
+        const game = { ...g, espnId: g.id, kickoff: new Date(g.kickoff).toISOString() };
+        if (g.final) return streamHidesResult(game) ? { ...g, final: false } : g;
+        const live = liveEntryIn(liveScoresCache, game);
+        return live?.completed ? { ...g, final: true, homeScore: Number(live.homeScore), awayScore: Number(live.awayScore) } : g;
+    };
+    return Object.fromEntries(Object.entries(bracketData?.games || {}).map(([round, list]) => [round, list.map(seen)]));
 }
 
-/** Up once ESPN's seeds are final, until the new season. */
+/** Up from the last two weeks, as a projection, until the new season. */
 function updateBracketTabVisibility() {
     const tab = document.getElementById('bracket-tab');
     if (!tab) return;
-    const show = !!bracketData?.seeds;
+    const show = !!bracketData && !!bracketSeedsNow();
     tab.style.display = show ? '' : 'none';
     if (!show && currentCategory === 'bracket') setActiveCategory('make-picks');
 }
@@ -434,6 +477,7 @@ function bracketLockText() {
 }
 
 function bracketLineText() {
+    if (!bracketSettled()) return 'The playoffs if the season ended now, with games in progress as they stand. Picks open when week 18 ends.';
     if (!currentPicker && !bracketPerson()) return 'Choose your name on Make Picks to fill in your bracket.';
     if (bracketPerson() !== currentPicker) return `This is ${bracketPerson()}’s bracket, to look at only.`;
     return bracketLockText();
@@ -442,12 +486,16 @@ function bracketLineText() {
 /** Draws the tab. `fade`: after a pick, teams that moved fade across rather than jump. */
 function renderBracket({ fade = false } = {}) {
     const body = document.getElementById('bracket-body'), select = document.getElementById('bracket-picker');
-    if (!body || !select || !bracketData?.seeds) return;
-    const person = bracketPerson();
+    const seeds = bracketData && bracketSeedsNow();
+    if (!body || !select || !seeds) return;
+    // A projection is nobody's bracket, and its teams fade across as they move.
+    const settled = bracketSettled(), person = bracketPerson();
+    select.closest('.page-controls').classList.toggle('hidden', !settled);
+    fade = fade || !settled;
     select.innerHTML = `${person ? '' : '<option value="">Choose</option>'}${PICKERS.map(p => `<option${p === person ? ' selected' : ''}>${p}</option>`).join('')}`;
 
-    const locked = bracketIsLocked(), games = bracketVisibleGames(), entry = person ? bracketOf(person) : { picks: {}, score: {} };
-    const view = { ...playBracket(bracketData.seeds, entry.picks), score: entry.score || {}, results: bracketResults(games), editable: bracketEditable() };
+    const locked = settled && bracketIsLocked(), games = bracketVisibleGames(), entry = person && settled ? bracketOf(person) : { picks: {}, score: {} };
+    const view = { ...playBracket(seeds, entry.picks), score: entry.score || {}, results: bracketResults(games), editable: bracketEditable() };
     const html = `${locked ? bracketTableHtml(games) : `<p class="bk-line">${bracketLineText()}</p>`}
         <div class="bk-sheet">${BRACKET_CONFS.map(c => bracketConfHtml(view, c)).join('')}${bracketSuperBowlHtml(view)}</div>
         ${view.editable ? `<div class="picks-actions bk-actions"><button type="button" class="btn btn-secondary" id="bracket-clear" ${Object.keys(view.picks).length + Object.keys(view.score).length ? '' : 'disabled'}>Clear Bracket</button></div>` : ''}`;

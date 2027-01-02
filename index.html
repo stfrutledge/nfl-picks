@@ -76,7 +76,7 @@
                      night's, or always when the app's Settings says so.
                      See updateGuessTabVisibility(). -->
                 <button class="tab" data-category="guess" id="guess-tab" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>Guess<span class="tab-wide"> Lines</span></button>
-                <!-- Up once the playoff seeds are confirmed (updateBracketTabVisibility()). -->
+                <!-- Up for the last two weeks of the season and the playoffs (updateBracketTabVisibility()). -->
                 <button class="tab" data-category="bracket" id="bracket-tab" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6h5M4 19h6v-8M15 11h5"/></svg>Bracket</button>
             </section>
 
@@ -1029,6 +1029,7 @@
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
     <script src="app.js?v=6a5a86f6"></script>
-    <script src="bracket.js?v=6a1d2973"></script>
+    <script src="bracket-seeds.js?v=4e903452"></script>
+    <script src="bracket.js?v=53d5bc27"></script>
 </body>
 </html>

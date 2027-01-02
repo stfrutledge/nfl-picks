@@ -2340,9 +2340,10 @@ function validBracketSeeds(seeds) {
 /**
  * The seeds off ESPN's standings, and whether they are final.
  *
- * Final when every team has played its 17 games, and the seven it seeds first
- * in each conference are marked as in (clincher "*", "z", "y" or "x") and no
- * other is. Or when ESPN's wild card games have their teams and those are
+ * Final the moment every team has played its 17 games, unless a team in the
+ * first seven is still marked out (clincher "e"). ESPN's other marks are not
+ * waited for: they can come later, and the seeds are read until the lock, so a
+ * correction still gets through. Or when ESPN's wild card games have their teams and those are
  * exactly 2 v 7, 3 v 6 and 4 v 5: that also covers a season with a game
  * cancelled, as in 2022, where the 17 never comes. Wild card games that
  * disagree with the seeds are never final, whatever the standings say.
@@ -2359,11 +2360,11 @@ function bracketSeeds(standings, wildCard = []) {
         name: teamNickname(e.team?.displayName),
         seed: Number(stat('playoffSeed')?.value ?? stat('playoffSeed')?.displayValue),
         played: ['wins', 'losses', 'ties'].reduce((n, k) => n + (Number(stat(k)?.value ?? stat(k)?.displayValue) || 0), 0),
-        through: /^[*xyz]$/i.test(stat('clincher')?.displayValue || ''),
+        out: /^e$/i.test(stat('clincher')?.displayValue || ''),
       };
     }).sort((a, b) => a.seed - b.seed);
     seeds[conf] = teams.slice(0, 7).map(t => t.name);
-    settled = settled && teams.length === 16 && teams.every((t, i) => t.seed === i + 1 && t.played >= 17 && t.through === i < 7);
+    settled = settled && teams.length === 16 && teams.every((t, i) => t.seed === i + 1 && t.played >= 17 && !(i < 7 && t.out));
   }
   if (!validBracketSeeds(seeds)) return { seeds: null, final: false };
   const drawn = wildCard.filter(g => BRACKET_CONFS.some(c => BRACKET_TEAMS[c].includes(g.home)));
@@ -2455,6 +2456,7 @@ async function readBracketState(env, season, now) {
     try {
       const read = bracketSeeds(await fetchBracketStandings(season), state.games.wc);
       if (read.final) state.seeds = read.seeds;
+      if (read.seeds) state.projected = read.seeds;      // what the page shows until then
     } catch (error) { console.warn('[bracket] standings:', error.message); }
   }
   if (JSON.stringify(state) !== JSON.stringify(stored)) {
@@ -2498,7 +2500,7 @@ async function handleBracket(request, url, env, now = Date.now(), readState = br
   const all = async (season, state) => {
     const entries = await Promise.all(NFL_PICKERS.map(async p =>
       [p, JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season, p)) || 'null')]));
-    return { season, seeds: state.seeds || null,
+    return { season, seeds: state.seeds || null, projected: state.projected || null,
       lockAt: state.lock.at, lockExact: state.lock.exact, locked: bracketLocked(state, now), games: state.games || {},
       brackets: Object.fromEntries(entries.filter(([, b]) => b)) };
   };
