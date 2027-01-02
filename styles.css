@@ -11801,18 +11801,12 @@ span.bk-score { border-color: transparent; background: none; }
     cursor: pointer;
 }
 
+.bk-actions { margin: 34px 0 0; }
+.bk-actions .btn:disabled { opacity: 0.45; cursor: default; }
+
 .bk-pick { display: flex; align-items: center; gap: 7px; }
 .bk-pick.gone { color: var(--text-light); text-decoration: line-through; }
 .bk-pick.gone .bk-logo { opacity: 0.45; }
-
-.bk-admin { margin-top: 34px; font-size: 0.85rem; }
-.bk-admin summary { color: var(--text-secondary); cursor: pointer; }
-.bk-admin .bk-line { margin: 12px 0 18px; }
-.bk-seeds { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 28px; }
-.bk-seeds h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 800; }
-.bk-seeds label { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border-color); font-size: 0.9rem; font-weight: 700; }
-.bk-seeds label > span:first-child { width: 1em; color: var(--text-light); font-size: 0.75rem; }
-.bk-seed-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 
 /* One set of round headings over both conferences. */
 @media (min-width: 961px) {
@@ -11873,9 +11867,6 @@ span.bk-score { border-color: transparent; background: none; }
     .bk-table th,
     .bk-table td { padding: 9px 8px; }
     .bk-table .bk-logo { width: 20px; height: 20px; }
-    .bk-seeds { gap: 16px; }
-    /* 16px: an iPhone zooms the page into a smaller field. */
-    .bk-seeds select { max-width: 100%; font-size: 16px; }
 }
 
 /* The smallest phones: room for "BUF +2". A team already out is grey and

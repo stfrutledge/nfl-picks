@@ -2,8 +2,7 @@
 //
 //   - the rules: reseeding, who is at home, picks moving on at once, and a
 //     later pick cleared when its team is no longer in the tie;
-//   - the worker: when ESPN's seeds count as final, the admin's by hand, the
-//     lock, and results read round by round (the Super Bowl on ESPN week 4);
+//   - the worker: when ESPN's seeds count as final, the lock, and results read round by round (the Super Bowl on ESPN week 4);
 //   - scoring, the most points still possible, the tie-breaker and the table;
 //   - the page: saves, a save that fails, and only your own bracket editable.
 //
@@ -42,11 +41,11 @@ function loadSite({ now = BEFORE, picker = 'Jason', localhost = false, search = 
         const PICKERS = ${JSON.stringify(PICKERS)};
         let currentPicker = picker, currentCategory = 'make-picks';
         const document = { getElementById: () => null }, module = undefined, console = { warn() {} };
-        const clearTimeout = () => {}, showToast = text => toasts.push(text), streamHidesResult = g => g.id === 'held';
+        const clearTimeout = () => {}, showToast = text => toasts.push(text), showUndoToast = (text, undo) => toasts.push(undo), streamHidesResult = g => g.id === 'held';
         ${SITE}
         return { playBracket, bracketResults, bracketPickState, bracketPoints, bracketBestPossible, bracketScoreOff, bracketTable, bracketConfEndings,
-            bracketScoreNote, bracketVisibleGames, loadBracket, changeBracket, saveBrackets, bracketOf, bracketEditable, bracketPending,
-            view: p => { bracketViewing = p; }, BRACKET_SLOTS, BRACKET_TEAMS, BRACKET_URL };`)(
+            bracketScoreNote, bracketVisibleGames, loadBracket, changeBracket, clearBracket, saveBrackets, bracketOf, bracketEditable, bracketPending,
+            view: p => { bracketViewing = p; }, BRACKET_SLOTS, BRACKET_URL };`)(
         fixedClock(new Date(now).toISOString()), { origin: 'http://localhost:8000', search }, localhost, fetch, storage,
         (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, toasts, picker);
     return { ...site, timers, toasts, storage };
@@ -79,10 +78,11 @@ const GAMES = {
 };
 
 // ESPN's own shapes.
+let TEAMS;      // the worker's two conferences
 const TEAM_CITY = { Bills: 'Buffalo', '49ers': 'San Francisco' };
 function standings({ played = 17, through = 7, clincher = 'y', seeds = SEEDS } = {}) {
     return { children: ['afc', 'nfc'].map(conf => {
-        const rest = site.BRACKET_TEAMS[conf].filter(t => !seeds[conf].includes(t));
+        const rest = TEAMS[conf].filter(t => !seeds[conf].includes(t));
         return { abbreviation: conf.toUpperCase(), standings: { entries: [...seeds[conf], ...rest].reverse().map((t, j) => {
             const i = 15 - j;
             return { team: { displayName: `${TEAM_CITY[t] || 'City'} ${t}` }, stats: [
@@ -104,6 +104,7 @@ const DRAW = ['afc', 'nfc'].flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) =
 
 (async () => {
     const worker = await import(pathToFileURL(tmp).href);
+    TEAMS = worker.BRACKET_TEAMS;
     const kv = new Map(), writes = [];
     const ENV = { NOTIFY_STATE: { get: async k => kv.get(k) ?? null, put: async (k, v) => { writes.push(k); kv.set(k, v); } } };
     /** ESPN answering with these boards (by playoff week) and standings; null is a refusal. */
@@ -181,7 +182,6 @@ const DRAW = ['afc', 'nfc'].flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) =
             picks[site.BRACKET_SLOTS[random(13)]] = teams[random(15)];
             assert.deepStrictEqual(worker.playBracket(SEEDS, picks), play(picks));
         }
-        assert.deepStrictEqual(worker.BRACKET_TEAMS, site.BRACKET_TEAMS);
         assert.deepStrictEqual(worker.NFL_PICKERS, PICKERS);
     });
 
@@ -249,8 +249,7 @@ const DRAW = ['afc', 'nfc'].flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) =
         kv.clear();
         espn({ weeks: { 1: scoreboard(TBD) }, table: standings({ played: 16 }) });
         assert.strictEqual((await post({ picker: 'Jason', picks: FULL })).status, 409);
-        const state = await get();
-        assert.deepStrictEqual([state.seeds, state.projected], [null, SEEDS]);
+        assert.strictEqual((await get()).seeds, null);
     });
     await check('a bracket is stored cleaned: impossible picks and bad scores dropped', async () => {
         ready();
@@ -266,15 +265,14 @@ const DRAW = ['afc', 'nfc'].flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) =
         assert.strictEqual((await post({ picker: 'Cowherd', picks: WC })).status, 400);
         assert.strictEqual((await post({ picker: 'Jason', season: 'x', picks: WC })).status, 400);
     });
-    await check('only the admin sets seeds, they beat ESPN’s, and null goes back', async () => {
+    await check('nobody sets the seeds, and ESPN correcting them before the lock reaches every bracket', async () => {
         ready();
-        const mine = { ...SEEDS, afc: ['Broncos', 'Bills', ...SEEDS.afc.slice(2)] };
-        assert.strictEqual((await post({ picker: 'Jason', seeds: mine })).status, 403);
-        assert.strictEqual((await post({ picker: 'Stephen', seeds: { ...SEEDS, afc: Array(7).fill('Bills') } })).status, 400);
-        assert.strictEqual((await post({ picker: 'Stephen', seeds: { ...SEEDS, afc: SEEDS.nfc } })).status, 400);
-        assert.deepStrictEqual((await post({ picker: 'Stephen', seeds: mine })).body.seeds, mine);
-        assert.deepStrictEqual((await get()).seeds, mine);
-        assert.deepStrictEqual((await post({ picker: 'Stephen', seeds: null })).body.seeds, SEEDS);
+        const other = { ...SEEDS, afc: ['Broncos', 'Bills', ...SEEDS.afc.slice(2)] };
+        await post({ picker: 'Stephen', seeds: other, picks: FULL });
+        assert.deepStrictEqual((await get()).seeds, SEEDS);
+        const draw = DRAW.map(g => g.home === 'Broncos' ? { ...g, home: 'Bills' } : g);
+        espn({ weeks: { 1: scoreboard(draw) }, table: standings({ seeds: other }) });
+        assert.deepStrictEqual((await get()).seeds, other);
     });
     await check('reading again with nothing new writes nothing', async () => {
         ready();
@@ -474,6 +472,25 @@ const DRAW = ['afc', 'nfc'].flatMap(c => [[2, 7], [3, 6], [4, 5]].map(([h, a]) =
             await closed.loadBracket();
             assert.strictEqual(closed.bracketEditable(), false);
         }
+    });
+    await check('Clear Bracket empties only your own, can be undone, and does nothing once locked', async () => {
+        const mine = { picks: FULL, score: { afc: 27, nfc: 23 }, at: 1 };
+        const open = { fetch: async () => answer(server({ brackets: { Jason: mine, Sean: mine } })) };
+        const page = loadSite(open);
+        await page.loadBracket();
+        page.view('Sean');
+        page.clearBracket();
+        assert.deepStrictEqual(page.bracketPending(), {});
+        page.view('Jason');
+        page.clearBracket();
+        assert.deepStrictEqual([page.bracketOf('Jason'), page.bracketOf('Sean').picks], [{ picks: {}, score: {} }, FULL]);
+        page.view('Sean');
+        page.toasts[0]();
+        assert.deepStrictEqual(page.bracketOf('Jason'), { picks: FULL, score: { afc: 27, nfc: 23 } });
+        const late = loadSite({ ...open, now: KICKOFF });
+        await late.loadBracket();
+        late.clearBracket();
+        assert.deepStrictEqual(late.bracketPending(), {});
     });
     await check('localhost talks to this PC, never the worker, and made-up brackets are localhost only', () => {
         assert.strictEqual(loadSite({ localhost: true }).BRACKET_URL, 'http://localhost:8000/bracket');

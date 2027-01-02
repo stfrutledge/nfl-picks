@@ -28,10 +28,6 @@ const BRACKET_SLOTS = [
     ...BRACKET_CONFS.map(c => `${c}-conf`), 'sb'];
 // This season's logo; a season without one shows the heading alone.
 const BRACKET_SUPER_BOWL_LOGOS = { 2026: { src: 'bracket-assets/super-bowl-lxi.svg', name: 'Super Bowl LXI' } };
-const BRACKET_TEAMS = {
-    afc: ['Bengals', 'Bills', 'Broncos', 'Browns', 'Chargers', 'Chiefs', 'Colts', 'Dolphins', 'Jaguars', 'Jets', 'Patriots', 'Raiders', 'Ravens', 'Steelers', 'Texans', 'Titans'],
-    nfc: ['49ers', 'Bears', 'Buccaneers', 'Cardinals', 'Commanders', 'Cowboys', 'Eagles', 'Falcons', 'Giants', 'Lions', 'Packers', 'Panthers', 'Rams', 'Saints', 'Seahawks', 'Vikings']
-};
 const BRACKET_CITIES = {
     Bengals: 'Cincinnati', Bills: 'Buffalo', Broncos: 'Denver', Browns: 'Cleveland', Chargers: 'Los Angeles', Chiefs: 'Kansas City',
     Colts: 'Indianapolis', Dolphins: 'Miami', Jaguars: 'Jacksonville', Jets: 'New York', Patriots: 'New England', Raiders: 'Las Vegas',
@@ -192,7 +188,6 @@ const BRACKET_FIRST_WEEK = 18;              // nothing is asked of the worker be
 const BRACKET_SAVE_DELAY_MS = 1200;         // a quick run of taps is one save
 const BRACKET_RETRY_MS = 15 * 1000;
 const BRACKET_REFRESH_MS = 2 * 60 * 1000;
-const BRACKET_ADMIN = 'Stephen';
 // Made-up brackets on the local server only: ?demo=bracket, bracket-live, bracket-done.
 const BRACKET_DEMO = IS_LOCALHOST && /^bracket/.test(new URLSearchParams(location.search || '').get('demo') || '')
     ? new URLSearchParams(location.search).get('demo') : '';
@@ -245,11 +240,11 @@ function bracketVisibleGames() {
         g.final && streamHidesResult({ ...g, espnId: g.id, kickoff: new Date(g.kickoff).toISOString() }) ? { ...g, final: false } : g)]));
 }
 
-/** Up once the seeds are confirmed, until the new season. The admin also gets it before, to enter them by hand. */
+/** Up once ESPN's seeds are final, until the new season. */
 function updateBracketTabVisibility() {
     const tab = document.getElementById('bracket-tab');
     if (!tab) return;
-    const show = !!bracketData && (!!bracketData.seeds || currentPicker === BRACKET_ADMIN);
+    const show = !!bracketData?.seeds;
     tab.style.display = show ? '' : 'none';
     if (!show && currentCategory === 'bracket') setActiveCategory('make-picks');
 }
@@ -292,9 +287,27 @@ function changeBracket(change) {
     const next = { picks: { ...now.picks }, score: { ...now.score } };
     change(next);
     next.picks = playBracket(bracketData.seeds, next.picks).picks;
-    setBracketPending({ ...bracketPending(), [currentPicker]: next });
+    keepBracket(currentPicker, next);
+}
+
+/** Holds a player's bracket on the device and sends it shortly. */
+function keepBracket(picker, entry) {
+    setBracketPending({ ...bracketPending(), [picker]: entry });
     clearTimeout(bracketSaveTimer);
     bracketSaveTimer = setTimeout(saveBrackets, BRACKET_SAVE_DELAY_MS);
+}
+
+/** Empties your own bracket, score and all, with a few seconds to take it back. */
+function clearBracket() {
+    if (!bracketEditable()) return;
+    const picker = currentPicker, { picks, score } = bracketOf(picker);
+    keepBracket(picker, { picks: {}, score: {} });
+    renderBracket({ fade: true });
+    showUndoToast('Bracket cleared', () => {
+        if (bracketIsLocked()) return;
+        keepBracket(picker, { picks, score });      // theirs, whoever is on screen by now
+        renderBracket({ fade: true });
+    });
 }
 
 /** Sends every unsaved bracket, one after another. One that fails stays and is tried again. */
@@ -333,24 +346,6 @@ function saveBrackets() {
         if (again) saveBrackets();
     })();
     return bracketSaving;
-}
-
-/** The seeds entered by the admin, or null to go back to ESPN's. */
-async function saveBracketSeeds(seeds) {
-    try {
-        const response = await fetch(BRACKET_URL + (BRACKET_DEMO && `?demo=${BRACKET_DEMO}`), {
-            method: 'POST', headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ season: CURRENT_SEASON, picker: currentPicker, seeds })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || `worker answered ${response.status}`);
-        bracketData = data;
-        showToast(seeds ? 'Seeds confirmed' : 'Back to ESPN’s seeds', 'success');
-    } catch (error) {
-        showToast(`Seeds not saved: ${error.message}`, 'error');
-    }
-    updateBracketTabVisibility();
-    renderBracket();
 }
 
 function bracketLogo(team) {
@@ -444,39 +439,21 @@ function bracketLineText() {
     return bracketLockText();
 }
 
-/** The seeds by hand: the whole page for the admin before they are confirmed, folded away after. */
-function bracketSeedsHtml() {
-    const seeds = bracketData.seeds || bracketData.projected || {};
-    const list = conf => `<div><h3>${conf.toUpperCase()}</h3>${[1, 2, 3, 4, 5, 6, 7].map(n => `<label><span>${n}</span><span class="plain-select"><select data-seed="${conf}-${n}" aria-label="${conf.toUpperCase()} ${n} seed"><option value="">Choose</option>${
-        BRACKET_TEAMS[conf].map(t => `<option${seeds[conf]?.[n - 1] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></span></label>`).join('')}</div>`;
-    const form = `<div class="bk-seeds">${BRACKET_CONFS.map(list).join('')}</div>
-        <div class="bk-seed-actions"><button type="button" class="btn btn-primary btn-small" id="bracket-seeds-save">Confirm these seeds</button>${
-        bracketData.source === 'manual' ? '<button type="button" class="btn btn-secondary btn-small" id="bracket-seeds-espn">Use ESPN’s instead</button>' : ''}</div>`;
-    return bracketData.seeds
-        ? `<details class="bk-admin"><summary>Correct the seeds</summary><p class="bk-line">A pick that no longer fits is cleared from everyone’s bracket.</p>${form}</details>`
-        : `<p class="bk-line">Only you see this page for now. The bracket opens for everyone by itself once ESPN’s seeds are final. These are its projections; if it is late or wrong, set them here.</p>${form}`;
-}
-
 /** Draws the tab. `fade`: after a pick, teams that moved fade across rather than jump. */
 function renderBracket({ fade = false } = {}) {
     const body = document.getElementById('bracket-body'), select = document.getElementById('bracket-picker');
-    if (!body || !select || !bracketData) return;
+    if (!body || !select || !bracketData?.seeds) return;
     const person = bracketPerson();
     select.innerHTML = `${person ? '' : '<option value="">Choose</option>'}${PICKERS.map(p => `<option${p === person ? ' selected' : ''}>${p}</option>`).join('')}`;
 
-    let html;
-    if (!bracketData.seeds) {
-        html = currentPicker === BRACKET_ADMIN ? bracketSeedsHtml() : '';
-    } else {
-        const locked = bracketIsLocked(), games = bracketVisibleGames(), entry = person ? bracketOf(person) : { picks: {}, score: {} };
-        const view = { ...playBracket(bracketData.seeds, entry.picks), score: entry.score || {}, results: bracketResults(games), editable: bracketEditable() };
-        html = `${locked ? bracketTableHtml(games) : `<p class="bk-line">${bracketLineText()}</p>`}
-            <div class="bk-sheet">${BRACKET_CONFS.map(c => bracketConfHtml(view, c)).join('')}${bracketSuperBowlHtml(view)}</div>
-            ${!locked && currentPicker === BRACKET_ADMIN ? bracketSeedsHtml() : ''}`;
-    }
+    const locked = bracketIsLocked(), games = bracketVisibleGames(), entry = person ? bracketOf(person) : { picks: {}, score: {} };
+    const view = { ...playBracket(bracketData.seeds, entry.picks), score: entry.score || {}, results: bracketResults(games), editable: bracketEditable() };
+    const html = `${locked ? bracketTableHtml(games) : `<p class="bk-line">${bracketLineText()}</p>`}
+        <div class="bk-sheet">${BRACKET_CONFS.map(c => bracketConfHtml(view, c)).join('')}${bracketSuperBowlHtml(view)}</div>
+        ${view.editable ? `<div class="picks-actions bk-actions"><button type="button" class="btn btn-secondary" id="bracket-clear" ${Object.keys(view.picks).length + Object.keys(view.score).length ? '' : 'disabled'}>Clear Bracket</button></div>` : ''}`;
     if (html === bracketHtml && body.childElementCount > 0) return;
     // A redraw for new data must not take a field away from under somebody.
-    if (!fade && body.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (!fade && body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
 
     const before = new Map();
     if (fade) body.querySelectorAll('[data-at]').forEach(el => before.set(el.dataset.at, { team: el.dataset.team || '', html: el.querySelector('.bk-in').innerHTML }));
@@ -506,10 +483,9 @@ function viewBracketOf(picker) {
     renderBracket();
 }
 
-/** The site's picker changed: show theirs, and the tab if it is the admin's. */
+/** The site's picker changed: show theirs. */
 function bracketPickerChanged() {
     bracketViewing = null;
-    updateBracketTabVisibility();
     if (currentCategory === 'bracket') renderBracket();
 }
 
@@ -524,13 +500,8 @@ function setupBracket() {
             renderBracket({ fade: true });
         } else if (row) {
             viewBracketOf(row.dataset.viewing);
-        } else if (event.target.id === 'bracket-seeds-save') {
-            const seeds = Object.fromEntries(BRACKET_CONFS.map(c => [c, [1, 2, 3, 4, 5, 6, 7].map(n => section.querySelector(`[data-seed="${c}-${n}"]`).value)]));
-            const whole = BRACKET_CONFS.every(c => seeds[c].every(Boolean) && new Set(seeds[c]).size === 7);
-            if (whole) saveBracketSeeds(seeds);
-            else showToast('Each conference needs seven different teams', 'error');
-        } else if (event.target.id === 'bracket-seeds-espn') {
-            saveBracketSeeds(null);
+        } else if (event.target.id === 'bracket-clear') {
+            clearBracket();
         }
     });
     section.addEventListener('change', event => {

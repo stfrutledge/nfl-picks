@@ -2273,7 +2273,8 @@ async function handleGuesses(request, url, env, now = Date.now()) {
 //
 // - **Seeds** come from ESPN's standings, which carry a seed for every team all
 //   season - a projection until the regular season is over (bracketSeeds says
-//   when it is). The admin can enter or correct them until the lock.
+//   when it is). Nobody enters them: read until the lock, so a correction by
+//   ESPN reaches every bracket.
 // - **The lock** is the first wild card kickoff, kept here: a bracket is
 //   refused from that moment whatever the page thinks the time is.
 // - **Results** are read off the playoff scoreboards, a round at a time.
@@ -2450,11 +2451,10 @@ async function readBracketState(env, season, now) {
 
   // A lock that has passed stays where it was, whatever ESPN says later.
   if (!(stored.lock && now >= stored.lock.at)) state.lock = bracketLock(season, state.games.wc);
-  if (now < state.lock.at && state.source !== 'manual' || !state.seeds) {
+  if (now < state.lock.at || !state.seeds) {
     try {
       const read = bracketSeeds(await fetchBracketStandings(season), state.games.wc);
-      if (read.seeds) state.projected = read.seeds;
-      if (read.final) Object.assign(state, { seeds: read.seeds, source: 'espn' });
+      if (read.final) state.seeds = read.seeds;
     } catch (error) { console.warn('[bracket] standings:', error.message); }
   }
   if (JSON.stringify(state) !== JSON.stringify(stored)) {
@@ -2464,10 +2464,10 @@ async function readBracketState(env, season, now) {
 }
 
 /** readBracketState, at most once a minute for everybody together. */
-async function bracketState(env, season, now, { fresh = false } = {}) {
+async function bracketState(env, season, now) {
   const cache = typeof caches === 'undefined' ? null : caches.default;
   const key = new Request(`${SPLITS_ORIGIN}/bracket-state?season=${season}`);
-  const held = !fresh && await cache?.match(key);
+  const held = await cache?.match(key);
   if (held) return held.json();
   const state = await readBracketState(env, season, now);
   await cache?.put(key, new Response(JSON.stringify(state), {
@@ -2489,8 +2489,6 @@ function bracketScore(score) {
 /**
  * GET /bracket?season=YYYY - seeds, lock, games and every player's bracket.
  * POST /bracket { season, picker, picks, score } - one player's whole bracket.
- * POST /bracket { season, picker: admin, seeds } - the seeds by hand; null
- *   goes back to ESPN's.
  */
 async function handleBracket(request, url, env, now = Date.now(), readState = bracketState) {
   if (!env.NOTIFY_STATE) return jsonResponse({ error: 'Not configured' }, 500);
@@ -2500,7 +2498,7 @@ async function handleBracket(request, url, env, now = Date.now(), readState = br
   const all = async (season, state) => {
     const entries = await Promise.all(NFL_PICKERS.map(async p =>
       [p, JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season, p)) || 'null')]));
-    return { season, seeds: state.seeds || null, source: state.source || null, projected: state.projected || null,
+    return { season, seeds: state.seeds || null,
       lockAt: state.lock.at, lockExact: state.lock.exact, locked: bracketLocked(state, now), games: state.games || {},
       brackets: Object.fromEntries(entries.filter(([, b]) => b)) };
   };
@@ -2518,16 +2516,6 @@ async function handleBracket(request, url, env, now = Date.now(), readState = br
   if (!validSeason(season) || !NFL_PICKERS.includes(picker)) return reply({ error: 'Give season and picker' }, 400);
   const state = await readState(env, season, now);
   if (bracketLocked(state, now)) return reply({ error: 'Brackets are locked' }, 409);
-
-  if ('seeds' in body) {
-    if (picker !== ADMIN_PICKER) return reply({ error: 'Only the admin sets the seeds' }, 403);
-    if (body.seeds !== null && !validBracketSeeds(body.seeds)) return reply({ error: 'Seven different teams from each conference' }, 400);
-    const stored = JSON.parse(await env.NOTIFY_STATE.get(bracketKey(season)) || '{}');
-    const { seeds, source, ...rest } = stored;
-    const seedsByHand = body.seeds && { seeds: { afc: body.seeds.afc, nfc: body.seeds.nfc }, source: 'manual' };
-    await env.NOTIFY_STATE.put(bracketKey(season), JSON.stringify({ ...rest, ...seedsByHand }));
-    return reply(await all(season, await readState(env, season, now, { fresh: true })));
-  }
 
   if (!state.seeds) return reply({ error: 'The seeds are not confirmed yet' }, 409);
   const entry = { picks: playBracket(state.seeds, body.picks || {}).picks, score: bracketScore(body.score), at: now };

@@ -33,7 +33,7 @@ async function workerCode() {
     const { pathToFileURL } = require('url');
     const copy = path.join(os.tmpdir(), `nfl-picks-serve-worker-${process.pid}.mjs`);
     fs.writeFileSync(copy, fs.readFileSync(path.join(ROOT, 'cloudflare-worker', 'nfl-picks-proxy.js'), 'utf8')
-        + '\nexport { trimLiveSummary, handleBracket };\n');
+        + '\nexport { trimLiveSummary, handleBracket, fetchBracketStandings, bracketSeeds };\n');
     return worker = await import(pathToFileURL(copy).href);
 }
 
@@ -63,7 +63,8 @@ async function espnLive(req, res) {
 
 // /bracket, answered by the worker's own code over a store in memory, so a
 // bracket filled in here reaches nobody and is gone when this stops. The seeds
-// and games are ESPN's, or with ?demo= made up: bracket (to fill in),
+// and games are ESPN's, or with ?demo= made up: bracket (to fill in,
+// with ESPN's seeds as they stand today),
 // bracket-live (the divisional round under way), bracket-done.
 const bracketStores = {};
 const DEMO_SEEDS = {
@@ -83,7 +84,17 @@ const DEMO_GAMES = {
     conf: ['Chiefs 21 Bills 27', 'Lions 24 49ers 20'],
     sb: ['Bills 30 Lions 20']
 };
-function bracketDemo(kind, now) {
+// ESPN's seeds as they stand, once per run; the list above if it does not answer.
+let seedsToday = null;
+async function demoSeeds() {
+    if (seedsToday) return seedsToday;
+    try {
+        const { fetchBracketStandings, bracketSeeds } = await workerCode();
+        seedsToday = bracketSeeds(await fetchBracketStandings(2026)).seeds;
+    } catch (error) { console.warn('ESPN seeds:', error.message); }
+    return seedsToday || DEMO_SEEDS;
+}
+async function bracketDemo(kind, now) {
     const day = 24 * 60 * 60 * 1000;
     const rounds = { bracket: [], 'bracket-live': ['wc', 'div'], 'bracket-done': ['wc', 'div', 'conf', 'sb'] }[kind];
     const games = Object.fromEntries(rounds.map(round => [round, DEMO_GAMES[round].map((text, i) => {
@@ -92,7 +103,7 @@ function bracketDemo(kind, now) {
         return { id: `${round}${i}`, away, home, kickoff: now - day, timed: true, final, state: final ? 'post' : 'pre',
             awayScore: final ? +awayScore : 0, homeScore: final ? +homeScore : 0 };
     })]));
-    return { seeds: DEMO_SEEDS, source: 'espn', lock: { at: rounds.length ? now - day : now + 14 * day, exact: true }, games };
+    return { seeds: kind === 'bracket' ? await demoSeeds() : DEMO_SEEDS, lock: { at: rounds.length ? now - day : now + 14 * day, exact: true }, games };
 }
 const SLOTS = ['afc-wc-2', 'afc-wc-3', 'afc-wc-4', 'nfc-wc-2', 'nfc-wc-3', 'nfc-wc-4', 'afc-div-1', 'afc-div-2', 'nfc-div-1', 'nfc-div-2', 'afc-conf', 'nfc-conf', 'sb'];
 async function bracketStore(demo) {
@@ -115,8 +126,7 @@ async function bracket(req, res) {
         const { handleBracket } = await workerCode();
         const env = await bracketStore(demo);
         const answer = demo
-            ? await handleBracket(request, url, env, Date.now(), async () => ({
-                ...bracketDemo(demo, Date.now()), ...JSON.parse(await env.NOTIFY_STATE.get('bracket:2026') || '{}') }))
+            ? await handleBracket(request, url, env, Date.now(), () => bracketDemo(demo, Date.now()))
             : await handleBracket(request, url, env);
         res.writeHead(answer.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(await answer.text());
