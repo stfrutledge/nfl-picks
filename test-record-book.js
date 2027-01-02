@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout has CRLF
 
 /** A top-level function or const from app.js, by name, as source. */
 function source(name) {

@@ -242,7 +242,7 @@ async function check(name, fn) {
         assert.deepStrictEqual(window.COWHERD_2026_RESULTS, cowherd);
     });
     await check('the site asks the worker only when there is no file, and takes only that season', async () => {
-        const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+        const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout has CRLF
         const start = APP.indexOf('const FIRST_WORKER_ARCHIVE');
         const src = APP.slice(start, APP.indexOf('\n}\n', start) + 2);
         const site = (answer, window = {}) => ({ window, get: new Function('fetch', 'window', 'console', 'WORKER_PROXY_URL', src + '\nreturn fetchSeasonArchive;')(

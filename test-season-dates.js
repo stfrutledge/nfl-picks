@@ -15,7 +15,7 @@ const assert = require('assert');
 
 // The date functions only, cut from app.js between getLaborDay and the
 // constant that calls them, so nothing else in the app needs a stub.
-const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout has CRLF
 const from = APP.indexOf('function getLaborDay');
 const to = APP.indexOf('const CURRENT_NFL_WEEK = calculateCurrentNFLWeek();');
 assert.ok(from > 0 && to > from, 'date functions not found in app.js');
