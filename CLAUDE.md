@@ -19,6 +19,10 @@ The owner's complaint was that pages built at different times did not flow; the 
 - **Words and numbers:** "Line Picks", not "ATS" (the pick cards keep "Line Pick (ATS)"); "Win %"; percentages to one decimal (`formatPercent`), formatted from the raw number; exactly 50% is neutral, neither green nor red (`statValueClass`, `pctCellClass`).
 - The site's existing text sizes, weights and spacing stay (the owner: "font and font size is good on the current site").
 
+## The tabs (January 2027)
+
+A row along the top on a computer; **on a phone (up to 768px) a bar along the bottom**, an icon and a short name each, the owner's pick of three mockups (`mockups/phone-menu.html`): six tabs did not fit across the top. One set of buttons, so a new tab needs its `<svg>` too; words in `.tab-wide` ("Make", "Lines") show only on a computer. `--tabs-height` is the room left under the page and messages; what sticks under the tabs on a computer sticks to the top of the screen on a phone. The bar hides while the Android app's keyboard shrinks the page (a narrow **and** short page). No app update was needed: its page already ends above the phone's own buttons.
+
 ## Tests
 
 `node run-tests.js` runs every `test-*.js` file, each in its own process, and exits non-zero if any failed. `node run-tests.js live dates` runs only the files whose names contain those words.

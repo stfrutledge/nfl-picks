@@ -20379,7 +20379,8 @@ function setupPullToRefresh() {
 /**
  * Publish the sticky tab bar's height as --tabs-height, so anything that parks
  * under it (the Blazin' 5 counter) lands flush instead of guessing at a number
- * that changes with the viewport - the tabs are shorter on mobile.
+ * that changes with the viewport. On a phone the bar is at the bottom, and it is
+ * the room the page leaves for it.
  */
 function trackTabsHeight() {
     const tabs = document.querySelector('.category-tabs');

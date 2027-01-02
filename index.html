@@ -28,7 +28,7 @@
     <meta name="twitter:image" content="https://stfrutledge.github.io/nfl-picks/og-image.png?v=1">
 
     <link rel="icon" type="image/svg+xml" href="https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg">
-    <link rel="stylesheet" href="styles.css?v=9e9460ad">
+    <link rel="stylesheet" href="styles.css?v=a0685003">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 </head>
@@ -65,18 +65,19 @@
 
         <!-- Dashboard Content -->
         <main id="dashboard" class="dashboard">
-            <!-- Main Tabs -->
+            <!-- Main Tabs: a row along the top, or on a phone a bar along the
+                 bottom, where the icons show and .tab-wide words do not. -->
             <section class="category-tabs">
-                <button class="tab tab-picks active" data-category="make-picks">Make Picks</button>
-                <button class="tab" data-category="live">Live</button>
-                <button class="tab" data-category="standings">Standings</button>
-                <button class="tab" data-category="history" id="history-tab" style="display: none;">History</button>
+                <button class="tab tab-picks active" data-category="make-picks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span class="tab-wide">Make </span>Picks</button>
+                <button class="tab" data-category="live"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M6.5 6.5a8 8 0 000 11M17.5 6.5a8 8 0 010 11"/></svg>Live</button>
+                <button class="tab" data-category="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Standings</button>
+                <button class="tab" data-category="history" id="history-tab" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>History</button>
                 <!-- Up from the end of Sunday night's game to the end of Monday
                      night's, or always when the app's Settings says so.
                      See updateGuessTabVisibility(). -->
-                <button class="tab" data-category="guess" id="guess-tab" style="display: none;">Guess Lines</button>
+                <button class="tab" data-category="guess" id="guess-tab" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>Guess<span class="tab-wide"> Lines</span></button>
                 <!-- Up once the playoff seeds are confirmed (updateBracketTabVisibility()). -->
-                <button class="tab" data-category="bracket" id="bracket-tab" style="display: none;">Bracket</button>
+                <button class="tab" data-category="bracket" id="bracket-tab" style="display: none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6h5M4 19h6v-8M15 11h5"/></svg>Bracket</button>
             </section>
 
             <!-- The top of the Standings page, in the site's shared layout (see
@@ -1027,7 +1028,7 @@
     <script src="charts.js?v=900b63f2"></script>
     <script src="historical-data.js?v=a01d0328"></script>
     <!-- historical-2024.js is lazy-loaded when History tab is clicked -->
-    <script src="app.js?v=888038ca"></script>
+    <script src="app.js?v=6a5a86f6"></script>
     <script src="bracket.js?v=6a1d2973"></script>
 </body>
 </html>
