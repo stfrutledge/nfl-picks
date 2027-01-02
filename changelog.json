@@ -2,6 +2,12 @@
   "_note": "Shown in the app's Settings > Change log, newest first. Add an entry in the same push as every change players will notice, and every significant behind-the-scenes change (start those with 'Behind the scenes:'). Plain words, one line each; no app rebuild needed.",
   "entries": [
     {
+      "date": "2027-01-02",
+      "items": [
+        "Cowherd's Blazin' 5 for week 17 includes his college pick, Georgia to score over 33.5 points against BYU. Georgia scored 31, so it counts as a loss in his record."
+      ]
+    },
+    {
       "date": "2026-12-30",
       "items": [
         "Behind the scenes: each finished season is now saved for good on its own after the Super Bowl, so last season's records no longer depend on somebody saving them by hand before July."

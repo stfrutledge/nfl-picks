@@ -714,6 +714,11 @@ async function signJwt(header, claims, privateKeyPem) {
 const NFL_PICKERS = ['Daniel', 'Dylan', 'Jason', 'Sean', 'Stephen'];
 const COWHERD_PICKER = 'Cowherd';
 const BLAZIN_PER_WEEK = 5;
+// Cowherd's picks that are not on an NFL game's spread, counted in his record.
+// The site's list (app.js has the why); test-cowherd-blazin.js compares them.
+const COWHERD_OUTSIDE_PICKS = [
+  { season: 2026, week: 17, team: 'Georgia', side: 'over', line: 33.5, points: 31, matchup: 'BYU 15 @ Georgia 31' }
+];
 const REMINDER_LEAD_MS = 3 * 60 * 60 * 1000;
 const LAST_CHANCE_LEAD_MS = 30 * 60 * 1000;
 const SENT_TTL_SECONDS = 60 * 60 * 24 * 60;   // forget a week's flags after 60 days
@@ -883,7 +888,7 @@ async function seasonBlazinRecords(env, season, week, seasonPicks, current) {
         key: normalizeKey(key), final: true,
         awayScore: Number(r.awayScore) || 0, homeScore: Number(r.homeScore) || 0,
       }));
-      const graded = gradeBlazin(games, seasonPicks[w], spreads[i]);
+      const graded = withOutsidePicks(gradeBlazin(games, seasonPicks[w], spreads[i]), season, w);
       for (const [picker, r] of Object.entries(graded)) {
         totals[picker].wins += r.wins;
         totals[picker].losses += r.losses;
@@ -921,6 +926,18 @@ function atsWinner(spread, favorite, awayScore, homeScore) {
   const away = awayScore + (favorite === 'away' ? 0 : spread);
   const home = homeScore + (favorite === 'home' ? 0 : spread);
   return away > home ? 'away' : home > away ? 'home' : 'push';
+}
+
+/** gradeBlazin's records with Cowherd's outside picks for the week added. */
+function withOutsidePicks(records, season, week) {
+  const record = records[COWHERD_PICKER];
+  for (const { side, line, points } of COWHERD_OUTSIDE_PICKS.filter(p => p.season === Number(season) && p.week === Number(week))) {
+    record.starred++;
+    if (points === line) record.pushes++;
+    else if ((points > line) === (side === 'over')) record.wins++;
+    else record.losses++;
+  }
+  return records;
 }
 
 /** Each picker's Blazin' 5 record on the week's final games. */
@@ -1339,7 +1356,7 @@ async function runAutomations(env, now = Date.now()) {
 
   if (blazinCandidate && blazinSettled(games, picks)) {
     const spreads = await fetchWeekSpreads(env, season, week);
-    const records = gradeBlazin(games, picks, spreads);
+    const records = withOutsidePicks(gradeBlazin(games, picks, spreads), season, week);
     const seasonRecords = await seasonBlazinRecords(env, season, week, seasonPicks, records);
     const message = blazinMessage(season, week, records, seasonRecords);
     const sent = await sendToGroup(env, message);
@@ -3712,7 +3729,8 @@ function assembleSeason(season, parts, seasonPicks, cleared, now) {
       const played = part.games.filter(g => part.results[g.id])
         .map(g => ({ key: matchupKey(g.away, g.home), final: true, ...part.results[g.id] }));
       const lines = Object.fromEntries(part.games.map(g => [matchupKey(g.away, g.home), g]));
-      const { wins, losses, pushes } = gradeBlazin(played, { [COWHERD_PICKER]: cowherdPicks[week] }, lines)[COWHERD_PICKER];
+      const { wins, losses, pushes } = withOutsidePicks(
+        gradeBlazin(played, { [COWHERD_PICKER]: cowherdPicks[week] }, lines), season, week)[COWHERD_PICKER];
       if (wins + losses + pushes > 0) cowherd[week] = { wins, losses, pushes };
     }
   }
@@ -3846,6 +3864,7 @@ async function handlePreview(env, token, kind) {
       records = gradeBlazin(weekGames, weekPicks, await fetchWeekSpreads(env, season, shownWeek));
       starred = Object.values(records).reduce((n, r) => n + r.starred, 0);
     }
+    if (starred > 0) records = withOutsidePicks(records, season, shownWeek);
     if (starred === 0) return jsonResponse({ ok: true, sent: false, note: `Nobody has starred a ${weekLabel(week)} game yet.` });
     const seasonRecords = await seasonBlazinRecords(env, season, shownWeek, seasonPicks, records);
     message = blazinMessage(season, shownWeek, records, seasonRecords);

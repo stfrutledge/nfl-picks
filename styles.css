@@ -8633,6 +8633,14 @@ body.live-provisional #as-is-group-table {
     border-color: var(--accent-amber);
 }
 
+/* A pick outside the NFL: shown with his five, not entered here. */
+.cowherd-outside {
+    margin: 0 0 8px;
+    padding: 7px 9px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
 .cowherd-actions {
     display: flex;
     flex-wrap: wrap;

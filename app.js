@@ -7300,6 +7300,32 @@ function liveProvisionalResult(game) {
 /** The one standings column Cowherd appears in. */
 const COWHERD_CATEGORY = 'blazin';
 
+/**
+ * Picks in Cowherd's five that are not on an NFL game's spread, so no game on
+ * the site can hold them: a college team to go over its own points total. They
+ * count in his Blazin' 5 record, because that is the record he quotes.
+ * Written by hand once the game is over, with the points that team scored, and
+ * never saved as picks: an unknown game key in his sheet rows would stop the
+ * worker sending the week's Blazin' 5 results. The worker has the same list
+ * (test-cowherd-blazin.js compares them).
+ */
+const COWHERD_OUTSIDE_PICKS = [
+    { season: 2026, week: 17, team: 'Georgia', side: 'over', line: 33.5, points: 31, matchup: 'BYU 15 @ Georgia 31' }
+];
+
+/** His outside picks over some weeks. Live season only: an archive's weekly record already has them. */
+function cowherdOutsidePicks(firstWeek, lastWeek, season = currentSeason) {
+    if (Number(season) !== CURRENT_SEASON) return [];
+    return COWHERD_OUTSIDE_PICKS.filter(p =>
+        p.season === Number(season) && p.week >= firstWeek && p.week <= lastWeek);
+}
+
+/** 'wins' / 'losses' / 'pushes' for an outside pick. */
+function outsidePickOutcome({ side, line, points }) {
+    if (points === line) return 'pushes';
+    return (points > line) === (side === 'over') ? 'wins' : 'losses';
+}
+
 /** The other side of a game. */
 function otherSide(side) {
     return side === 'home' ? 'away' : 'home';
@@ -7431,7 +7457,8 @@ function renderCowherdPanel() {
     };
 
     let html = '';
-    for (let i = 0; i < MAX_BLAZIN_PICKS; i++) {
+    const outside = cowherdOutsidePicks(currentWeek, currentWeek);
+    for (let i = 0; i < MAX_BLAZIN_PICKS - outside.length; i++) {
         const entry = entries[i];
         const game = entry ? entry.game : null;
         const key = game ? pickKey(game) : '';
@@ -7458,6 +7485,9 @@ function renderCowherdPanel() {
                        value="${signed === null ? '' : signed}">
             </div>`;
     }
+    // Not editable here: an outside pick is written in COWHERD_OUTSIDE_PICKS.
+    html += outside.map(p => `
+            <p class="cowherd-outside">${p.team} ${p.side} ${p.line} points (${p.matchup}): ${OUTCOME_LABEL[outsidePickOutcome(p)]}</p>`).join('');
     rows.innerHTML = html;
 
     renderCowherdRecord();
@@ -7543,9 +7573,10 @@ function saveCowherdPanel() {
 
     const saved = saveCowherdPicks(currentWeek, filled);
     renderCowherdPanel();
-    showToast(saved === MAX_BLAZIN_PICKS
+    const placed = saved + cowherdOutsidePicks(currentWeek, currentWeek).length;
+    showToast(placed === MAX_BLAZIN_PICKS
         ? `Saved Cowherd's Blazin' ${MAX_BLAZIN_PICKS}`
-        : `Saved ${saved} of ${MAX_BLAZIN_PICKS} Cowherd picks`);
+        : `Saved ${placed} of ${MAX_BLAZIN_PICKS} Cowherd picks`);
     return true;
 }
 
@@ -9224,6 +9255,20 @@ function asIsPickDetail(picker, category = liveSubcategory) {
             </div>`;
     }).filter(Boolean);
 
+    if (picker === COWHERD && category === COWHERD_CATEGORY) {
+        cowherdOutsidePicks(currentWeek, currentWeek).forEach(p => {
+            const outcome = OUTCOME_LABEL[outsidePickOutcome(p)];
+            rows.push(`
+            <div class="game-detail-row outcome-${outcome}">
+                <span class="game-week">Final</span>
+                <span class="game-matchup">${p.matchup}</span>
+                <span class="game-spread">${p.side === 'over' ? 'Over' : 'Under'} ${p.line} points</span>
+                <span class="game-picked">Picked: ${p.team}</span>
+                <span class="game-outcome">${outcome.toUpperCase()}</span>
+            </div>`);
+        });
+    }
+
     if (rows.length === 0) {
         const what = category === 'blazin' ? 'Blazin&rsquo; 5'
             : straightUp ? 'straight-up' : 'line';
@@ -9968,16 +10013,21 @@ function calculateStatsForWeeks(firstWeek, lastWeek, pickers = PICKERS, { includ
     const weeks = {};
     pickers.forEach(picker => { weeks[picker] = new Map(); });
 
-    gradedPicks(firstWeek, lastWeek, { pickers, season, includeLive, liveOnly }).forEach(row => {
-        let weekly = weeks[row.picker].get(row.week);
+    const weeklyFor = (picker, week) => {
+        let weekly = weeks[picker].get(week);
         if (!weekly) {
             weekly = {
-                week: row.week,
+                week,
                 line: emptyRecord(), blazin: emptyRecord(),
                 winner: emptyRecord(), ou: emptyRecord()
             };
-            weeks[row.picker].set(row.week, weekly);
+            weeks[picker].set(week, weekly);
         }
+        return weekly;
+    };
+
+    gradedPicks(firstWeek, lastWeek, { pickers, season, includeLive, liveOnly }).forEach(row => {
+        const weekly = weeklyFor(row.picker, row.week);
         if (row.lineOutcome) {
             weekly.line[row.lineOutcome]++;
             // A starred pick is scored again in its own column.
@@ -9986,6 +10036,17 @@ function calculateStatsForWeeks(firstWeek, lastWeek, pickers = PICKERS, { includ
         if (row.straightUp) weekly.winner[row.straightUp]++;
         if (row.ou) weekly.ou[row.ou]++;
     });
+
+    // Cowherd's picks outside the NFL: always finished, so never in play. They
+    // wait for the rest of his week, or he would read 0-1 until his picks load.
+    if (pickers.includes(COWHERD) && !liveOnly) {
+        cowherdOutsidePicks(firstWeek, lastWeek, season).forEach(p => {
+            const loaded = { ...weeklyPicksCache[p.week]?.picks?.[COWHERD],
+                ...getPicksForWeekAndSeason(p.week, season)?.[COWHERD] };
+            if (!Object.values(loaded).some(pick => pick.line)) return;
+            weeklyFor(COWHERD, p.week).blazin[outsidePickOutcome(p)]++;
+        });
+    }
 
     pickers.forEach(picker => {
         const s = stats[picker];

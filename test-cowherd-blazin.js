@@ -112,6 +112,7 @@ function makeAppEnv({ confirms = true } = {}) {
         cowherdLineFields, cowherdSignedSpread, saveCowherdPicks,
         getCowherdPicksForWeek, cowherdWeeklyResults, totalCowherdRecord,
         cowherdBelongsIn, calculateStatsForWeeks, standingsFromComputed, isGameLocked,
+        COWHERD_OUTSIDE_PICKS, cowherdOutsidePicks, outsidePickOutcome, asIsPickDetail,
         weeklySeriesFromComputed, atsWinnerForPick, syncPicksToGoogleSheets,
         NFL_GAMES_BY_WEEK, NFL_RESULTS_BY_WEEK,
         __toasts: () => TEST_TOASTS,
@@ -482,6 +483,72 @@ await check('a 2022-style aggregate archive totals up too', async () => {
 await check('nothing at all totals to an empty record', async () => {
     const h = setup();
     assert.deepStrictEqual(h.api.totalCowherdRecord(null), { wins: 0, losses: 0, pushes: 0 });
+});
+
+section('Picks outside the NFL');
+
+/** A season with one outside pick of our own in WEEK, whatever year the clock says. */
+function withOutside(pick, options) {
+    const h = setup(options);
+    h.api.COWHERD_OUTSIDE_PICKS.splice(0, Infinity,
+        { season: h.api.CURRENT_SEASON, week: WEEK, team: 'Georgia', side: 'over', line: 33.5, points: 31, matchup: 'BYU 15 @ Georgia 31', ...pick });
+    return h;
+}
+const SEAHAWKS = { line: 'home', blazin: true, frozenSpread: 3, frozenFavorite: 'home', frozenAt: 'x' };
+
+await check('Georgia over 33.5 is a loss at 31 points', async () => {
+    const h = setup();
+    const georgia = h.api.COWHERD_OUTSIDE_PICKS.find(p => p.season === 2026 && p.week === 17);
+    assert.strictEqual(h.api.outsidePickOutcome(georgia), 'losses');
+    assert.strictEqual(h.api.outsidePickOutcome({ ...georgia, points: 34 }), 'wins');
+    assert.strictEqual(h.api.outsidePickOutcome({ ...georgia, side: 'under' }), 'wins');
+    assert.strictEqual(h.api.outsidePickOutcome({ ...georgia, line: 31 }), 'pushes');
+});
+
+await check('it counts in his Blazin’ 5 beside his NFL picks, and in nobody else’s', async () => {
+    const h = withOutside({}, { results: seahawksBy4(),
+        picks: { Cowherd: { rams_seahawks: SEAHAWKS }, Stephen: { rams_seahawks: SEAHAWKS } } });
+    const stats = h.api.calculateStatsForWeeks(1, 18, h.api.PICKERS_WITH_COWHERD);
+    assert.deepStrictEqual(stats.Cowherd.blazin, { wins: 1, losses: 1, pushes: 0 });
+    assert.deepStrictEqual(stats.Stephen.blazin, { wins: 1, losses: 0, pushes: 0 });
+    assert.deepStrictEqual(h.api.cowherdWeeklyResults(h.api.CURRENT_SEASON), { [WEEK]: { wins: 1, losses: 1, pushes: 0 } });
+});
+
+await check('it waits for the rest of his week to load', async () => {
+    const h = withOutside({}, {});
+    assert.strictEqual(h.api.cowherdWeeklyResults(h.api.CURRENT_SEASON), null);
+});
+
+await check('not in other weeks, other seasons, or the in-play box', async () => {
+    const h = withOutside({}, { picks: { Cowherd: { rams_seahawks: SEAHAWKS } } });
+    const none = { wins: 0, losses: 0, pushes: 0 };
+    const blazin = (first, last, options) => h.api.calculateStatsForWeeks(first, last, ['Cowherd'], options).Cowherd.blazin;
+    assert.deepStrictEqual(blazin(1, WEEK - 1), none);
+    assert.deepStrictEqual(blazin(WEEK, WEEK, { liveOnly: true }), none);
+    assert.deepStrictEqual(blazin(WEEK, WEEK, { season: h.api.CURRENT_SEASON - 1 }), none);
+    assert.strictEqual(blazin(WEEK, WEEK).losses, 1);
+});
+
+await check('it is listed with his picks on the Live tab, on Blazin’ 5 only', async () => {
+    const h = withOutside({}, {});
+    const row = h.api.asIsPickDetail('Cowherd', 'blazin');
+    assert.ok(row.includes('BYU 15 @ Georgia 31') && row.includes('Over 33.5 points') && row.includes('LOSS'), row);
+    assert.ok(!h.api.asIsPickDetail('Cowherd', 'line').includes('Georgia'));
+    assert.ok(!h.api.asIsPickDetail('Stephen', 'blazin').includes('Georgia'));
+});
+
+await check('the worker has the same list, and grades it the same way', async () => {
+    const worker = fs.readFileSync(path.join(__dirname, 'cloudflare-worker/nfl-picks-proxy.js'), 'utf8');
+    const list = worker.match(/const COWHERD_OUTSIDE_PICKS = \[[\s\S]*?\n\];/)[0];
+    const fn = worker.match(/function withOutsidePicks[\s\S]*?\n}/)[0];
+    const w = new Function(`const COWHERD_PICKER = 'Cowherd'; ${list} ${fn}; return { COWHERD_OUTSIDE_PICKS, withOutsidePicks };`)();
+    const h = setup();
+    assert.deepStrictEqual(w.COWHERD_OUTSIDE_PICKS, h.api.COWHERD_OUTSIDE_PICKS);
+    w.COWHERD_OUTSIDE_PICKS.forEach(p => {
+        const rec = w.withOutsidePicks({ Cowherd: { wins: 0, losses: 0, pushes: 0, starred: 0 } }, p.season, p.week).Cowherd;
+        assert.strictEqual(rec[h.api.outsidePickOutcome(p)], 1);
+        assert.strictEqual(rec.starred, 1);
+    });
 });
 
 if (failures > 0) {
