@@ -700,7 +700,8 @@ async function signJwt(header, claims, privateKeyPem) {
 //   pick_reminders   to whoever still has picks to make: noon (Irish time) on
 //                    the day of a midweek opener, naming the game and its line;
 //                    3 hours before the weekend's first kickoff; and a "Last
-//                    chance" 30 minutes before it
+//                    chance" 30 minutes before it. With Saturday games too,
+//                    Saturday and Sunday each get their own pair
 //
 // Each phone then decides whether to show it (categories, quiet hours,
 // spoilers - the app's Delivery.decide). Each is sent once: the NOTIFY_STATE
@@ -1046,9 +1047,15 @@ const WEEKDAY_NAMES = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'T
 
 /**
  * The week's reminder moments: its first kickoff (usually Thursday night), and
- * the first kickoff of the weekend slate after that - usually Sunday's early
- * games, Saturday's late in the season - twice: 3 hours before, and a last
- * chance 30 minutes before.
+ * the first kickoff of each weekend day with games, twice: 3 hours before, and
+ * a last chance 30 minutes before.
+ *
+ * With games on Saturday (or Friday) as well as Sunday, each day is on its own
+ * (January 2027, the owner's choice): the earlier day's reminders are about
+ * that day's games only (`dayOnly`), and the last day's about everything left.
+ * Before, both went out ahead of Saturday's first game and counted the whole
+ * week, so someone leaving Sunday until Sunday was told "last chance" a day
+ * early and then nothing on Sunday.
  */
 function reminderSlates(games) {
   const upcoming = [...games].sort((a, b) => a.kickoff - b.kickoff);
@@ -1068,12 +1075,19 @@ function reminderSlates(games) {
     if (sendAt > first.kickoff - 60 * 60 * 1000) sendAt = first.kickoff - REMINDER_LEAD_MS;
     slates.push({ kind: 'first', kickoff: first.kickoff, day, sendAt });
   }
-  const weekend = upcoming.find(isWeekend);
-  if (weekend) {
-    const day = easternWeekday(weekend.kickoff);
-    slates.push({ kind: 'weekend', kickoff: weekend.kickoff, day, sendAt: weekend.kickoff - REMINDER_LEAD_MS });
-    slates.push({ kind: 'last', kickoff: weekend.kickoff, day, sendAt: weekend.kickoff - LAST_CHANCE_LEAD_MS });
-  }
+  // The first game of each weekend day, in order.
+  const openers = upcoming.filter(isWeekend).filter((g, i, all) =>
+    all.findIndex(other => easternWeekday(other.kickoff) === easternWeekday(g.kickoff)) === i);
+  openers.forEach(({ kickoff }, i) => {
+    const day = easternWeekday(kickoff);
+    const dayOnly = i < openers.length - 1;
+    // 'weekend' and 'last' in the usual week; named by day ('sat', 'sat-last')
+    // when there are several, since each is sent once by its kind.
+    const [kind, lastKind] = openers.length === 1 ? ['weekend', 'last']
+      : [day.toLowerCase(), `${day.toLowerCase()}-last`];
+    slates.push({ kind, kickoff, day, dayOnly, sendAt: kickoff - REMINDER_LEAD_MS });
+    slates.push({ kind: lastKind, kickoff, day, dayOnly, lastChance: true, sendAt: kickoff - LAST_CHANCE_LEAD_MS });
+  });
   return slates;
 }
 
@@ -1136,18 +1150,19 @@ function openerTitle(dayGames, spreads) {
  * not yet started, their own sentence. Null when everyone is done.
  */
 function reminderMessage(season, week, slate, games, picks, regularSeason, spreads = {}) {
-  // Before the opener, only its own day's games are about to lock; before the
-  // weekend (both of its reminders), everything left - and the Blazin' stars,
-  // which need placing before the games they go on.
+  // Before the opener, or a weekend day with another after it, only that day's
+  // games are about to lock; before the weekend's last day (both of its
+  // reminders), everything left - and the Blazin' stars.
   const opener = slate.kind === 'first';
+  const dayOnly = opener || Boolean(slate.dayOnly);
   const open = games.filter(g => g.state === 'pre' && g.kickoff >= slate.kickoff
-    && (!opener || easternWeekday(g.kickoff) === slate.day));
+    && (!dayOnly || easternWeekday(g.kickoff) === slate.day));
   const personal = {};
   for (const picker of NFL_PICKERS) {
     const mine = picks[picker] || {};
     const unpicked = open.filter(g => !(mine[g.key]?.line && mine[g.key]?.winner));
     const stars = Object.values(mine).filter(p => p.blazin && p.line).length;
-    const starsLeft = regularSeason && !opener && open.length > 0
+    const starsLeft = regularSeason && !dayOnly && open.length > 0
       ? Math.max(0, BLAZIN_PER_WEEK - stars) : 0;
     if (unpicked.length === 0 && starsLeft === 0) continue;
 
@@ -1156,7 +1171,8 @@ function reminderMessage(season, week, slate, games, picks, regularSeason, sprea
       continue;
     }
     const todo = [];
-    if (unpicked.length) todo.push(`${plural(unpicked.length, 'game')} to pick`);
+    const game = slate.dayOnly ? `${WEEKDAY_NAMES[slate.day]} game` : 'game';
+    if (unpicked.length) todo.push(`${plural(unpicked.length, game)} to pick`);
     if (starsLeft) todo.push(`${plural(starsLeft, 'Blazin’ 5 pick')} to make`);
     personal[picker] = `You still have ${todo.join(' and ')}.`;
   }
@@ -1164,7 +1180,7 @@ function reminderMessage(season, week, slate, games, picks, regularSeason, sprea
 
   const day = WEEKDAY_NAMES[slate.day] || 'the first';
   const title = opener ? openerTitle(open, spreads)
-    : slate.kind === 'last' ? `Last chance: ${day} kickoff in 30 minutes`
+    : slate.lastChance ? `Last chance: ${day} kickoff in 30 minutes`
     : `${day} kickoff in 3 hours`;
   return {
     category: 'pick_reminders',
@@ -1195,7 +1211,7 @@ function reminderMessage(season, week, slate, games, picks, regularSeason, sprea
  * as it was rather than losing it.
  */
 async function handleReminderCheck(url, env) {
-  const match = String(url.searchParams.get('id') || '').match(/^reminder-(\d{4})-(\d+)-(first|weekend|last)$/);
+  const match = String(url.searchParams.get('id') || '').match(/^reminder-(\d{4})-(\d+)-(first|weekend|last|(?:fri|sat|sun)(?:-last)?)$/);
   const picker = url.searchParams.get('picker') || '';
   if (!match || !NFL_PICKERS.includes(picker)) return jsonResponse({ error: 'Bad request' }, 400);
   if (!env.APPS_SCRIPT_URL) return jsonResponse({ error: 'Not configured' }, 503);
@@ -1344,8 +1360,9 @@ async function runAutomations(env, now = Date.now()) {
   }
   // The 3-hour reminder missed (the worker down) and the last chance due: one
   // reminder half an hour out, not two in the same minute.
-  if (dueSlates.some(s => s.kind === 'last')) {
-    const missed = dueSlates.findIndex(s => s.kind === 'weekend');
+  const last = dueSlates.find(s => s.lastChance);
+  if (last) {
+    const missed = dueSlates.findIndex(s => !s.lastChance && s.kickoff === last.kickoff);
     if (missed >= 0) dueSlates.splice(missed, 1);
   }
 

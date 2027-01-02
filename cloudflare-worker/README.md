@@ -66,6 +66,9 @@ from the Apps Script and sends through FCM:
   midweek opener (Thursday Night Football; that night's games only), and one
   reminder 3 hours before the first weekend kickoff (everything left, plus
   Blazin' 5 picks to make), worded per picker, for those with picks to make.
+  With games on Saturday (or Friday) as well as Sunday, each day gets its own
+  pair, 3 hours and 30 minutes before its first kickoff: the earlier day's is
+  about that day's games only, and the last day's about everything left.
   The group line, for a phone with no picker, names who still has picks to make.
   Both carry the `week`, so a tap opens the app on the right screen.
 

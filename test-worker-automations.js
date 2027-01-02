@@ -443,17 +443,55 @@ const TUE_MORNING = Date.parse('2026-10-13T08:00:00Z');
         assert.ok(!('Stephen' in JSON.parse(last.data.personal)));
     });
 
-    await check('a Saturday slate gets its last chance before Saturday’s first game', async () => {
-        // Late season: Saturday 4:30pm ET leads the weekend.
-        const sat = Date.parse('2026-10-10T20:30:00Z');
-        const board = scoreboard(['post', 'pre', 'pre', 'pre', 'pre', 'pre'], FINALS);
-        board.events[1].date = new Date(sat).toISOString();
-        world.board = board;
+    // Late season: Saturday 4:30pm ET leads the weekend, with Sunday to follow.
+    const SAT = Date.parse('2026-10-10T20:30:00Z');
+    const saturdayBoard = (states = ['post', 'pre', 'pre', 'pre', 'pre', 'pre']) => {
+        const board = scoreboard(states, FINALS);
+        board.events[1].date = new Date(SAT).toISOString();
+        return board;
+    };
+    const HOUR = 60 * 60 * 1000;
+
+    await check('Saturday’s reminders are about Saturday’s games only', async () => {
+        world.board = saturdayBoard();
+        world.picks = { Sean: { [KEYS[1]]: plain('home') } };
+        await tick(SAT - 3 * HOUR);
+        await tick(SAT - HOUR / 2);
+        assert.deepStrictEqual(sent.map(m => m.data.id), ['reminder-2026-5-sat', 'reminder-2026-5-sat-last']);
+        assert.deepStrictEqual(sent.map(m => m.data.title), ['Saturday kickoff in 3 hours', 'Last chance: Saturday kickoff in 30 minutes']);
+        for (const m of sent) {
+            const personal = JSON.parse(m.data.personal);
+            assert.ok(!('Sean' in personal), 'Saturday picked, Sunday left for Sunday: nothing');
+            assert.strictEqual(personal.Dylan, 'You still have 1 Saturday game to pick.');
+            assert.strictEqual(m.data.expiresAt, String(SAT));
+        }
+    });
+
+    await check('and Sunday then has its own pair, for everything left', async () => {
+        world.board = saturdayBoard(['post', 'post', 'pre', 'pre', 'pre', 'pre']);
+        world.picks = { Sean: { [KEYS[1]]: plain('home') } };
+        await tick(T.sun - 3 * HOUR);
+        await tick(T.sun - HOUR / 2);
+        assert.deepStrictEqual(sent.map(m => m.data.id), ['reminder-2026-5-sun', 'reminder-2026-5-sun-last']);
+        assert.strictEqual(sent[1].data.title, 'Last chance: Sunday kickoff in 30 minutes');
+        assert.strictEqual(JSON.parse(sent[0].data.personal).Sean, 'You still have 4 games to pick and 5 Blazin’ 5 picks to make.');
+    });
+
+    await check('Saturday’s 3-hour reminder missed: only its last chance goes out', async () => {
+        world.board = saturdayBoard();
         world.picks = {};
-        await tick(sat - 30 * 60 * 1000);
-        const last = sent.find(m => m.data.id === 'reminder-2026-5-last');
-        assert.strictEqual(last.data.title, 'Last chance: Saturday kickoff in 30 minutes');
-        assert.strictEqual(last.data.expiresAt, String(sat));
+        await tick(SAT - 20 * 60 * 1000);
+        assert.deepStrictEqual(sent.map(m => m.data.id), ['reminder-2026-5-sat-last']);
+    });
+
+    await check('a held Saturday reminder is re-checked against Saturday’s games', async () => {
+        world.board = saturdayBoard();
+        world.picks = {};
+        const ask = id => reminderCheck(`id=reminder-2026-5-${id}&picker=Sean`, SAT - HOUR);
+        assert.deepStrictEqual((await ask('sat')).body, { remind: true, body: 'You still have 1 Saturday game to pick.' });
+        world.picks = { Sean: { [KEYS[1]]: plain('home') } };
+        assert.deepStrictEqual((await ask('sat-last')).body, { remind: false });
+        assert.strictEqual((await ask('sun')).body.remind, true);
     });
 
     await check('the 3-hour reminder missed: only the last chance goes out', async () => {
