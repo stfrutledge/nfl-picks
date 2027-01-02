@@ -790,6 +790,37 @@ const TUE_MORNING = Date.parse('2026-10-13T08:00:00Z');
         assert.strictEqual(sent[0].data.id, 'reminder-2026-22-first');
     });
 
+    // 2026 has no Pro Bowl: ESPN's calendar names week 4 the Super Bowl.
+    const withCalendar = (board, rounds) => ({ ...board, leagues: [{ calendar: [{ value: '3', entries:
+        rounds.map((label, i) => ({ label, value: String(i + 1) })) }] }] });
+    const ROUNDS = ['Wild Card', 'Divisional Round', 'Conference Championships'];
+
+    await check('a Super Bowl on ESPN week 4 is reminded and re-checked as week 22', async () => {
+        world.board = withCalendar(playoffBoard(4), [...ROUNDS, 'Super Bowl']);
+        world.earlierPicks = { '2026_22': {} };
+        await tick(OPENER);
+        assert.strictEqual(sent[0].data.id, 'reminder-2026-22-first');
+        const r = await reminderCheck('id=reminder-2026-22-first&picker=Sean', T.thu - 60 * 60 * 1000);
+        assert.strictEqual(r.body.remind, true);
+    });
+
+    await check('and still is on the saved schedule, with ESPN refusing', async () => {
+        world.board = withCalendar(playoffBoard(4), [...ROUNDS, 'Super Bowl']);
+        world.earlierPicks = { '2026_22': {} };
+        await tick(OPENER - 24 * 60 * 60 * 1000);
+        sent.length = 0;
+        for (const k of sentKeys()) kv.delete(k);
+        world.espnDown = true;
+        await tick(OPENER);
+        assert.strictEqual(sent[0].data.id, 'reminder-2026-22-first');
+    });
+
+    await check('a Pro Bowl the calendar names reminds nobody', async () => {
+        world.board = withCalendar(playoffBoard(4), [...ROUNDS, 'Pro Bowl', 'Super Bowl']);
+        await tick(OPENER);
+        assert.strictEqual(sent.length, 0);
+    });
+
     await check('a held playoff reminder is re-checked by the same number', async () => {
         world.board = playoffBoard(1);
         const r = await reminderCheck('id=reminder-2026-19-first&picker=Sean', T.thu - 60 * 60 * 1000);

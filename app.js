@@ -159,7 +159,9 @@ const PLAYOFF_WEEKS = {
     19: { name: 'Wild Card', shortName: 'WC', espnWeek: 1 },
     20: { name: 'Divisional', shortName: 'DIV', espnWeek: 2 },
     21: { name: 'Conference Championships', shortName: 'CONF', espnWeek: 3 },
-    22: { name: 'Super Bowl', shortName: 'SB', espnWeek: 5 }  // ESPN week 4 is Pro Bowl, week 5 is Super Bowl
+    // Where to look first: ESPN has it on 4, or on 5 in a season with a Pro
+    // Bowl week before it. fetchNFLSchedule checks (superBowlEspnWeek).
+    22: { name: 'Super Bowl', shortName: 'SB', espnWeek: 4 }
 };
 const FIRST_PLAYOFF_WEEK = 19;
 const LAST_PLAYOFF_WEEK = 22;
@@ -1310,6 +1312,21 @@ function espnRecords(competitor) {
     return Object.keys(out).length ? out : null;
 }
 
+/**
+ * The playoff week ESPN has the Super Bowl on, off any of its scoreboards: 5
+ * through the 2025 season, with the Pro Bowl on 4, and 4 in 2026, which has no
+ * Pro Bowl week. Every reply carries the season's calendar, which names its
+ * weeks, teams known or not; then the game's own headline ("Super Bowl LXI");
+ * then 5. The worker has the same function: keep them in step.
+ */
+function superBowlEspnWeek(data) {
+    const playoffs = (data?.leagues?.[0]?.calendar || []).find(c => String(c?.value) === '3');
+    const named = (playoffs?.entries || []).find(e => /super bowl/i.test(e.label || ''));
+    if (Number(named?.value)) return Number(named.value);
+    const headlines = (data?.events || []).flatMap(e => e.competitions?.[0]?.notes || []).map(n => n.headline || '');
+    return (headlines.some(h => /super bowl/i.test(h)) && Number(data.week?.number)) || 5;
+}
+
 async function fetchNFLSchedule(week, forceRefresh = false) {
     // Check cache first unless force refresh
     // Empty arrays are treated as cache misses - always try fresh fetch
@@ -1333,13 +1350,17 @@ async function fetchNFLSchedule(week, forceRefresh = false) {
             url = `?seasontype=2&week=${week}&dates=${CURRENT_SEASON}`;
             console.log(`[ESPN] Fetching schedule for week ${week}...`);
         }
-        const response = await fetchEspnScoreboard(url);
-
-        if (!response.ok) {
-            throw new Error(`ESPN API error: ${response.status}`);
+        const fetchWeek = async query => {
+            const response = await fetchEspnScoreboard(query);
+            if (!response.ok) {
+                throw new Error(`ESPN API error: ${response.status}`);
+            }
+            return response.json();
+        };
+        let data = await fetchWeek(url);
+        if (Number(week) === LAST_PLAYOFF_WEEK && superBowlEspnWeek(data) !== PLAYOFF_WEEKS[week].espnWeek) {
+            data = await fetchWeek(`?seasontype=3&week=${superBowlEspnWeek(data)}&dates=${CURRENT_SEASON}`);
         }
-
-        const data = await response.json();
         const games = [];
 
         console.log(`[ESPN] Raw response for week ${week}:`, data.events?.length || 0, 'events');

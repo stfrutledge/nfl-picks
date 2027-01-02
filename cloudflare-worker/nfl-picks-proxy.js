@@ -815,8 +815,25 @@ async function fetchScoreboard({ season, week, seasonType = 2 } = {}) {
     season: data.season?.year,
     seasonType: data.season?.type,      // 2 = regular season
     week: data.week?.number,
+    superBowlWeek: superBowlEspnWeek(data),
     games,
   };
+}
+
+/**
+ * The playoff week ESPN has the Super Bowl on, off any of its scoreboards: 5
+ * through the 2025 season, with the Pro Bowl on 4, and 4 in 2026, which has no
+ * Pro Bowl week. Every reply carries the season's calendar, which names its
+ * weeks, teams known or not; then the game's own headline ("Super Bowl LXI");
+ * then 5. The site has the same function: keep them in step.
+ */
+const USUAL_SUPER_BOWL_WEEK = 5;
+function superBowlEspnWeek(data) {
+  const playoffs = (data?.leagues?.[0]?.calendar || []).find(c => String(c?.value) === '3');
+  const named = (playoffs?.entries || []).find(e => /super bowl/i.test(e.label || ''));
+  if (Number(named?.value)) return Number(named.value);
+  const headlines = (data?.events || []).flatMap(e => e.competitions?.[0]?.notes || []).map(n => n.headline || '');
+  return (headlines.some(h => /super bowl/i.test(h)) && Number(data.week?.number)) || USUAL_SUPER_BOWL_WEEK;
 }
 
 /**
@@ -1244,8 +1261,8 @@ const ALERT_AFTER_MS = 60 * 60 * 1000;
 const ADMIN_PICKER = 'Stephen';
 
 /** The parts of a board that say when the games are, which is all a saved one is trusted for. */
-function scheduleSignature({ season, seasonType, week, games }) {
-  return JSON.stringify([season, seasonType, week, games.map(g => [g.key, g.kickoff])]);
+function scheduleSignature({ season, seasonType, week, superBowlWeek, games }) {
+  return JSON.stringify([season, seasonType, week, superBowlWeek, games.map(g => [g.key, g.kickoff])]);
 }
 
 /**
@@ -1276,9 +1293,9 @@ async function scoreboardForAutomations(env, now) {
   const usable = board.season && board.week && board.games.length > 0;
   if (usable && (!saved || now - saved.savedAt > BOARD_REFRESH_MS
       || scheduleSignature(saved) !== scheduleSignature(board))) {
-    const { season, seasonType, week } = board;
+    const { season, seasonType, week, superBowlWeek } = board;
     const games = board.games.map(({ key, away, home, kickoff }) => ({ key, away, home, kickoff }));
-    await env.NOTIFY_STATE.put(BOARD_KEY, JSON.stringify({ savedAt: now, season, seasonType, week, games }));
+    await env.NOTIFY_STATE.put(BOARD_KEY, JSON.stringify({ savedAt: now, season, seasonType, week, superBowlWeek, games }));
   }
   return board;
 }
@@ -1691,17 +1708,19 @@ const SPLITS_ORIGIN = 'https://nfl-picks-proxy.stfrutledge.workers.dev';
 /** The site's week number for a board: 1-18 regular season, 19-22 playoffs. */
 function siteWeekFor(board) {
   if (board.seasonType !== 3) return board.week;
-  return Math.min(18 + board.week, 22);   // ESPN: 1 wild card ... 5 Super Bowl (4 is the Pro Bowl)
+  return Math.min(18 + board.week, 22);   // ESPN: 1 wild card, 2, 3, then the Super Bowl on 4 or 5
 }
 
 /**
  * Whether the group picks this board's games. Preseason boards are numbered
- * from week 1 too, and the Pro Bowl's (playoff week 4) counts as week 22, so a
- * reminder for either would name the wrong games and, being marked sent, take
- * the real week 1's or the Super Bowl's reminder with it.
+ * from week 1 too, and the Pro Bowl's (playoff week 4, in a season that has
+ * one) counts as week 22, so a reminder for either would name the wrong
+ * games and, being marked sent, take the real week 1's or the Super Bowl's
+ * reminder with it.
  */
 function isPickedBoard(board) {
-  return board.seasonType === 2 || (board.seasonType === 3 && board.week !== 4);
+  if (board.seasonType !== 3) return board.seasonType === 2;
+  return board.week <= 3 || board.week === (board.superBowlWeek ?? USUAL_SUPER_BOWL_WEEK);
 }
 
 const PLAYOFF_ROUND_NAMES = { 19: 'Wild Card', 20: 'Divisional Round', 21: 'Conference Championship', 22: 'Super Bowl' };
@@ -1848,11 +1867,12 @@ function easternDay(ms) {
  * The week after a board's, as ESPN numbers it: { seasonType, week }, or
  * null after the Super Bowl. Week 18 is followed by the wild card round
  * (playoffs, ESPN week 1), and the conference championships (3) by the Super
- * Bowl (5): ESPN's week 4 is the Pro Bowl, which nobody guesses.
+ * Bowl, wherever ESPN has it: past the Pro Bowl, which nobody guesses, in a
+ * season that has one.
  */
-function followingWeek({ seasonType, week } = {}) {
+function followingWeek({ seasonType, week, superBowlWeek = USUAL_SUPER_BOWL_WEEK } = {}) {
   if (seasonType === 2) return week < 18 ? { seasonType: 2, week: week + 1 } : week === 18 ? { seasonType: 3, week: 1 } : null;
-  if (seasonType === 3) return week < 3 ? { seasonType: 3, week: week + 1 } : week < 5 ? { seasonType: 3, week: 5 } : null;
+  if (seasonType === 3) return week < 3 ? { seasonType: 3, week: week + 1 } : week < superBowlWeek ? { seasonType: 3, week: superBowlWeek } : null;
   return null;
 }
 
@@ -3613,10 +3633,18 @@ function seasonToArchive(now) {
 /** One week as archived: { games, results, cancelled }, from ESPN's schedule and the sheet's lines and scores. */
 async function archiveWeek(env, season, week, sheetResults) {
   const playoff = week > 18;
-  const espnWeek = playoff ? (week === 22 ? 5 : week - 18) : week;   // ESPN's playoff week 4 is the Pro Bowl
-  const response = await fetchEspn(`?seasontype=${playoff ? 3 : 2}&week=${espnWeek}&dates=${season}`);
-  if (!response.ok) throw new Error(`ESPN answered ${response.status}`);
-  const data = await response.json();
+  const fetchWeek = async number => {
+    const response = await fetchEspn(`?seasontype=${playoff ? 3 : 2}&week=${number}&dates=${season}`);
+    if (!response.ok) throw new Error(`ESPN answered ${response.status}`);
+    return response.json();
+  };
+  let espnWeek = playoff ? week - 18 : week;
+  let data = await fetchWeek(espnWeek);
+  // The Super Bowl is on 4, or on 5 in a season with a Pro Bowl week before it.
+  if (week === 22 && superBowlEspnWeek(data) !== espnWeek) {
+    espnWeek = superBowlEspnWeek(data);
+    data = await fetchWeek(espnWeek);
+  }
   if (Number(data.season?.year) !== season || Number(data.week?.number) !== espnWeek) {
     throw new Error(`ESPN sent another week for ${season} week ${week}`);
   }

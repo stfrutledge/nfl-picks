@@ -132,6 +132,9 @@ let mod;
         assert.deepStrictEqual(mod.followingWeek({ seasonType: 3, week: 2 }), { seasonType: 3, week: 3 });
         assert.deepStrictEqual(mod.followingWeek({ seasonType: 3, week: 3 }), { seasonType: 3, week: 5 }, 'past the Pro Bowl');
         assert.strictEqual(mod.followingWeek({ seasonType: 3, week: 5 }), null);
+        assert.deepStrictEqual(mod.followingWeek({ seasonType: 3, week: 3, superBowlWeek: 4 }), { seasonType: 3, week: 4 }, 'no Pro Bowl (2026)');
+        assert.strictEqual(mod.followingWeek({ seasonType: 3, week: 4, superBowlWeek: 4 }), null);
+        assert.deepStrictEqual(mod.followingWeek({ seasonType: 3, week: 4, superBowlWeek: 5 }), { seasonType: 3, week: 5 }, 'from the Pro Bowl');
     });
 
     await check('no Monday game: the wild card opens on Sunday night and stays open all Monday', async () => {

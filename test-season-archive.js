@@ -24,7 +24,7 @@ const AFTER = Date.parse('2027-02-15T12:00:00Z');   // the day after the Super B
 
 /** A small season: 4 games a week, then playoffs of 6, 4, 2 and 1. */
 function makeWorld() {
-    const world = { boards: {}, lines: {}, results: {}, picks: {}, cleared: {}, calls: [], sheetDown: false };
+    const world = { boards: {}, lines: {}, results: {}, picks: {}, cleared: {}, calls: [], sheetDown: false, superBowlWeek: 4 };
     for (let week = 1; week <= 22; week++) {
         const n = week <= 18 ? 4 : { 19: 6, 20: 4, 21: 2, 22: 1 }[week];
         const games = Array.from({ length: n }, (_, i) => ({
@@ -59,9 +59,23 @@ globalThis.fetch = async url => {
         return new Response(JSON.stringify(body));
     }
     const playoffs = q.get('seasontype') === '3', espnWeek = Number(q.get('week'));
-    const week = playoffs ? (espnWeek === 5 ? 22 : espnWeek + 18) : espnWeek;
+    // The Super Bowl is on world.superBowlWeek. ESPN answers a week past the
+    // end with no season, week or games, only the calendar; 4 is the Pro Bowl
+    // when the Super Bowl is on 5.
+    const sb = world.superBowlWeek;
+    const leagues = [{ calendar: [{ value: '3', entries: ['Wild Card', 'Divisional Round', 'Conference Championships',
+        ...(sb === 5 ? ['Pro Bowl'] : []), 'Super Bowl'].map((label, i) => ({ label, value: String(i + 1) })) }] }];
+    if (playoffs && espnWeek > sb) return new Response(JSON.stringify({ leagues, events: [] }));
+    if (playoffs && espnWeek === 4 && sb === 5) {
+        return new Response(JSON.stringify({ leagues, season: { year: Number(q.get('dates')) }, week: { number: 4 }, events: [{
+            id: '999', date: '2027-02-03T01:00Z', status: { type: { name: 'STATUS_FINAL', completed: true } },
+            competitions: [{ competitors: [
+                { homeAway: 'away', score: '66', team: { displayName: 'NFC' } },
+                { homeAway: 'home', score: '52', team: { displayName: 'AFC' } }] }] }] }));
+    }
+    const week = playoffs ? (espnWeek === sb ? 22 : espnWeek + 18) : espnWeek;
     return new Response(JSON.stringify({
-        season: { year: Number(q.get('dates')) }, week: { number: espnWeek },
+        leagues, season: { year: Number(q.get('dates')) }, week: { number: espnWeek },
         events: world.boards[week].map(g => ({
             id: g.id, date: g.date, status: { type: { name: g.status, completed: g.status === 'STATUS_FINAL' } },
             competitions: [{ competitors: [
@@ -130,6 +144,14 @@ async function check(name, fn) {
         assert.deepStrictEqual([g.id, g.away, g.home, g.spread, g.favorite, g.day, g.time], [1, 'Bills', 'Dolphins', 3, 'home', 'Wednesday', '8:20 PM ET']);
         assert.deepStrictEqual(a.results[1][1], { awayScore: 20, homeScore: 24, winner: 'home' });
         assert.deepStrictEqual(a.picks[1].Dylan.bills_dolphins, { line: 'home', winner: 'home', blazin: true });
+    });
+    await check('the Super Bowl after a Pro Bowl week: ESPN has it on 5', async () => {
+        const env = makeEnv();
+        world.superBowlWeek = 5;
+        await runAll(env);
+        const a = stored(env);
+        assert.deepStrictEqual(a.missing, []);
+        assert.deepStrictEqual(a.games[22].map(g => [g.away, g.home]), [['A0', 'H0']]);
     });
     await check('Cowherd: his record at his own number, and his picks kept apart', async () => {
         const env = makeEnv();
